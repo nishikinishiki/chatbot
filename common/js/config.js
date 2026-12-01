@@ -42,8 +42,8 @@ const BANNER_CAMPAIGN = {
 
     //HP
     'hp_gift_ebook': '/common/images/banner_ebook_propertylist.png',
-    'hp_gift_': '/common/images/ogp.webp',
-    'wk_gift_': '/common/images/ogp.webp',
+    'hp_gift_': '/common/images/banner_hp.webp',
+    'wk_gift_': '/common/images/banner_hp.webp',
 
     //アフィリエイト広告
     'ALA_gift_ebook_4362': '/common/images/banner_buzz_260512.webp',
