@@ -20,7 +20,7 @@ const UTM_RULES = {
         'CRS_gift_'
     ],
     //utm_campaignで指定「進呈条件」
-    customGiftTermsKeywords: []
+    customGiftTermsKeywords: ['hp_gift_consultation']
 };
 
 const TIME_SLOTS = [
