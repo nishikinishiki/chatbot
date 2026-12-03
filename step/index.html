@@ -4,6 +4,8 @@
 <head>
     <!-- Google Tag Manager -->
     <script>(function (w, d, s, l, i) {
+            // preview パラメータが存在する場合は、値が不正でも計測しない。
+            if (new URLSearchParams(w.location.search).has('preview')) return;
             w[l] = w[l] || []; w[l].push({
                 'gtm.start':
                     new Date().getTime(), event: 'gtm.js'
@@ -25,9 +27,7 @@
 </head>
 
 <body>
-    <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TCL9ZH6" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
+    <!-- このフォームはJavaScript必須。preview時の計測を防ぐためnoscriptのGTMは読み込まない。 -->
 
     <header class="site-header">
         <div class="header-container">

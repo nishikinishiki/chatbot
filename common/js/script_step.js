@@ -1,4 +1,9 @@
 // ステップ型フォーム専用。既存のチャットボットの main.js / ui.js は読み込まない。
+// preview が存在する限り、未知の値も含めて送信・計測を停止する。
+const STEP_PREVIEW_PARAMS = new URLSearchParams(window.location.search);
+const STEP_PREVIEW_ENABLED = STEP_PREVIEW_PARAMS.has('preview');
+const STEP_PREVIEW_TARGET = STEP_PREVIEW_PARAMS.get('preview') || 'step1';
+
 const state = {
     currentSessionId: '',
     currentFlow: 'initial',
@@ -95,7 +100,7 @@ function formatInputValue(value, type, key) {
 }
 
 function sendGaEvent(question, answerValue) {
-    if (!window.dataLayer) return;
+    if (STEP_PREVIEW_ENABLED || !window.dataLayer) return;
     state.gaStepCounter++;
     window.dataLayer.push({
         'event': 'question_answered',
@@ -985,12 +990,20 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMessages(phaseMessage, mode === 'none' ? [] : SYSTEM_MESSAGES[mode]);
     }
 
+    function setExternalLink(el, url) {
+        if (STEP_PREVIEW_ENABLED) {
+            // 本番の電子書籍・電話への遷移も防ぎ、確認用アクセスを計測に混入させない。
+            el.setAttribute('role', 'link');
+            el.setAttribute('aria-disabled', 'true');
+        } else el.href = url;
+    }
+
     function renderMessages(container, messages) {
         container.replaceChildren();
         (messages || []).forEach(msg => {
             if (msg.isEbookBtn) {
                 const a = node('a', 'btn btn-primary ebook-link' + (container === phaseMessage ? ' phase-ebook-link' : ''), msg.text);
-                a.href = 'https://library.jpreturns.com/' + window.location.search;
+                setExternalLink(a, 'https://library.jpreturns.com/' + window.location.search);
                 a.target = '_blank'; a.rel = 'noopener noreferrer';
                 container.append(a);
             } else {
@@ -1010,6 +1023,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function reportConversion() {
+        if (STEP_PREVIEW_ENABLED) return;
         if (window.LeadAnalytics) window.LeadAnalytics.pushLeadAttributes({
             userResponses: state.userResponses,
             utmParameters: state.utmParameters,
@@ -1046,13 +1060,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fields.inert = true;
         submitError.style.display = 'none';
         try {
-            const url = getDynamicAssetUrl(GAS_WEB_APP_URL_DEFAULT, GAS_WEB_APP_URL_CAMPAIGN);
-            await fetch(url, {
-                method: 'POST', mode: 'no-cors', cache: 'no-cache',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(buildPayload(isAdditional))
-            });
-            // no-cors のため、ここではネットワーク送信の完了のみ確認できる。
+            if (!STEP_PREVIEW_ENABLED) {
+                const url = getDynamicAssetUrl(GAS_WEB_APP_URL_DEFAULT, GAS_WEB_APP_URL_CAMPAIGN);
+                await fetch(url, {
+                    method: 'POST', mode: 'no-cors', cache: 'no-cache',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(buildPayload(isAdditional))
+                });
+                // no-cors のため、ここではネットワーク送信の完了のみ確認できる。
+            }
         } catch (error) {
             console.error('フォームの通信エラー:', error);
             submitError.textContent = (SYSTEM_MESSAGES.error || []).map(msg => msg.text).join(' ');
@@ -1141,13 +1157,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const library = section(config.library.title, 'thanks-library');
         const ebook = node('a', 'btn btn-primary ebook-link', config.library.buttonText);
         ebook.id = 'thanks-ebook-link';
-        ebook.href = config.library.url + window.location.search;
+        setExternalLink(ebook, config.library.url + window.location.search);
         ebook.target = '_blank'; ebook.rel = 'noopener noreferrer';
         library.append(node('p', '', config.library.description), ebook);
 
         const contact = section(config.contact.title, 'thanks-contact');
         const phone = node('a', 'thanks-phone', config.contact.phone);
-        phone.href = 'tel:' + config.contact.phone.replace(/[^0-9+]/g, '');
+        setExternalLink(phone, 'tel:' + config.contact.phone.replace(/[^0-9+]/g, ''));
         contact.append(phone, node('p', '', config.contact.hours));
         page.replaceChildren(hero, flow, answers, library, contact);
     }
@@ -1177,6 +1193,79 @@ document.addEventListener('DOMContentLoaded', () => {
         if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
         else if (!next.disabled) next.focus();
     });
-    prepareBanner('later');
+    // 開発用のサンプル回答。実在の顧客データは使用しない。
+    function seedPreviewQuestion(q) {
+        const sampleChoices = {
+            has_investment: 'まだ投資をしていない',
+            annual_income: '1000～1099万',
+            assets: '1000〜2999万',
+            occupation: '会社員（日経上場）',
+            age_group: '30～34歳',
+            digital_gift_choice: 'Amazonギフトカード'
+        };
+        const sampleInputs = {
+            last_name: '山田',
+            first_name: '太郎',
+            email_address: 'preview@example.invalid',
+            phone_number: '09012345678'
+        };
+        let value;
+        if (q.answer_method === 'single-choice' || q.answer_method === 'multi-choice') {
+            const options = visibleOptions(q);
+            const opt = options.find(o => o.value === sampleChoices[q.id]) || options[0];
+            if (!opt) return;
+            value = q.answer_method === 'multi-choice' ? [opt.value] : opt.value;
+            drafts.set(draftKey(q) + ':label', opt.label);
+        } else if (q.answer_method === 'text-pair') {
+            value = q.inputs.map(input => sampleInputs[input.key] || 'テスト');
+        } else if (['text', 'tel', 'email'].includes(q.answer_method)) {
+            value = sampleInputs[q.key] || (q.type === 'email' ? 'preview@example.invalid'
+                : q.type === 'tel' ? '09012345678' : 'テスト');
+        } else return;
+        drafts.set(draftKey(q), value);
+        writeValue(q, value, responses());
+    }
+
+    function initializePreview() {
+        const target = STEP_PREVIEW_TARGET;
+        const groups = getGroups();
+        const match = /^step([1-9]\d*)$/.exec(target);
+        const requestedIndex = match ? Number(match[1]) - 1 : 0;
+        const complete = target === 'appointment' || target === 'thanks';
+        // 初期ステップは未選択のまま、到達済みの質問とSTEP5の入力欄だけを補完。
+        currentIndex = complete ? 0 : requestedIndex < groups.length ? requestedIndex : 0;
+        const seedCount = complete ? groups.length : currentIndex === groups.length - 1
+            ? groups.length : currentIndex;
+        groups.slice(0, seedCount).forEach(group => {
+            group.items.forEach(seedPreviewQuestion);
+        });
+        if (!complete) return false;
+        state.userResponses[STEP_CONSENT.key] = true;
+        completedInitialGroups = getGroups();
+        initialSent = true;
+        state.currentFlow = 'additional';
+        currentIndex = 0;
+        if (target !== 'thanks') return false;
+
+        // 最終Thanksには、現在の日付を基準とした未来の希望日時を表示する。
+        appointmentPreferences().forEach((pref, index) => {
+            const date = appointmentToday();
+            date.setDate(date.getDate() + index + 1);
+            const slot = pref.dateQuestion.timeSlots.find(item => item.value !== 'その他の時間');
+            if (!slot) return;
+            const value = { date: dayString(date), time: slot.value };
+            drafts.set(draftKey(pref.dateQuestion), value);
+            writeValue(pref.dateQuestion, value, state.additionalUserResponses);
+        });
+        additionalSent = true;
+        showThanks();
+        return true;
+    }
+
+    if (STEP_PREVIEW_ENABLED) {
+        // 本番画面と同じデザインを確認できるよう、表示用のバッジ等は追加しない。
+        if (initializePreview()) return;
+    }
+    if (state.currentFlow === 'initial') prepareBanner('later');
     renderStep(false);
 });
