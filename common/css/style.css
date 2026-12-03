@@ -427,8 +427,6 @@ body {
   display: flex;
   justify-content: flex-end;
   margin-top: 15px;
-  padding-top: 10px;
-  border-top: 1px solid var(--ui-border-color);
 }
 
 /* 最終確認画面の送信ボタン */
@@ -589,7 +587,7 @@ body {
 .time-table-container {
   background-color: var(--theme-white);
   border-radius: 8px;
-  padding: 15px;
+  padding: 12px;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
@@ -605,7 +603,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   padding: 0 3px;
 }
 
@@ -669,8 +667,9 @@ body {
 
 .time-slot-cell {
   border: 1px solid #eee;
-  color: var(--theme-primary);
-  padding: 8px 0;
+  color: var(--theme-primary-dark);
+  font-weight: bold;
+  padding: 6px 0;
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
 }

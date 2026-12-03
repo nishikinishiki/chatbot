@@ -15,7 +15,7 @@ const STEP_GROUPS = {
     ]
 };
 
-// zz と同様、最初の単一選択ステップは選択すると自動で次へ進む。
+// 最初の単一選択ステップは選択すると自動で次へ進む。
 const STEP_AUTO_ADVANCE_FIRST = true;
 
 // 初回の最終ステップに表示する同意・送信設定（独立した質問画面にはしない）。
@@ -329,7 +329,7 @@ const GIFT_TERMS_CAMPAIGN_AFF =
 
 const initialQuestions = [
   {
-    id: 'has_investment', item: "現在の投資状況", question: "現在、投資はやってますか？", answer_method: "single-choice",
+    id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
       { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22v-9\"></path><path d=\"M12 13C12 8.5 8.5 5 4 5c0 4.5 3.5 8 8 8Z\"></path><path d=\"M12 15c0-3.5 3.5-7 8-7 0 3.5-3.5 7-8 7Z\"></path></svg>" },
@@ -338,26 +338,24 @@ const initialQuestions = [
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
   },
   {
-    id: 'annual_income', item: "年収", question: "続いて、現在の年収を教えてください。", answer_method: "single-choice",
+    id: 'annual_income', item: "年収", question: "ご年収は？", answer_method: "single-choice",
     options: [
       {
-        label: "500万未満", value: "0～399万",
+        label: "500万円未満", value: "0～399万",
         isVisible: (utmParams) => {
           const source = utmParams?.utm_source || '';
           return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
         }
       },
-      { label: "500万～", value: "500～599万" },
-      { label: "600万～", value: "600～699万" },
-      { label: "700万～", value: "700～799万" },
-      { label: "800万～", value: "800～899万" },
-      { label: "900万～", value: "900～999万" },
-      { label: "1000万～", value: "1000～1099万" },
-      { label: "1200万～", value: "1200～1299万" },
-      { label: "1500万～", value: "1500～1999万" },
-      { label: "2000万～", value: "2000～2499万" },
-      { label: "3000万～", value: "3000～3999万" },
-      { label: "5000万～", value: "5000万～1億未満" }
+      { label: "500万円～", value: "500～599万" },
+      { label: "700万円～", value: "700～799万" },
+      { label: "800万円～", value: "800～899万" },
+      { label: "900万円～", value: "900～999万" },
+      { label: "1000万円～", value: "1000～1099万" },
+      { label: "1500万円～", value: "1500～1999万" },
+      { label: "2000万円～", value: "2000～2499万" },
+      { label: "3000万円～", value: "3000～3999万" },
+      { label: "5000万円～", value: "5000万～1億未満" }
     ],
     key: "annual_income", validation: (v) => !!v, errorMessage: "選択してください。"
   },
@@ -365,33 +363,27 @@ const initialQuestions = [
     id: 'assets', item: "保有金融資産", question: "ご保有金融資産は？", answer_method: "single-choice",
     columns: 2,
     options: [
-      { label: "500万円未満", value: "500万円未満" },
-      { label: "500万円〜", value: "500万円〜" },
-      { label: "1,000万円〜", value: "1,000万円〜" },
-      { label: "3,000万円〜", value: "3,000万円〜" },
-      { label: "5,000万円〜", value: "5,000万円〜" },
-      { label: "1億円～", value: "1億円～" }
+      { label: "100万円未満", value: "0～99万" },
+      { label: "100万円～", value: "100～499万" },
+      { label: "500万円〜", value: "500〜999万" },
+      { label: "1000万円〜", value: "1000〜2999万" },
+      { label: "3000万円〜", value: "3000〜4999万" },
+      { label: "5000万円〜", value: "5000〜9999万" }
     ],
     key: "assets", validation: (v) => !!v, errorMessage: "選択してください。"
   },
   {
-    id: 'occupation', item: "職業", question: "ご職業を教えてください。", answer_method: "single-choice",
+    id: 'occupation', item: "職業", question: "ご職業は？", answer_method: "single-choice",
     options: [
-      { label: "会社員 (上場企業)", value: "会社員（上場企業）" },
+      { label: "会社員 (日経上場)", value: "会社員（日経上場）" },
+      { label: "会社員 (外資上場)", value: "会社員（外資上場）" },
       { label: "会社員 (その他)", value: "会社員（その他）" },
       { label: "公務員", value: "公務員" },
-      { label: "経営者,役員", value: "経営者" },
-      { label: "医師,看護師", value: "士業（医師、看護師、弁護士、税護士など）" },
-      { label: "士業 (弁護士,税理士等)", value: "士業（医師、看護師、弁護士、税護士など）" },
+      { label: "経営者、役員", value: "経営者" },
+      { label: "医師", value: "医師" },
+      { label: "士業 (弁護士、税理士等)", value: "士業（弁護士、税理士等）" },
       {
-        label: "自営業", value: "自営業・その他",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
-        }
-      },
-      {
-        label: "その他", value: "自営業・その他",
+        label: "その他", value: "その他",
         isVisible: (utmParams) => {
           const source = utmParams?.utm_source || '';
           return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
@@ -401,7 +393,7 @@ const initialQuestions = [
     key: "occupation", validation: (v) => !!v, errorMessage: "選択してください。"
   },
   {
-    id: 'age_group', item: "年齢", question: "ご年齢はおいくつでしょうか？", answer_method: "single-choice",
+    id: 'age_group', item: "年齢", question: "ご年齢は？", answer_method: "single-choice",
     options: [
       {
         label: "20歳未満", value: "20歳未満",
@@ -435,7 +427,7 @@ const initialQuestions = [
     key: "age_group", validation: (v) => !!v, errorMessage: "選択してください。"
   },
   {
-    id: 'name_kanji', item: "お名前（漢字）", pre_message: "ありがとうございます！", answer_method: "text-pair",
+    id: 'name_kanji', item: "お名前", answer_method: "text-pair",
     question: "お名前を入力してください。",
     inputs: [
       { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
@@ -448,8 +440,7 @@ const initialQuestions = [
   {
     id: 'phone_number',
     item: "電話番号",
-    pre_message: "ありがとうございます。残り3問です！",
-    question: "電話番号を入力してください。",
+    question: "電話番号",
     placeholder: "09012345678",
     answer_method: "text",
     type: "tel",
@@ -465,7 +456,7 @@ const initialQuestions = [
   {
     id: 'email_address',
     item: "メールアドレス",
-    question: "次に、メールアドレスを入力してください！",
+    question: "メールアドレス",
     placeholder: "user@example.com",
     answer_method: "text",
     type: "email",
@@ -495,12 +486,12 @@ const initialQuestions = [
         return "面談完了でえらべるデジタルギフト<span style='color: red;'>最大50,000円分</span>プレゼントの対象となります！";
       }
     }, isHtmlPreMessage: true,
-    question: "最後に、ご希望のデジタルギフトの種類をお選びください。",
+    question: "ご希望のデジタルギフトの種類",
     answer_method: "single-choice",
     columns: 2,
     options: [
       { label: "Amazonギフトカード", value: "Amazonギフトカード" },
-      { label: "PayPayマネーライト", value: "PayPayポイント" },
+      { label: "PayPayマネーライト", value: "PayPayマネーライト" },
       { label: "楽天ポイント", value: "楽天ポイント" }
     ],
     key: "digital_gift_choice",
@@ -510,11 +501,16 @@ const initialQuestions = [
 ];
 
 const TIME_SLOTS = [
-  { label: "10:00~", value: "10：00～12：00" },
-  { label: "12:00~", value: "12：00～14：00" },
-  { label: "14:00~", value: "14：00～16：00" },
+  { label: "10:00~", value: "10：00～11：00" },
+  { label: "11:00~", value: "11：00～12：00" },
+  { label: "12:00~", value: "12：00～13：00" },
+  { label: "13:00~", value: "13：00～14：00" },
+  { label: "14:00~", value: "14：00～15：00" },
+  { label: "15:00~", value: "15：00～16：00" },
   { label: "16:00~", value: "16：00～18：00" },
+  { label: "17:00~", value: "17：00～18：00" },
   { label: "18:00~", value: "18：00～20：00" },
+  { label: "19:00~", value: "19：00～20：00" },
   { label: "20:00~", value: "20：00 以降" },
   { label: "その他", value: "その他の時間" }
 ];
@@ -551,6 +547,7 @@ const additionalQuestions = [
     item: "面談希望時間（第一希望その他）",
     summaryLabel: "その他時間",
     question: "【第1希望】<br>ご相談希望時間を入力ください。",
+    placeholder: "例）平日21時以降ならいつでも可", 
     isHtmlQuestion: true,
     answer_method: "text",
     type: "text",
@@ -576,6 +573,7 @@ const additionalQuestions = [
     item: "面談希望時間（第二希望その他）",
     summaryLabel: "その他時間",
     question: "【第2希望】<br>ご相談希望時間を入力ください。",
+    placeholder: "例）平日21時以降ならいつでも可", 
     isHtmlQuestion: true,
     answer_method: "text",
     type: "text",
@@ -583,23 +581,5 @@ const additionalQuestions = [
     condition: { key: "second_choice_time", value: "その他の時間" },
     validation: (v) => v && v.trim().length > 0,
     errorMessage: "希望時間を入力してください。"
-  },
-  {
-    id: 'referral_source',
-    item: "弊社を知ったきっかけ",
-    question: "これが最後の質問です！<br>弊社を知ったきっかけを教えてください。（複数選択可）",
-    isHtmlQuestion: true,
-    answer_method: "multi-choice",
-    options: [
-      { label: "Web検索", value: "ネット検索" },
-      { label: "ポイントサイト", value: "ポイントサイト" },
-      { label: "SNS広告", value: "SNS広告" },
-      { label: "インフルエンサーの投稿", value: "インフルエンサーの投稿" },
-      { label: "知人のご紹介", value: "知人紹介" },
-      { label: "その他", value: "その他" }
-    ],
-    key: "referral_source",
-    validation: (v) => Array.isArray(v) && v.length > 0,
-    errorMessage: "少なくとも1つ選択してください。"
   }
 ];
