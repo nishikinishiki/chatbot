@@ -18,7 +18,21 @@ const STEP_AUTO_ADVANCE_FIRST = true;
 // 後半フロー
 const STEP_APPOINTMENT = {
     title: "ご相談希望日時をお選びください",
-    instruction: "表から第1希望・第2希望の日時を順に選択してください。",
+    instruction: "表から希望日時を2つ選択してください。選択済みの日時をもう一度押すと解除できます。",
+    legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
+    summaryTitle: "選択した希望日時",
+    unselected: "未選択",
+    missingTime: "希望時間を入力してください",
+    limitMessage: "希望日時は2つまでです。変更する場合は選択済みの日時を解除してください。",
+    duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
+    otherTimeLabel: "のご希望時間",
+    tableLabel: "ご相談希望日時",
+    timeLabel: "時間",
+    previousWeekLabel: "前の7日間",
+    nextWeekLabel: "次の7日間",
+    unavailableLabel: "選択不可",
+    cancelLabel: "選択済み・押すと解除",
+
     submitButtonText: "面談を申し込む",
     preferences: [
         { dateId: 'first_choice_date', otherId: 'first_choice_time_other', label: '第1希望' },
@@ -64,7 +78,7 @@ const UTM_RULES = {
 const SYSTEM_MESSAGES = {
   // 前半フロー完了メッセージ
   initial_complete: [
-    { text: "送信が完了しました。", isHtml: true },
+    { text: "送信が完了しました", isHeading: true },
     { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。", isHtml: true },
     { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
   ],
@@ -72,6 +86,39 @@ const SYSTEM_MESSAGES = {
   error: [
     { text: "エラーが発生し、データを送信できませんでした。お手数ですが、時間をおいて再度お試しください。", isHtml: false, isError: true }
   ]
+};
+
+// Thanksページの文言・表示設定
+const STEP_THANKS = {
+    title: "お申し込みを承りました",
+    introduction: "この度はお申し込みいただき、<br>誠にありがとうございます。",
+    flow: {
+        title: "面談までの3ステップ",
+        description: "お申し込みいただいた面談日程は、現時点では仮予約となっております。お電話での事前確認をもって、面談予約の確定とさせていただきます。",
+        image: "/common/images/thanks_3steps.png",
+        imageAlt: "1. WEBで面談予約（済） 2. 事前確認のお電話（現在） 3. オンライン面談（オフライン面談も可能）",
+        callTitle: "事前確認のお電話について",
+        callMessages: [
+            "お電話にて「マンション投資に期待すること」「ご希望の運用方法」「ご年収やお借入れ、ご資産状況」などを確認させていただきます。事前のご準備は特にございませんので、どうぞお気軽にお話しください。",
+            "※事前確認の内容により、ご面談をご案内できない場合がございます。あらかじめご了承ください"
+        ]
+    },
+    answers: {
+        title: "お申し込み内容",
+        appointmentTitle: "ご相談希望日時",
+        detailsTitle: "ご入力内容"
+    },
+    library: {
+        title: "電子書籍のご案内",
+        description: "資産形成に役立つ弊社オリジナルの電子書籍をぜひご覧ください。",
+        buttonText: "電子書籍を閲覧する",
+        url: "https://library.jpreturns.com/"
+    },
+    contact: {
+        title: "お問い合わせ先",
+        phone: "0120-147-104",
+        hours: "営業時間 10:00～22:00（お盆・年末年始除く）"
+    }
 };
 
 // 進呈条件本文は config.js で指定するHTMLを参照する。

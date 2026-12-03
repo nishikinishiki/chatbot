@@ -705,10 +705,6 @@ input.is-error,
 .appointment-gift { padding: 14px; border-radius: var(--radius-md); background: var(--bg-light); text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 20px; }
 .appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 6px; }
 .appointment-instruction { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
-.appointment-preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
-.appointment-preference { flex-direction: column; gap: 4px; min-height: 64px; }
-.appointment-preference-title { font-size: 15px; }
-.appointment-preference-state { font-size: 12px; font-weight: 500; }
 .appointment-subtitle { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
 .appointment-calendar, .appointment-other { margin-bottom: 20px; }
 .appointment-other:empty { display: none; }
@@ -731,11 +727,8 @@ input.is-error,
 .appointment-cell:hover:not(:disabled):not(.is-selected) { background: var(--bg-light); }
 .appointment-cell:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
 .appointment-cell:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
-.appointment-cell.is-other-selected { background: var(--bg-light); color: var(--primary-color); }
 .appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
 .appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
-.appointment-other-next { margin-top: 10px; padding: 10px; font-size: 14px; }
-.appointment-other-next:disabled { opacity: .5; cursor: not-allowed; }
 .appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 14px; }
 .appointment-summary .appointment-subtitle { margin-bottom: 5px; }
 .appointment-summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; font-size: 14px; }
@@ -751,3 +744,13 @@ input.is-error,
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* 後半フローの完了見出し・お申し込み内容 */
+.phase-heading { font-size: clamp(22px, 5.4vw, 27px); font-weight: 700; line-height: 1.5; margin: 0 0 14px; }
+.appointment-other-field + .appointment-other-field { margin-top: 16px; }
+.thanks-answer-title { font-size: 14px; margin: 16px 0 6px; }
+.thanks-answer-list { margin: 0; }
+.thanks-answer-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+.thanks-answer-row:last-child { border-bottom: 0; }
+.thanks-answer-row dt { color: var(--text-muted); }
+.thanks-answer-row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
