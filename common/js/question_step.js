@@ -134,7 +134,7 @@ const STEP_THANKS = {
     },
     footer: {
         company: "J.P.RETURNS株式会社",
-        address: ["東京都千代田区丸の内2-6-1", "丸の内パークビルディング23階"],
+        address: ["東京都千代田区丸の内2-6-1 丸の内パークビルディング23階"],
         licenses: ["宅地建物取引業 国土交通大臣(1)第10826号", "賃貸住宅管理業者 国土交通大臣(02)第000889号"],
         copyright: "©J.P.RETURNS. All rights reserved."
     }
@@ -164,8 +164,8 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M32 15C23 7 13 5 8 4L10 35C10 44 21 51 32 59 43 51 54 44 54 35L56 4C51 5 41 7 32 15Z\"/><path d=\"M32 15C41 7 51 5 56 4L54 35C54 44 43 51 32 59Z\" fill=\"currentColor\"/><path d=\"M32 15v44\"/></svg>" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 64 64\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"39\" cy=\"17\" r=\"12\"/><path d=\"M34 11 39 17 44 11M39 17v7M34 17h10M34 21h10\" stroke-width=\"2\"/><path d=\"M6 36h10v23H6Z\" fill=\"currentColor\"/><path d=\"M16 39 26 31h11l5 5-4 6H27M40 39l12-8 6 5-19 17H16\"/></svg>" }
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path d=\"M32 18 17 5C12 1 7 4 7 10v31c0 4 2 6 5 9l16 14a6 6 0 0 0 8 0l16-14c3-3 5-5 5-9V10c0-6-5-9-10-5L32 18Z\" transform=\"translate(3 0) scale(.9)\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M32 18 17 5C12 1 7 4 7 10v31c0 4 2 6 5 9l16 14 4 2Z\" transform=\"translate(3 0) scale(.9)\" fill=\"currentColor\"/></svg>" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"currentColor\"><defs><mask id=\"step-money-bag-cut\"><rect width=\"64\" height=\"64\" fill=\"white\"/><path d=\"M38 18c-8-4-15 5-5 8 11 3 7 11-4 8M34 14v4m0 17v4\" fill=\"none\" stroke=\"black\" stroke-width=\"3\" stroke-linecap=\"round\"/></mask></defs><path d=\"M25 4c5 4 11-3 19-1l-4 12c13 6 19 16 16 26-1 3-2 5-4 7l-7-1c4-6 0-10-6-10H24c-7 0-10 2-13 5-7-10-2-21 18-27Z\" mask=\"url(#step-money-bag-cut)\"/><path d=\"M3 48 15 38c3-2 5-3 10-3h14c8 0 8 9 0 9H30a1.5 1.5 0 0 0 0 3h12l13-9c6-4 10 2 5 6L41 57c-3 2-5 2-8 1l-13-4L3 64Z\"/></svg>" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
   },

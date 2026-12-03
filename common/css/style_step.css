@@ -47,6 +47,7 @@ body {
     min-height: 100vh;
     overflow-y: scroll;
     overflow-x: clip;
+    padding-bottom: var(--step-keyboard-inset, 0px);
 }
 
 body.modal-open {
@@ -745,8 +746,9 @@ input.is-error,
 .step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
 
 /* 投資経験のカード：若葉マーク・お金を持つ手 */
-.choice-btn--card .choice-icon { width: 56px; height: 56px; flex-shrink: 0; }
+.choice-btn--card .choice-icon { width: 56px; height: 56px; flex-shrink: 0; color: var(--text-dark); }
 .choice-btn--card .choice-icon svg { width: 52px; height: 52px; }
+.choice-btn--card.is-selected .choice-icon { color: var(--bg-white); }
 .choice-btn--card .choice-text { line-height: 1.45; }
 .choice-btn-group.cols-2, .choice-btn-group.row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gift-group .choice-btn { overflow-wrap: anywhere; }
@@ -783,10 +785,15 @@ input.is-error,
 .appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
 .appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
 .appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; margin-bottom: 16px; }
-.appointment-summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; font-size: 14px; }
+.appointment-summary-row { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 0; min-height: 44px; font-family: inherit; font-size: 14px; color: var(--text-dark); background: transparent; border: 0; cursor: pointer; text-align: left; }
+.appointment-summary-row:hover { color: var(--primary-color); }
+.appointment-summary-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.appointment-summary-chevron { display: flex; align-items: center; flex-shrink: 0; color: var(--primary-color); }
+.appointment-summary-chevron svg { width: 15px; height: 15px; }
 .appointment-summary-row + .appointment-summary-row { border-top: 1px solid var(--border-color); }
 .appointment-summary-label { flex-shrink: 0; font-weight: 700; }
-.appointment-summary-value { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.appointment-summary-value { flex: 1; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.form-group, .appointment-calendar, .appointment-other-field input { scroll-margin-top: 64px; }
 .appointment-error { margin-top: 10px; }
 @media (max-width: 560px) {
     .form-wrapper.without-banner { padding-top: 22px; }
@@ -830,7 +837,7 @@ input.is-error,
     width: 100%;
     background: #222426;
     color: #e1e1e1;
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.8;
     overflow-wrap: anywhere;
 }
@@ -841,12 +848,13 @@ input.is-error,
 }
 .thanks-company {
     color: #fff;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: .015em;
     margin-bottom: 10px;
 }
 .thanks-address { font-style: normal; }
+.thanks-address span { display: inline; }
 .thanks-licenses { margin-top: 18px; }
 .thanks-licenses span + span { margin-top: 3px; }
 .thanks-copyright {
@@ -856,7 +864,7 @@ input.is-error,
     border-top: 1px solid #454749;
     text-align: center;
     color: #bdbdbd;
-    font-size: 11px;
+    font-size: 10px;
     letter-spacing: .02em;
 }
 /* 送信中は画面全体を操作不可にする */
@@ -871,7 +879,9 @@ body.step-sending-open { overflow: hidden; }
     .thanks-phone { font-size: clamp(17px, 5.6vw, 24px); gap: 6px; white-space: nowrap; }
     .thanks-phone-icon { width: 34px; height: 22px; }
     .thanks-footer-content { padding-top: 30px; padding-bottom: 20px; }
-    .thanks-company { font-size: 16px; }
+    .thanks-footer { font-size: 10px; }
+    .thanks-company { font-size: 14px; }
+    .thanks-copyright { font-size: 10px; }
 }
 @media (max-width: 360px) {
     .thanks-contact { padding-inline: 10px; }

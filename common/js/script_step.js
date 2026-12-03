@@ -139,6 +139,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let bannerAnimation = null;
     let bannerRevision = 0;
     let buttonScrollTimer = null;
+    let questionScrollTimer = null;
+    let stopOtherInputTracking = null;
     let appointmentWeek = 0;
     const termsCache = new Map();
     let termsRevision = 0;
@@ -277,6 +279,85 @@ document.addEventListener('DOMContentLoaded', () => {
         buttonScrollTimer = null;
     }
 
+    function scrollToElement(el, block = 'start') {
+        if (!el) return;
+        el.scrollIntoView({ block, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    }
+
+    function cancelQuestionScroll() {
+        if (questionScrollTimer !== null) clearTimeout(questionScrollTimer);
+        questionScrollTimer = null;
+    }
+
+    // 選択式は回答直後、文字入力は確定（blur/Enter）後に未回答の質問へ移動する。
+    function scrollToUnanswered(q) {
+        if (state.currentFlow !== 'initial' || currentGroup.length < 2 || !valid(q)) return;
+        const index = currentGroup.indexOf(q);
+        if (index < 0) return;
+        const target = [...currentGroup.slice(index + 1), ...currentGroup.slice(0, index)].find(item => !valid(item));
+        if (!target) return;
+        cancelButtonScroll();
+        cancelQuestionScroll();
+        const currentStep = currentIndex;
+        questionScrollTimer = setTimeout(() => {
+            questionScrollTimer = null;
+            if (busy || currentStep !== currentIndex || state.currentFlow !== 'initial' ||
+                modal.classList.contains('is-open') || valid(target)) return;
+            // 別の入力欄をユーザーが既に操作している場合は、強制スクロールしない。
+            if (document.activeElement?.tagName === 'INPUT') return;
+            scrollToElement(controls.get(target.id)?.group);
+        }, 120);
+    }
+
+    // iOSのソフトウェアキーボードのアニメーションによる表示領域の変化に追随する。
+    function keepOtherInputVisible(input) {
+        const viewport = window.visualViewport;
+        let timer = null;
+        let listening = false;
+        const adjust = () => {
+            timer = null;
+            if (document.activeElement !== input || !input.isConnected) { stop(); return; }
+            if (!viewport) {
+                scrollToElement(input, 'center');
+                return;
+            }
+            const inset = Math.max(0, window.innerHeight - viewport.height);
+            document.body.style.setProperty('--step-keyboard-inset', (inset > 80 ? inset : 0) + 'px');
+            const rect = input.getBoundingClientRect();
+            const top = Math.max(viewport.offsetTop, document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
+            const bottom = viewport.offsetTop + viewport.height;
+            if (rect.bottom > bottom - 20 || rect.top < top + 12) {
+                const delta = (rect.top + rect.bottom) / 2 - (top + bottom) / 2;
+                window.scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+            }
+        };
+        const schedule = () => {
+            if (timer !== null) clearTimeout(timer);
+            timer = setTimeout(adjust, 90);
+        };
+        const stop = () => {
+            if (timer !== null) clearTimeout(timer);
+            timer = null;
+            if (listening) viewport?.removeEventListener('resize', schedule);
+            listening = false;
+            if (stopOtherInputTracking === stop) {
+                stopOtherInputTracking = null;
+                document.body.style.removeProperty('--step-keyboard-inset');
+            }
+        };
+        input.addEventListener('focus', () => {
+            stopOtherInputTracking?.();
+            stopOtherInputTracking = stop;
+            cancelButtonScroll();
+            if (viewport) {
+                viewport.addEventListener('resize', schedule);
+                listening = true;
+            }
+            schedule();
+        });
+        input.addEventListener('blur', stop);
+    }
+
     function refreshButton(autoScroll = false) {
         const wasDisabled = next.disabled;
         next.disabled = busy || !currentGroup.every(valid);
@@ -290,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 最後の入力から少し間を置き、入力中やステップ遷移時の不要な移動を防ぐ。
             buttonScrollTimer = setTimeout(() => {
                 buttonScrollTimer = null;
-                if (busy || nav.hidden || next.disabled || modal.classList.contains('is-open') || !currentGroup.every(valid) ||
+                if (busy || nav.hidden || next.disabled || document.activeElement?.tagName === 'INPUT' || modal.classList.contains('is-open') || !currentGroup.every(valid) ||
                     !byId('page-input').classList.contains('active')) return;
                 const rect = next.getBoundingClientRect();
                 const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
@@ -332,6 +413,8 @@ document.addEventListener('DOMContentLoaded', () => {
         input.setAttribute('aria-describedby', 'error-' + q.id);
         input.value = i === null ? read(q) : read(q)[i];
         let composing = false;
+        let validAtFocus = valid(q);
+        input.addEventListener('focus', () => { validAtFocus = valid(q); cancelQuestionScroll(); cancelButtonScroll(); });
         const update = (normalize = false) => {
             const value = normalize ? formatInputValue(input.value, input.type, conf.key).trim() : input.value;
             if (normalize) input.value = value;
@@ -346,7 +429,23 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('compositionend', () => { composing = false; update(); });
         input.addEventListener('input', () => { if (!composing) update(); });
         input.addEventListener('change', () => { if (!composing) update(); });
-        input.addEventListener('blur', () => { if (!composing) { update(true); setError(q, true); } });
+        input.addEventListener('blur', () => {
+            if (composing) return;
+            update(true);
+            setError(q, true);
+            if (!validAtFocus && valid(q)) {
+                scrollToUnanswered(q);
+                // 入力中にボタンが有効になった場合はキーボードが閉じた後に誘導。
+                if (currentGroup.every(valid) && !nav.hidden) {
+                    cancelButtonScroll();
+                    buttonScrollTimer = setTimeout(() => {
+                        buttonScrollTimer = null;
+                        if (!busy && !next.disabled && document.activeElement?.tagName !== 'INPUT' &&
+                            !modal.classList.contains('is-open')) scrollToElement(next, 'center');
+                    }, 400);
+                }
+            }
+        });
         if (conf.label && q.showInputLabels !== false) {
             const label = node('label', 'field-label', conf.label);
             label.htmlFor = id;
@@ -386,6 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buttons.push({ el, opt });
             el.onclick = () => {
                 if (busy) return;
+                const wasValid = valid(q);
                 if (multi) {
                     const v = new Set(read(q));
                     if (v.has(opt.value)) v.delete(opt.value); else v.add(opt.value);
@@ -398,6 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 update();
                 if (!multi && STEP_AUTO_ADVANCE_FIRST && state.currentFlow === 'initial' &&
                     currentIndex === 0 && currentGroup.length === 1 && valid(q)) advance();
+                else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
             wrap.append(el);
         });
@@ -500,9 +601,25 @@ document.addEventListener('DOMContentLoaded', () => {
         function updateSummary() {
             summary.replaceChildren();
             prefs.forEach(pref => {
-                const row = node('div', 'appointment-summary-row');
+                const row = button('appointment-summary-row', '');
                 row.append(node('span', 'appointment-summary-label', pref.label),
-                    node('span', 'appointment-summary-value', preferenceText(pref)));
+                    node('span', 'appointment-summary-value', preferenceText(pref)),
+                    decorativeIcon('appointment-summary-chevron', '<path d="m9 18 6-6-6-6"/>'));
+                row.onclick = () => {
+                    if (busy) return;
+                    const date = parseAppointmentDate(read(pref.dateQuestion).date);
+                    if (date) {
+                        const today = appointmentToday();
+                        const dayOffset = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+                            Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000;
+                        const week = Math.max(0, Math.floor(dayOffset / 7));
+                        if (week !== appointmentWeek) {
+                            appointmentWeek = week;
+                            render();
+                        }
+                    }
+                    scrollToElement(calendar);
+                };
                 summary.append(row);
             });
             const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
@@ -516,6 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function render() {
+            stopOtherInputTracking?.();
             calendar.replaceChildren();
             otherField.replaceChildren();
             const q = prefs[0].dateQuestion;
@@ -623,6 +741,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 field.append(node('h3', 'appointment-subtitle', pref.label + STEP_APPOINTMENT.otherTimeLabel));
                 makeInput(oq, oq, field);
                 const input = field.querySelector('input');
+                keepOtherInputVisible(input);
                 const fieldError = node('p', 'error-text-message');
                 fieldError.id = 'error-' + oq.id;
                 fieldError.setAttribute('role', 'alert');
@@ -709,6 +828,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStep(scroll = true) {
+        stopOtherInputTracking?.();
+        cancelQuestionScroll();
         cancelButtonScroll();
         const groups = getGroups();
         if (!groups.length) { finishFlow(); return; }
@@ -849,6 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function openDocumentModal(url, config) {
+        cancelQuestionScroll();
         cancelButtonScroll();
         lastFocused = document.activeElement;
         const body = byId('gift-terms-body');
@@ -1061,6 +1183,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setSending(active) {
+        if (active) {
+            stopOtherInputTracking?.();
+            cancelQuestionScroll();
+        }
         const overlay = byId('step-sending');
         const main = byId('step-main');
         overlay.hidden = !active;
@@ -1243,6 +1369,10 @@ document.addEventListener('DOMContentLoaded', () => {
         e.target.blur();
         if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
         else if (!next.disabled) next.focus();
+        else {
+            const question = currentGroup.find(q => controls.get(q.id)?.group.contains(e.target));
+            if (question) scrollToUnanswered(question);
+        }
     });
     // 開発用のサンプル回答。実在の顧客データは使用しない。
     function seedPreviewQuestion(q) {
