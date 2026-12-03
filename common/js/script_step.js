@@ -284,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 最後の入力から少し間を置き、入力中やステップ遷移時の不要な移動を防ぐ。
             buttonScrollTimer = setTimeout(() => {
                 buttonScrollTimer = null;
-                if (busy || nav.hidden || next.disabled || !currentGroup.every(valid) ||
+                if (busy || nav.hidden || next.disabled || modal.classList.contains('is-open') || !currentGroup.every(valid) ||
                     !byId('page-input').classList.contains('active')) return;
                 const rect = next.getBoundingClientRect();
                 const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
@@ -633,10 +633,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function drawConsent(group) {
         const q = STEP_CONSENT;
         const consent = node('p', 'page-lead step-submit-lead');
-        const link = node('a', '', q.privacy_policy_link_text);
-        link.href = q.privacy_policy_url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
+        const link = button('inline-link-btn', q.privacy_policy_link_text);
+        link.onclick = () => openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
         const terms = button('inline-link-btn', '進呈条件の詳細');
         terms.onclick = openGiftTermsModal;
         consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
@@ -715,7 +713,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (initial && last) drawConsent(panel);
         fields.append(panel);
         nav.classList.toggle('is-submit', last);
-        next.classList.toggle('btn-next', !last);
+        next.classList.toggle('btn-next', initial || !last);
         next.style.flex = '1';
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ >';
         prev.hidden = currentIndex === 0;
@@ -829,12 +827,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return request;
     }
 
-    async function openGiftTermsModal() {
+    function openGiftTermsModal() {
+        return openDocumentModal(termsUrl(), GIFT_TERMS_CONFIG);
+    }
+
+    async function openDocumentModal(url, config) {
+        cancelButtonScroll();
         lastFocused = document.activeElement;
         const body = byId('gift-terms-body');
-        const url = termsUrl();
+        modal.setAttribute('aria-label', config.dialog_label);
+        byId('ok-gift-terms-modal').textContent = config.close_text;
         const revision = ++termsRevision;
-        body.replaceChildren(node('p', '', GIFT_TERMS_CONFIG.loading_text));
+        body.replaceChildren(node('p', '', config.loading_text));
         body.scrollTop = 0;
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -846,12 +850,12 @@ document.addEventListener('DOMContentLoaded', () => {
             body.innerHTML = html;
         } catch (error) {
             if (revision !== termsRevision || !modal.classList.contains('is-open')) return;
-            console.error('進呈条件の読み込みエラー:', error);
-            const link = node('a', '', GIFT_TERMS_CONFIG.fallback_link_text);
+            console.error('規約の読み込みエラー:', error);
+            const link = node('a', '', config.fallback_link_text);
             link.href = url;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            body.replaceChildren(node('p', '', GIFT_TERMS_CONFIG.error_text), link);
+            body.replaceChildren(node('p', '', config.error_text), link);
         }
     }
     function closeGiftTermsModal() {

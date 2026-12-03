@@ -46,7 +46,7 @@ const STEP_CONSENT = {
     item: "最終確認",
     key: "final_consent_given",
     privacy_policy_link_text: "個人情報のお取り扱い",
-    privacy_policy_url: "https://chatbot.jpreturns.com/privacypolicy",
+    privacy_policy_url: "/privacypolicy.html",
     submit_button_text: "資料請求する"
 };
 
@@ -132,13 +132,21 @@ const GIFT_TERMS_CONFIG = {
     fallback_link_text: "進呈条件を別ページで開く"
 };
 
+const PRIVACY_MODAL_CONFIG = {
+    dialog_label: "個人情報のお取り扱い",
+    close_text: "閉じる",
+    loading_text: "個人情報保護方針を読み込み中です…",
+    error_text: "個人情報保護方針を読み込めませんでした。以下のリンクからご確認ください。",
+    fallback_link_text: "個人情報保護方針を別ページで開く"
+};
+
 const initialQuestions = [
   {
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22v-9\"></path><path d=\"M12 13C12 8.5 8.5 5 4 5c0 4.5 3.5 8 8 8Z\"></path><path d=\"M12 15c0-3.5 3.5-7 8-7 0 3.5-3.5 7-8 7Z\"></path></svg>" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"></polyline><polyline points=\"16 7 22 7 22 13\"></polyline></svg>" }
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 32 32\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M16 7C12 3 5 2 5 8v12c0 4 6 7 11 10V7Z\" fill=\"#f4d638\"/><path d=\"M16 7c4-4 11-5 11 1v12c0 4-6 7-11 10V7Z\" fill=\"#38a65a\"/><path d=\"M16 7C12 3 5 2 5 8v12c0 4 6 7 11 10 5-3 11-6 11-10V8c0-6-7-5-11-1Z\" stroke=\"#435249\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M16 7v22\" stroke=\"#435249\" stroke-width=\"1.2\"/></svg>" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"20\" cy=\"9\" r=\"6.5\"/><path d=\"m17.5 6 2.5 3 2.5-3M20 9v3.5m-2.5-2.5h5m-5 1.8h5\"/><path d=\"M3 19h4v10H3zM7 20l5-4h5.4a2.4 2.4 0 0 1 0 4.8H14m3.4 0 7-3.7a2.5 2.5 0 0 1 3 4l-8.8 6.2a4.5 4.5 0 0 1-2.6.8H7\"/></svg>" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
   },

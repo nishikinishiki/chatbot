@@ -503,6 +503,8 @@ input.is-error,
     width: 100%;
     max-width: 560px;
     max-height: 85vh;
+    max-height: 85dvh;
+    position: relative;
     background-color: var(--bg-white);
     border-radius: var(--radius-btn);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
@@ -515,8 +517,10 @@ input.is-error,
 .modal-body {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 20px;
+    padding: 20px 20px 80px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
     font-family: sans-serif;
     font-size: 13px;
     line-height: 1.6;
@@ -568,28 +572,40 @@ input.is-error,
     margin-top: 0;
 }
 
-.modal-footer {
-    flex: 0 0 auto;
-    display: flex;
-    justify-content: center;
-    padding: 8px 16px;
-    border-top: 1px solid var(--border-color);
-}
-
 .modal-ok-btn {
+    position: absolute;
+    z-index: 1;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
     width: auto;
     min-width: 112px;
-    min-height: 36px;
-    padding: 7px 24px;
+    min-height: 40px;
+    padding: 9px 24px;
     font-size: 13px;
     font-weight: 500;
-    color: var(--text-muted);
-    box-shadow: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }
 
 .modal-ok-btn:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
+}
+
+/* スマートフォンでは本文の余白を詰めて表示量を増やす。 */
+@media (max-width: 560px) {
+    .modal-backdrop { padding: 10px; }
+    .modal-dialog { max-height: 92vh; max-height: 92dvh; }
+    .modal-body { padding: 12px 12px 66px; line-height: 1.5; }
+    .modal-body h1 { margin-bottom: 8px; padding-bottom: 6px; }
+    .modal-body h2 { margin: 16px 0 6px; }
+    .modal-body h3 { margin: 12px 0 5px; }
+    .modal-body h4 { margin: 10px 0 5px; }
+    .modal-body p { margin: .6em 0; }
+    .modal-body ul, .modal-body ol { margin: 6px 0 10px; padding-inline-start: 17px; }
+    .modal-body li { margin-bottom: 4px; }
+    .modal-body > :first-child { margin-top: 0; }
+    .modal-ok-btn { bottom: 10px; }
 }
 
 /* ==========================================================================
@@ -700,8 +716,8 @@ input.is-error,
 #submit-error { margin: 12px 0; }
 .step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
 
-/* 投資経験のカード：zz と同じ芽・上昇グラフのピクトグラム */
-.choice-btn--card { min-height: 112px; }
+/* 投資経験のカード：若葉マーク・お金を持つ手 */
+.choice-btn--card { min-height: 112px; aspect-ratio: 1.5; }
 .choice-btn--card .choice-icon { width: 36px; height: 36px; }
 .choice-btn--card .choice-icon svg { width: 32px; height: 32px; }
 .choice-btn--card .choice-text { line-height: 1.45; }
