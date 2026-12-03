@@ -179,7 +179,7 @@ window.FORM_QUESTIONS = Object.freeze({
     {label:"10:00～",value:"10：00～12：00",hour:10},
     {label:"12:00～",value:"12：00～14：00",hour:12},
     {label:"14:00～",value:"14：00～16：00",hour:14},
-    {label:"16:00～",value:"16：00～18：00",hour:16},
+    {label:"16:00～",value:"16：00～17：00",hour:16},
     {label:"18:00～",value:"18：00～20：00",hour:18},
     {label:"20:00～",value:"20：00 以降",hour:20},
     {label:"その他",value:"その他の時間",hour:null}
