@@ -679,7 +679,7 @@ input.is-error,
 .phase-message { margin-bottom: 20px; text-align: center; }
 .phase-message p, #final-message p { margin-bottom: 12px; }
 .banner-terms { text-align: center; padding: 8px 20px; }
-.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 8px; text-align: center; }
+.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 14px; text-align: center; }
 .contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
 .question-pre { margin-bottom: 10px; font-size: 14px; }
 .field-label { font-size: 13px !important; text-align: left !important; }

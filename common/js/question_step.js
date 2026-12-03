@@ -5,8 +5,9 @@ const STEP_GROUPS = {
     initial: [
         ['has_investment'],
         ['annual_income'],
-        ['assets', 'occupation', 'age_group'],
-        ['name_kanji', 'phone_number', 'email_address', 'digital_gift_choice']
+        ['assets', 'occupation'],
+        ['age_group'],
+        ['name_kanji', 'email_address', 'phone_number', 'digital_gift_choice']
     ],
     additional: [
         ['first_choice_date', 'first_choice_time_other'],
@@ -58,19 +59,15 @@ const UTM_RULES = {
 
 // --- システムメッセージ定義 ---
 const SYSTEM_MESSAGES = {
-  // ウェルカムメッセージ
-  welcome: [
-    { text: "JPリターンズにご興味を持っていただきありがとうございます！<br>30秒程度の簡単な質問をさせてください。", isHtml: true }
-  ],
   // 前半フロー完了メッセージ
   initial_complete: [
     { text: "送信が完了しました。<br>お問い合わせいただきありがとうございました！", isHtml: true },
-    { text: "デジタル書籍は下記から閲覧できます！" },
-    { text: "デジタル書籍を閲覧する", isHtml: false, isEbookBtn: true }
+    { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。<br>ぜひご覧ください。" },
+    { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
   ],
   // 全フロー完了メッセージ
   final_complete: [
-    { text: "全ての情報を承りました。ご回答ありがとうございました！<br>後ほど担当よりご連絡いたします。", isHtml: true },
+    { text: "全ての情報を承りました。ご回答ありがとうございました。<br>後ほど担当よりご連絡いたします。", isHtml: true },
     { text: "お問い合わせはお電話でも受け付けております。<br>電話番号：<a href='tel:0120147104'>0120-147-104</a><br>営業時間：10:00～22:00（お盆・年末年始除く）", isHtml: true }
   ],
   // エラーメッセージ
@@ -428,7 +425,7 @@ const initialQuestions = [
   },
   {
     id: 'name_kanji', item: "お名前", answer_method: "text-pair",
-    question: "お名前を入力してください。",
+    question: "お名前",
     inputs: [
       { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
       { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
@@ -436,22 +433,6 @@ const initialQuestions = [
     combinedValidation: (v1, v2) => (v1 && v1.trim().length > 0) && (v2 && v2.trim().length > 0),
     combinedErrorMessage: "姓と名の両方を入力してください。",
     key_group: "name_details"
-  },
-  {
-    id: 'phone_number',
-    item: "電話番号",
-    question: "電話番号",
-    placeholder: "09012345678",
-    answer_method: "text",
-    type: "tel",
-    autocomplete: "tel",
-    key: "phone_number",
-    validation: (v) => {
-      const isValidLength = /^0\d{9,10}$/.test(v);
-      const isNotRepeated = !/^(.)\1+$/.test(v);
-      return isValidLength && isNotRepeated;
-    },
-    errorMessage: "有効な電話番号をハイフンなし半角数字で入力してください。"
   },
   {
     id: 'email_address',
@@ -470,22 +451,24 @@ const initialQuestions = [
     errorMessage: "有効なメールアドレスを入力してください。"
   },
   {
+    id: 'phone_number',
+    item: "電話番号",
+    question: "電話番号",
+    placeholder: "09012345678",
+    answer_method: "text",
+    type: "tel",
+    autocomplete: "tel",
+    key: "phone_number",
+    validation: (v) => {
+      const isValidLength = /^0\d{9,10}$/.test(v);
+      const isNotRepeated = !/^(.)\1+$/.test(v);
+      return isValidLength && isNotRepeated;
+    },
+    errorMessage: "有効な電話番号をハイフンなし半角数字で入力してください。"
+  },
+  {
     id: 'digital_gift_choice',
     item: "希望デジタルギフト",
-    pre_message: (utmParams) => {
-      const campaign = utmParams?.utm_campaign || '';
-      const source = utmParams?.utm_source || '';
-
-      const isCampaignAff = UTM_RULES.customGiftTermsKeywordsAff.some(keyword =>
-        source.includes(keyword) || campaign.includes(keyword)
-      );
-
-      if (isCampaignAff) {
-        return "面談完了でえらべるデジタルギフト<span style='color: red;'>最大60,000円分</span>プレゼントの対象となります！";
-      } else {
-        return "面談完了でえらべるデジタルギフト<span style='color: red;'>最大50,000円分</span>プレゼントの対象となります！";
-      }
-    }, isHtmlPreMessage: true,
     question: "ご希望のデジタルギフトの種類",
     answer_method: "single-choice",
     columns: 2,

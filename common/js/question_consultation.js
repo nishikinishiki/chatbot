@@ -47,8 +47,8 @@ const SYSTEM_MESSAGES = {
     // 前半フロー完了メッセージ
     initial_complete: [
         { text: "送信が完了しました。<br>お問い合わせいただきありがとうございました！", isHtml: true },
-        { text: "デジタル書籍は下記から閲覧できます！" },
-        { text: "デジタル書籍を閲覧する", isHtml: false, isEbookBtn: true }
+        { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。<br>ぜひご覧ください。" },
+        { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
     ],
     // 全フロー完了メッセージ
     final_complete: [
