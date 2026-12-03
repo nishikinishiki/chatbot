@@ -743,6 +743,7 @@ input.is-error,
 /* 投資経験のカード：若葉マーク・お金を持つ手 */
 .choice-btn--card .choice-icon { width: 56px; height: 56px; flex-shrink: 0; color: var(--text-dark); }
 .choice-btn--card .choice-icon svg { width: 52px; height: 52px; }
+.choice-btn--card .choice-icon-image { display: block; width: 52px; height: 52px; object-fit: contain; }
 .choice-btn--card.is-selected .choice-icon { color: var(--bg-white); }
 .choice-btn--card .choice-text { line-height: 1.45; }
 .choice-btn-group.cols-2, .choice-btn-group.row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

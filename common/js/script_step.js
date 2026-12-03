@@ -473,10 +473,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         options.forEach(opt => {
             const el = button('choice-btn' + (card ? ' choice-btn--card' : ''), '');
-            if (opt.icon) {
+            if (opt.iconImage || opt.icon) {
                 const icon = node('span', 'choice-icon');
                 icon.setAttribute('aria-hidden', 'true');
-                content(icon, opt.icon, true);
+                if (opt.iconImage) {
+                    const image = node('img', 'choice-icon-image');
+                    image.src = opt.iconImage;
+                    image.alt = '';
+                    icon.append(image);
+                } else content(icon, opt.icon, true);
                 el.append(icon);
             }
             const label = node('span', 'choice-text');

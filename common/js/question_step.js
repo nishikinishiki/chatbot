@@ -162,8 +162,8 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path d=\"M32 18 17 5C12 1 7 4 7 10v31c0 4 2 6 5 9l16 14a6 6 0 0 0 8 0l16-14c3-3 5-5 5-9V10c0-6-5-9-10-5L32 18Z\" transform=\"translate(3 0) scale(.9)\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M32 18 17 5C12 1 7 4 7 10v31c0 4 2 6 5 9l16 14 4 2Z\" transform=\"translate(3 0) scale(.9)\" fill=\"currentColor\"/></svg>" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 256 256\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"currentColor\"><path fill-rule=\"evenodd\" d=\"M16,255L75,231L135,245L148,246L161,243L168,239L228,194L233,189L234,177L232,173L227,168L221,166L216,166L208,170L160,204L110,204L105,199L106,194L110,191L147,191L152,189L157,184L159,179L159,172L157,167L152,162L147,160L83,160L66,164L52,173L16,200Z M171,8L163,6L149,6L148,7L142,7L141,8L136,8L124,11L117,11L116,12L104,12L103,11L95,10L92,8L108,47L106,49L98,51L81,59L79,59L61,69L49,78L41,86L35,94L29,108L28,121L27,122L27,140L33,155L40,163L47,158L59,152L77,147L150,147L151,148L162,149L175,155L183,163L192,175L200,170L209,161L216,148L219,135L219,121L218,120L217,110L214,102L204,85L192,72L181,63L155,47Z M120,51L135,51L136,52L136,63L142,63L143,64L151,65L161,71L164,75L152,88L145,82L130,76L119,76L112,79L108,85L108,89L114,94L130,100L140,102L150,107L159,117L160,120L159,130L153,136L142,140L136,140L135,144L120,144L119,140L111,139L98,133L87,123L99,111L110,121L119,126L123,127L137,126L141,124L143,121L143,118L140,115L134,112L114,107L100,101L94,95L91,88L92,77L100,68L109,64L119,63L119,52Z\"/></svg>" }
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner_placeholder.svg" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced_placeholder.svg" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
   },
