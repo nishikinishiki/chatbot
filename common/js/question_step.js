@@ -18,12 +18,11 @@ const STEP_AUTO_ADVANCE_FIRST = true;
 // 後半フロー
 const STEP_APPOINTMENT = {
     title: "ご相談希望日時をお選びください",
-    instruction: "表から希望日時を2つ選択してください。選択済みの日時をもう一度押すと解除できます。",
+    instruction: "表から希望日時を2つ選択してください。",
     legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
     summaryTitle: "選択した希望日時",
     unselected: "未選択",
     missingTime: "希望時間を入力してください",
-    limitMessage: "希望日時は2つまでです。変更する場合は選択済みの日時を解除してください。",
     duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
     otherTimeLabel: "のご希望時間",
     tableLabel: "ご相談希望日時",
@@ -78,8 +77,8 @@ const UTM_RULES = {
 const SYSTEM_MESSAGES = {
   // 前半フロー完了メッセージ
   initial_complete: [
-    { text: "送信が完了しました", isHeading: true },
-    { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。", isHtml: true },
+    { text: "資料請求が完了しました", isHeading: true },
+    { text: "不動産投資や資産形成に役立つ電子書籍を、すぐにご覧いただけます。", isHtml: true },
     { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
   ],
   // エラーメッセージ
@@ -145,8 +144,8 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 32 32\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M16 7C12 3 5 2 5 8v12c0 4 6 7 11 10V7Z\" fill=\"#f4d638\"/><path d=\"M16 7c4-4 11-5 11 1v12c0 4-6 7-11 10V7Z\" fill=\"#38a65a\"/><path d=\"M16 7C12 3 5 2 5 8v12c0 4 6 7 11 10 5-3 11-6 11-10V8c0-6-7-5-11-1Z\" stroke=\"#435249\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M16 7v22\" stroke=\"#435249\" stroke-width=\"1.2\"/></svg>" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"20\" cy=\"9\" r=\"6.5\"/><path d=\"m17.5 6 2.5 3 2.5-3M20 9v3.5m-2.5-2.5h5m-5 1.8h5\"/><path d=\"M3 19h4v10H3zM7 20l5-4h5.4a2.4 2.4 0 0 1 0 4.8H14m3.4 0 7-3.7a2.5 2.5 0 0 1 3 4l-8.8 6.2a4.5 4.5 0 0 1-2.6.8H7\"/></svg>" }
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"miter\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M9 6 32 19 55 6 55 37 32 59 9 37Z\"/><path d=\"M32 19 55 6 55 37 32 59Z\" fill=\"currentColor\"/><path d=\"M32 19V59\"/></svg>" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 64 64\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"39\" cy=\"17\" r=\"12\"/><path d=\"M34 11 39 17 44 11M39 17v7M34 17h10M34 21h10\" stroke-width=\"2\"/><path d=\"M6 36h10v23H6Z\" fill=\"currentColor\"/><path d=\"M16 39 26 31h11l5 5-4 6H27M40 39l12-8 6 5-19 17H16\"/></svg>" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
   },
@@ -320,7 +319,7 @@ const additionalQuestions = [
     item: "面談希望日時（第一希望）",
     summaryLabel: "日時 第1希望",
     
-    pre_message: "面談を受けていただくと、進呈条件を満たした方はえらべるデジタルギフトプレゼントの対象となります！",
+    pre_message: "面談でデジタルギフトプレゼント<br><span class=\"appointment-gift-note\">※進呈条件を満たした方が対象となります。</span>",
     question: "【第1希望】<br>ご相談希望日時をお選びください。",
     isHtmlQuestion: true,
     answer_method: "time-table",

@@ -37,8 +37,8 @@
 
     <main class="form-wrapper">
         <div class="banner-wrapper" id="step-banner"></div>
-        <div id="phase-message" class="phase-message" aria-live="polite"></div>
         <ol class="step-bar" id="step-bar" aria-label="フォームの進行ステップ"></ol>
+        <div id="phase-message" class="phase-message" aria-live="polite"></div>
         <section id="page-input" class="form-page active">
             <form id="investment-form" novalidate>
                 <div id="step-fields"></div>
@@ -53,9 +53,11 @@
     </main>
     <!-- 規約共通モーダル -->
     <div id="gift-terms-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-        <div class="modal-dialog">
-            <div id="gift-terms-body" class="modal-body"></div>
-            <button type="button" id="ok-gift-terms-modal" class="btn btn-primary modal-ok-btn"></button>
+        <div class="modal-shell">
+            <button type="button" id="ok-gift-terms-modal" class="modal-ok-btn"></button>
+            <div class="modal-dialog">
+                <div id="gift-terms-body" class="modal-body"></div>
+            </div>
         </div>
     </div>
 

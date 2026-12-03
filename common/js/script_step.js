@@ -124,6 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentGroup = [];
     let busy = false;
     let initialSent = false;
+    let completedInitialGroups = [];
     let additionalSent = false;
     let lastFocused = null;
     let controls = new Map();
@@ -489,7 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return day + ' ' + time;
         }
 
-        function updateSummary(message = '') {
+        function updateSummary() {
             summary.replaceChildren(node('h3', 'appointment-subtitle', STEP_APPOINTMENT.summaryTitle));
             prefs.forEach(pref => {
                 const row = node('div', 'appointment-summary-row');
@@ -498,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary.append(row);
             });
             const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
-            error.textContent = duplicate ? STEP_APPOINTMENT.duplicateMessage : message;
+            error.textContent = duplicate ? STEP_APPOINTMENT.duplicateMessage : '';
             error.style.display = error.textContent ? 'block' : 'none';
         }
 
@@ -577,20 +578,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     el.dataset.time = slot.value;
                     el.onclick = () => {
                         if (busy || el.disabled) return;
+                        let targetIndex = selectedIndex;
                         if (selected) {
                             updateValue(prefs[selectedIndex], { date: '', time: '' });
                         } else {
+                            // 空いている希望番号を優先し、両方選択済みなら第2希望を置き換える。
                             const emptyIndex = selections.findIndex(value => !value.date || !value.time);
-                            if (emptyIndex < 0) {
-                                updateSummary(STEP_APPOINTMENT.limitMessage);
-                                return;
+                            targetIndex = emptyIndex < 0 ? 1 : emptyIndex;
+                            const target = prefs[targetIndex];
+                            // 「その他」から別日付の「その他」へ変更した場合も旧回答を残さない。
+                            if (selections[targetIndex].time === 'その他の時間') {
+                                drafts.delete(draftKey(target.otherQuestion));
+                                removeValue(target.otherQuestion, responses());
+                                reported.delete(draftKey(target.otherQuestion));
                             }
-                            updateValue(prefs[emptyIndex], { date, time: slot.value });
+                            updateValue(target, { date, time: slot.value });
                         }
                         render();
                         if (!selected && slot.value === 'その他の時間') {
-                            const index = selections.findIndex(value => !value.date || !value.time);
-                            otherField.querySelector('#answer-' + prefs[index].otherId)?.focus({ preventScroll: true });
+                            otherField.querySelector('#answer-' + prefs[targetIndex].otherId)?.focus({ preventScroll: true });
                         } else {
                             Array.from(calendar.querySelectorAll('.appointment-cell')).find(btn =>
                                 btn.dataset.date === date && btn.dataset.time === slot.value)?.focus({ preventScroll: true });
@@ -675,13 +681,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return group;
     }
 
-    function updateStepIndicator(allCompleted = false) {
-        bar.hidden = state.currentFlow !== 'initial' || allCompleted;
+    function updateStepIndicator(hide = false) {
+        const initial = state.currentFlow === 'initial';
+        const completedScreen = !initial && initialSent && currentIndex === 0;
+        bar.hidden = hide || (!initial && !completedScreen);
         bar.replaceChildren();
         if (bar.hidden) return;
-        getGroups().forEach((g, i) => {
-            const completed = allCompleted || i < currentIndex;
-            const active = !allCompleted && i === currentIndex;
+        const groups = completedScreen ? completedInitialGroups : getGroups();
+        groups.forEach((g, i) => {
+            const completed = completedScreen || i < currentIndex;
+            const active = initial && i === currentIndex;
             const li = node('li', 'step-item' + (completed ? ' completed' : active ? ' active' : ''));
             li.setAttribute('aria-label', 'STEP' + (i + 1) + ' ' + g.items.map(q => q.item).join('・'));
             if (active) li.setAttribute('aria-current', 'step');
@@ -704,6 +713,7 @@ document.addEventListener('DOMContentLoaded', () => {
         panel.dataset.step = String(currentIndex + 1);
         const initial = state.currentFlow === 'initial';
         const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
+        byId('page-input').classList.toggle('appointment-phase', appointment);
         if (appointment) {
             drawAppointmentPicker(panel);
             const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
@@ -836,7 +846,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lastFocused = document.activeElement;
         const body = byId('gift-terms-body');
         modal.setAttribute('aria-label', config.dialog_label);
-        byId('ok-gift-terms-modal').textContent = config.close_text;
+        byId('ok-gift-terms-modal').setAttribute('aria-label', config.close_text);
         const revision = ++termsRevision;
         body.replaceChildren(node('p', '', config.loading_text));
         body.scrollTop = 0;
@@ -868,7 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lastFocused = null;
     }
     modal.setAttribute('aria-label', GIFT_TERMS_CONFIG.dialog_label);
-    byId('ok-gift-terms-modal').textContent = GIFT_TERMS_CONFIG.close_text;
+    byId('ok-gift-terms-modal').setAttribute('aria-label', GIFT_TERMS_CONFIG.close_text);
     byId('ok-gift-terms-modal').onclick = closeGiftTermsModal;
     modal.addEventListener('click', e => { if (e.target === modal) closeGiftTermsModal(); });
     document.addEventListener('keydown', e => {
@@ -971,6 +981,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : currentIndex === 0 ? 'initial_complete' : 'none';
         if (phaseMessageMode === mode) return;
         phaseMessageMode = mode;
+        phaseMessage.classList.toggle('initial-complete', mode === 'initial_complete');
         renderMessages(phaseMessage, mode === 'none' ? [] : SYSTEM_MESSAGES[mode]);
     }
 
@@ -978,7 +989,7 @@ document.addEventListener('DOMContentLoaded', () => {
         container.replaceChildren();
         (messages || []).forEach(msg => {
             if (msg.isEbookBtn) {
-                const a = node('a', 'btn btn-primary ebook-link', msg.text);
+                const a = node('a', 'btn btn-primary ebook-link' + (container === phaseMessage ? ' phase-ebook-link' : ''), msg.text);
                 a.href = 'https://library.jpreturns.com/' + window.location.search;
                 a.target = '_blank'; a.rel = 'noopener noreferrer';
                 container.append(a);
@@ -1057,6 +1068,7 @@ document.addEventListener('DOMContentLoaded', () => {
             additionalSent = true;
             showThanks();
         } else {
+            completedInitialGroups = getGroups();
             initialSent = true;
             try { reportConversion(); } catch (error) { console.error('計測エラー:', error); }
             state.currentFlow = 'additional';
