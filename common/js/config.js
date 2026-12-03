@@ -104,6 +104,13 @@ const BANNER_CAMPAIGN = {
     'fbtrg': '/common/images/banner_no1_appeal.jpg'
 };
 
+// ステップ型フォーム：STEP2以降（後半フローを含む）のバナー
+const BANNER_STEP_DEFAULT = [
+    '/common/images/test2.jpg',
+];
+const BANNER_STEP_CAMPAIGN = {
+};
+
 // 5. CSS
 const STYLE_DEFAULT = '/common/css/style.css';
 const STYLE_CAMPAIGN = {

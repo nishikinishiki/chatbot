@@ -127,6 +127,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let additionalSent = false;
     let lastFocused = null;
     let controls = new Map();
+    let bannerMode = null;
+    let phaseMessageMode = null;
 
     getUtmParameters(new URLSearchParams(window.location.search));
     Object.assign(state.userResponses, state.utmParameters);
@@ -300,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('input', () => { if (!composing) update(); });
         input.addEventListener('change', () => { if (!composing) update(); });
         input.addEventListener('blur', () => { if (!composing) { update(true); setError(q, true); } });
-        if (conf.label) {
+        if (conf.label && q.showInputLabels !== false) {
             const label = node('label', 'field-label', conf.label);
             label.htmlFor = id;
             group.append(label);
@@ -470,7 +472,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateStepIndicator(allCompleted = false) {
+        bar.hidden = state.currentFlow !== 'initial' || allCompleted;
         bar.replaceChildren();
+        if (bar.hidden) return;
         getGroups().forEach((g, i) => {
             const completed = allCompleted || i < currentIndex;
             const active = !allCompleted && i === currentIndex;
@@ -507,6 +511,8 @@ document.addEventListener('DOMContentLoaded', () => {
         nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
             currentGroup.length === 1 && currentGroup[0].answer_method === 'single-choice';
         submitError.style.display = 'none';
+        renderBanner();
+        updatePhaseMessage();
         updateStepIndicator();
         refreshButton();
         if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -596,8 +602,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function renderBanner() {
+        const firstStep = state.currentFlow === 'initial' && currentIndex === 0;
+        const mode = firstStep ? 'first' : 'later';
+        // 同じバナーのステップ間では画像・動画を再生成しない。
+        if (bannerMode === mode) return;
+        bannerMode = mode;
         const wrap = byId('step-banner');
-        const urls = getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN);
+        wrap.replaceChildren();
+        const urls = firstStep
+            ? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN)
+            : getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
         (Array.isArray(urls) ? urls : [urls]).filter(Boolean).forEach(url => {
             const video = url.toLowerCase().endsWith('.mp4');
             const el = node(video ? 'video' : 'img', 'eye-catch-img');
@@ -607,11 +621,22 @@ document.addEventListener('DOMContentLoaded', () => {
             el.onerror = () => el.remove();
             wrap.append(el);
         });
-        const terms = node('p', 'page-lead banner-terms');
-        const link = button('inline-link-btn', GIFT_TERMS_CONFIG.link_text_clickable);
-        link.onclick = openGiftTermsModal;
-        terms.append(document.createTextNode(GIFT_TERMS_CONFIG.link_text_prefix), link);
-        wrap.append(terms);
+        if (firstStep) {
+            const terms = node('p', 'page-lead banner-terms');
+            const link = button('inline-link-btn', GIFT_TERMS_CONFIG.link_text_clickable);
+            link.onclick = openGiftTermsModal;
+            terms.append(document.createTextNode(GIFT_TERMS_CONFIG.link_text_prefix), link);
+            wrap.append(terms);
+        }
+    }
+
+    function updatePhaseMessage(completed = false) {
+        const mode = completed ? 'none'
+            : state.currentFlow === 'initial' ? 'welcome'
+            : currentIndex === 0 ? 'initial_complete' : 'none';
+        if (phaseMessageMode === mode) return;
+        phaseMessageMode = mode;
+        renderMessages(phaseMessage, mode === 'none' ? [] : SYSTEM_MESSAGES[mode]);
     }
 
     function renderMessages(container, messages) {
@@ -701,13 +726,13 @@ document.addEventListener('DOMContentLoaded', () => {
             try { reportConversion(); } catch (error) { console.error('計測エラー:', error); }
             state.currentFlow = 'additional';
             currentIndex = 0;
-            renderMessages(phaseMessage, SYSTEM_MESSAGES.initial_complete);
             if (getGroups().length) renderStep();
             else showThanks();
         }
     }
 
     function showThanks() {
+        updatePhaseMessage(true);
         updateStepIndicator(true);
         byId('page-input').classList.remove('active');
         byId('page-thanks').classList.add('active');
@@ -729,7 +754,5 @@ document.addEventListener('DOMContentLoaded', () => {
         if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
         else if (!next.disabled) next.focus();
     });
-    renderBanner();
-    renderMessages(phaseMessage, SYSTEM_MESSAGES.welcome);
     renderStep(false);
 });

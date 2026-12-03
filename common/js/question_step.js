@@ -426,6 +426,7 @@ const initialQuestions = [
   {
     id: 'name_kanji', item: "お名前", answer_method: "text-pair",
     question: "お名前",
+    showInputLabels: false,
     inputs: [
       { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
       { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
