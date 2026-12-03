@@ -561,6 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function drawAppointmentPicker(panel) {
         const prefs = appointmentPreferences();
+        let preferredIndex = null;
         const group = node('section', 'appointment-picker');
         const info = STEP_APPOINTMENT.consultation;
         const consultation = node('section', 'appointment-consultation');
@@ -600,13 +601,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function updateSummary() {
             summary.replaceChildren();
-            prefs.forEach(pref => {
-                const row = button('appointment-summary-row', '');
+            prefs.forEach((pref, index) => {
+                const row = button('appointment-summary-row' + (preferredIndex === index ? ' is-target' : ''), '');
+                row.setAttribute('aria-pressed', String(preferredIndex === index));
                 row.append(node('span', 'appointment-summary-label', pref.label),
                     node('span', 'appointment-summary-value', preferenceText(pref)),
                     decorativeIcon('appointment-summary-chevron', '<path d="m9 18 6-6-6-6"/>'));
                 row.onclick = () => {
                     if (busy) return;
+                    preferredIndex = index;
+                    cancelButtonScroll();
                     const date = parseAppointmentDate(read(pref.dateQuestion).date);
                     if (date) {
                         const today = appointmentToday();
@@ -618,6 +622,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             render();
                         }
                     }
+                    updateSummary();
                     scrollToElement(calendar);
                 };
                 summary.append(row);
@@ -703,13 +708,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     el.dataset.time = slot.value;
                     el.onclick = () => {
                         if (busy || el.disabled) return;
+                        const requestedIndex = preferredIndex;
+                        preferredIndex = null;
                         let targetIndex = selectedIndex;
                         if (selected) {
                             updateValue(prefs[selectedIndex], { date: '', time: '' });
                         } else {
                             // 空いている希望番号を優先し、両方選択済みなら第2希望を置き換える。
                             const emptyIndex = selections.findIndex(value => !value.date || !value.time);
-                            targetIndex = emptyIndex < 0 ? 1 : emptyIndex;
+                            targetIndex = requestedIndex ?? (emptyIndex < 0 ? 1 : emptyIndex);
                             const target = prefs[targetIndex];
                             // 「その他」から別日付の「その他」へ変更した場合も旧回答を残さない。
                             if (selections[targetIndex].time === 'その他の時間') {
@@ -1265,11 +1272,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return el;
         };
         const hero = node('div', 'thanks-hero');
-        const icon = node('div', 'thanks-icon', '✓');
-        icon.setAttribute('aria-hidden', 'true');
         const intro = node('p');
         content(intro, config.introduction, true);
-        hero.append(icon, node('h2', '', config.title), intro);
+        hero.append(node('h2', '', config.title), intro);
 
         const flow = section(config.flow.title);
         const image = node('img', 'thanks-flow-image');
@@ -1286,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.append(node('dt', '', label), node('dd', '', String(value)));
             list.append(row);
         };
-        const appointments = node('dl', 'thanks-answer-list');
+        const appointments = node('dl', 'thanks-answer-list thanks-appointment-list');
         appointmentPreferences().forEach(pref => {
             const value = stored(pref.dateQuestion, state.additionalUserResponses);
             const date = parseAppointmentDate(value.date);
@@ -1312,8 +1317,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (display === '' || display == null) return;
             addRow(details, q.item, display);
         });
-        answers.append(node('h4', 'thanks-answer-title', config.answers.detailsTitle), details);
-        if (appointments.children.length) answers.append(node('h4', 'thanks-answer-title', config.answers.appointmentTitle), appointments);
+        answers.append(details);
+        if (appointments.children.length) answers.append(appointments);
 
         const library = section(config.library.title, 'thanks-library');
         const ebook = createEbookButton();

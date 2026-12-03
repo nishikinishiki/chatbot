@@ -76,7 +76,7 @@ body.modal-open {
 
 .brand-logo {
     display: block;
-    height: 16px;
+    height: 19px;
     width: auto;
 }
 
@@ -634,12 +634,7 @@ input.is-error,
    完了画面
    ========================================================================== */
 /* Thanksページ */
-.thanks-hero { text-align: center; padding: 12px 0 24px; }
-.thanks-icon {
-    display: grid; place-items: center; width: 64px; height: 64px;
-    margin: 0 auto 16px; border-radius: 50%;
-    background: var(--primary-color); color: var(--bg-white); font-size: 34px; font-weight: 700;
-}
+.thanks-hero { text-align: center; padding: 8px 0 24px; }
 .thanks-hero h2 { font-size: clamp(21px, 5.4vw, 26px); margin-bottom: 10px; line-height: 1.5; }
 .thanks-hero p, .thanks-section p { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
 .thanks-section {
@@ -663,7 +658,7 @@ input.is-error,
     }
 
     .brand-logo {
-        height: 15px;
+        height: 18px;
     }
 
     .form-wrapper {
@@ -736,8 +731,8 @@ input.is-error,
 .contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
 .question-pre { margin-bottom: 10px; font-size: 14px; }
 .field-label { font-size: 13px !important; text-align: left !important; }
-.ebook-link.btn-primary { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; max-width: 360px; margin: 12px auto 0; padding-inline: 38px; background: var(--bg-white); border: 1px solid var(--primary-color); color: var(--primary-color); }
-.ebook-link.btn-primary:hover { background: var(--bg-light); }
+.ebook-link.btn-primary { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; max-width: 360px; margin: 12px auto 0; padding-inline: 38px; background: var(--next-btn-color); border: 1px solid var(--next-btn-color); color: var(--bg-white); }
+.ebook-link.btn-primary:hover { background: var(--next-btn-hover-color); border-color: var(--next-btn-hover-color); }
 .ebook-document-icon, .ebook-external-icon { display: flex; align-items: center; flex-shrink: 0; }
 .ebook-document-icon svg { width: 21px; height: 21px; }
 .ebook-external-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
@@ -786,7 +781,8 @@ input.is-error,
 .appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
 .appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; margin-bottom: 16px; }
 .appointment-summary-row { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 0; min-height: 44px; font-family: inherit; font-size: 14px; color: var(--text-dark); background: transparent; border: 0; cursor: pointer; text-align: left; }
-.appointment-summary-row:hover { color: var(--primary-color); }
+.appointment-summary-row:hover, .appointment-summary-row.is-target { color: var(--primary-color); }
+.appointment-summary-row.is-target .appointment-summary-label { text-decoration: underline; text-underline-offset: 3px; }
 .appointment-summary-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .appointment-summary-chevron { display: flex; align-items: center; flex-shrink: 0; color: var(--primary-color); }
 .appointment-summary-chevron svg { width: 15px; height: 15px; }
@@ -807,8 +803,11 @@ input.is-error,
 /* 後半フローの完了見出し・お申し込み内容 */
 .phase-heading { font-size: clamp(22px, 5.4vw, 27px); font-weight: 700; line-height: 1.5; margin: 0 0 14px; }
 .appointment-other-field + .appointment-other-field { margin-top: 16px; }
-.thanks-answer-title { font-size: 14px; margin: 16px 0 6px; }
 .thanks-answer-list { margin: 0; }
+.thanks-answers h3 { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 2px; }
+.thanks-appointment-list { margin-top: 8px; padding: 2px 10px; background: var(--form-bg-light); border-radius: var(--radius-md); }
+.thanks-appointment-list .thanks-answer-row dt { font-weight: 700; color: var(--text-dark); }
+.thanks-appointment-list .thanks-answer-row dd { font-weight: 600; }
 .thanks-answer-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
 .thanks-answer-row:last-child { border-bottom: 0; }
 .thanks-answer-row dt { color: var(--text-muted); }
