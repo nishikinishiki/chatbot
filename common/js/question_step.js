@@ -129,6 +129,7 @@ const STEP_THANKS = {
     contact: {
         title: "お問い合わせ先",
         phone: "0120-147-104",
+        phoneIcon: "/common/images/step_freedial_placeholder.svg",
         hours: ["受付：10：00～22：00", "（日・祝/長期休業期間を除く）"]
     },
     footer: {

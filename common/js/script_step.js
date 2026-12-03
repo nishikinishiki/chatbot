@@ -1196,21 +1196,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const contact = section(config.contact.title, 'thanks-contact');
         const phone = node('a', 'thanks-phone');
-        const phoneIcon = decorativeIcon('thanks-phone-icon', '<path d="M3 11c0-4 3-7 7-7h4c4 0 7 3 7 7v3h-5v-3c0-1-1-2-2-2h-4c-1 0-2 1-2 2v3H3z"/><path d="M8 17h8l2 4H6z"/><path d="M12 13v4"/>');
+        const phoneIcon = node('img', 'thanks-phone-icon');
+        phoneIcon.src = config.contact.phoneIcon;
+        phoneIcon.alt = '';
+        phoneIcon.setAttribute('aria-hidden', 'true');
         phone.append(phoneIcon, node('span', '', config.contact.phone));
         setExternalLink(phone, 'tel:' + config.contact.phone.replace(/[^0-9+]/g, ''));
         const hours = node('p', 'thanks-hours');
         config.contact.hours.forEach(line => hours.append(node('span', '', line)));
         contact.append(phone, hours);
 
-        const footer = node('footer', 'thanks-footer');
+        const footer = byId('step-footer');
+        const footerContent = node('div', 'thanks-footer-content');
         const address = node('address', 'thanks-address');
         config.footer.address.forEach(line => address.append(node('span', '', line)));
         const licenses = node('p', 'thanks-licenses');
         config.footer.licenses.forEach(line => licenses.append(node('span', '', line)));
-        footer.append(node('p', 'thanks-company', config.footer.company), address, licenses,
+        footerContent.append(node('p', 'thanks-company', config.footer.company), address, licenses,
             node('small', 'thanks-copyright', config.footer.copyright));
-        page.replaceChildren(hero, answers, flow, library, contact, footer);
+        footer.replaceChildren(footerContent);
+        page.replaceChildren(hero, answers, flow, library, contact);
     }
 
     function showThanks() {
@@ -1220,6 +1225,7 @@ document.addEventListener('DOMContentLoaded', () => {
         byId('page-input').classList.remove('active');
         renderThanks();
         byId('page-thanks').classList.add('active');
+        byId('step-footer').hidden = false;
         renderBanner();
         window.scrollTo({ top: 0, behavior: 'instant' });
     }
