@@ -461,12 +461,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function drawAppointmentPicker(panel) {
         const prefs = appointmentPreferences();
         const group = node('section', 'appointment-picker');
-        const gift = prefs[0].dateQuestion.pre_message;
-        if (gift) {
-            const note = node('p', 'appointment-gift');
-            content(note, resolveText(gift), true);
-            group.append(note);
-        }
+        const info = STEP_APPOINTMENT.consultation;
+        const consultation = node('section', 'appointment-consultation');
+        const image = node('img', 'appointment-consultation-image');
+        image.src = info.image;
+        image.alt = info.imageAlt;
+        consultation.append(node('h2', 'consultation-title', info.title), image,
+            node('p', 'consultation-description', info.description));
+        group.append(consultation);
         group.append(node('h2', 'appointment-title', STEP_APPOINTMENT.title),
             node('p', 'appointment-instruction', STEP_APPOINTMENT.instruction));
         const calendar = node('div', 'appointment-calendar');
@@ -541,9 +543,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             back.onclick = () => changeWeek(-1);
             forward.onclick = () => changeWeek(1);
-            const monthDay = date => (date.getMonth() + 1) + '/' + date.getDate();
-            const range = start.getFullYear() + '/' + monthDay(start) + '〜' +
-                (start.getFullYear() !== end.getFullYear() ? end.getFullYear() + '/' : '') + monthDay(end);
+            const range = start.getFullYear() + '年' + shortDate(start) + '〜' +
+                (start.getFullYear() !== end.getFullYear() ? end.getFullYear() + '年' : '') + shortDate(end);
             calendarHeader.append(back, node('span', 'appointment-week-range', range), forward);
             calendar.append(calendarHeader);
             const scroller = node('div', 'appointment-table-scroll');
@@ -702,7 +703,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (active) li.setAttribute('aria-current', 'step');
             const circle = node('span', 'step-circle', completed ? '✓' : '');
             circle.setAttribute('aria-hidden', 'true');
-            li.append(circle, node('span', 'step-label', 'STEP' + (i + 1)));
+            li.append(node('span', 'step-label', 'STEP' + (i + 1)), circle);
             bar.append(li);
         });
     }
@@ -999,20 +1000,28 @@ document.addEventListener('DOMContentLoaded', () => {
         } else el.href = url;
     }
 
+    function decorativeIcon(cls, paths, viewBox = '0 0 24 24') {
+        const icon = node('span', cls);
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = '<svg viewBox="' + viewBox + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+        return icon;
+    }
+
+    function createEbookButton() {
+        const a = node('a', 'btn btn-primary ebook-link');
+        setExternalLink(a, STEP_EBOOK.url + window.location.search);
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const documentIcon = decorativeIcon('ebook-document-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>');
+        const externalIcon = decorativeIcon('ebook-external-icon', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>');
+        a.append(documentIcon, node('span', 'ebook-label', STEP_EBOOK.buttonText), externalIcon);
+        return a;
+    }
+
     function renderMessages(container, messages) {
         container.replaceChildren();
         (messages || []).forEach(msg => {
             if (msg.isEbookBtn) {
-                const a = node('a', 'btn btn-primary ebook-link' + (container === phaseMessage ? ' phase-ebook-link' : ''), msg.text);
-                setExternalLink(a, 'https://library.jpreturns.com/' + window.location.search);
-                a.target = '_blank'; a.rel = 'noopener noreferrer';
-                if (container === phaseMessage) {
-                    const icon = node('span', 'phase-ebook-external');
-                    icon.setAttribute('aria-hidden', 'true');
-                    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/></svg>';
-                    a.append(icon);
-                }
-                container.append(a);
+                container.append(createEbookButton());
             } else {
                 const p = node(msg.isHeading ? 'h2' : 'p', msg.isHeading ? 'phase-heading' : '');
                 content(p, msg.text, !!msg.isHtml);
@@ -1051,6 +1060,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function setSending(active) {
+        const overlay = byId('step-sending');
+        const main = byId('step-main');
+        overlay.hidden = !active;
+        main.inert = active;
+        main.setAttribute('aria-busy', String(active));
+        document.body.classList.toggle('step-sending-open', active);
+        if (active) {
+            byId('step-sending-message').textContent = STEP_SENDING.text;
+            overlay.focus({ preventScroll: true });
+        }
+    }
+
     async function finishFlow() {
         const isAdditional = state.currentFlow === 'additional';
         if (busy || (isAdditional ? additionalSent : initialSent)) return;
@@ -1061,8 +1083,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         busy = true;
         const originalText = next.textContent;
-        next.textContent = '送信中...';
+        next.textContent = STEP_SENDING.text;
         refreshButton();
+        setSending(true);
         // 通信中の入力変更・戻る操作を禁止する。
         fields.inert = true;
         submitError.style.display = 'none';
@@ -1075,6 +1098,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(buildPayload(isAdditional))
                 });
                 // no-cors のため、ここではネットワーク送信の完了のみ確認できる。
+            } else {
+                // プレビューでも送信中画面を確認できるよう、短時間だけ表示する。
+                await new Promise(resolve => setTimeout(resolve, 650));
             }
         } catch (error) {
             console.error('フォームの通信エラー:', error);
@@ -1084,8 +1110,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             busy = false;
             fields.inert = false;
+            setSending(false);
             next.textContent = originalText;
             refreshButton();
+            if (submitError.style.display === 'block') next.focus({ preventScroll: true });
         }
         if (isAdditional) {
             additionalSent = true;
@@ -1162,17 +1190,27 @@ document.addEventListener('DOMContentLoaded', () => {
         if (appointments.children.length) answers.append(node('h4', 'thanks-answer-title', config.answers.appointmentTitle), appointments);
 
         const library = section(config.library.title, 'thanks-library');
-        const ebook = node('a', 'btn btn-primary ebook-link', config.library.buttonText);
+        const ebook = createEbookButton();
         ebook.id = 'thanks-ebook-link';
-        setExternalLink(ebook, config.library.url + window.location.search);
-        ebook.target = '_blank'; ebook.rel = 'noopener noreferrer';
         library.append(node('p', '', config.library.description), ebook);
 
         const contact = section(config.contact.title, 'thanks-contact');
-        const phone = node('a', 'thanks-phone', config.contact.phone);
+        const phone = node('a', 'thanks-phone');
+        const phoneIcon = decorativeIcon('thanks-phone-icon', '<path d="M3 11c0-4 3-7 7-7h4c4 0 7 3 7 7v3h-5v-3c0-1-1-2-2-2h-4c-1 0-2 1-2 2v3H3z"/><path d="M8 17h8l2 4H6z"/><path d="M12 13v4"/>');
+        phone.append(phoneIcon, node('span', '', config.contact.phone));
         setExternalLink(phone, 'tel:' + config.contact.phone.replace(/[^0-9+]/g, ''));
-        contact.append(phone, node('p', '', config.contact.hours));
-        page.replaceChildren(hero, answers, flow, library, contact);
+        const hours = node('p', 'thanks-hours');
+        config.contact.hours.forEach(line => hours.append(node('span', '', line)));
+        contact.append(phone, hours);
+
+        const footer = node('footer', 'thanks-footer');
+        const address = node('address', 'thanks-address');
+        config.footer.address.forEach(line => address.append(node('span', '', line)));
+        const licenses = node('p', 'thanks-licenses');
+        config.footer.licenses.forEach(line => licenses.append(node('span', '', line)));
+        footer.append(node('p', 'thanks-company', config.footer.company), address, licenses,
+            node('small', 'thanks-copyright', config.footer.copyright));
+        page.replaceChildren(hero, answers, flow, library, contact, footer);
     }
 
     function showThanks() {

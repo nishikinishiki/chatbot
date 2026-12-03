@@ -17,6 +17,12 @@ const STEP_AUTO_ADVANCE_FIRST = true;
 
 // 後半フロー
 const STEP_APPOINTMENT = {
+    consultation: {
+        title: "無料でプロに相談",
+        image: "/common/images/step_consultation_placeholder.svg",
+        imageAlt: "コンサルタントによる個別相談",
+        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえた綿密なシミュレーションを作成し最適なご提案をいたします。 資料では分からない、ご自身の投資効果や、物件情報を詳しく丁寧にご説明いたします。"
+    },
     title: "ご相談希望日時をお選びください",
     instruction: "表から希望日時を2つ選択してください。",
     legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
@@ -72,13 +78,23 @@ const UTM_RULES = {
   ]
 };
 
+// 前半・最終Thanks共通の電子書籍ボタン
+const STEP_EBOOK = {
+    buttonText: "電子書籍を閲覧する",
+    url: "https://library.jpreturns.com/"
+};
+
+const STEP_SENDING = {
+    text: "送信中です…"
+};
+
 // --- システムメッセージ定義 ---
 const SYSTEM_MESSAGES = {
   // 前半フロー完了メッセージ
   initial_complete: [
     { text: "資料請求が完了しました", isHeading: true },
-    { text: "不動産投資や資産形成に役立つ電子書籍を、すぐにご覧いただけます。", isHtml: true },
-    { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
+    { text: "お申込みありがとうございます。<br>ご請求いただいた資料は<br>こちらからご覧いただけます。", isHtml: true },
+    { isEbookBtn: true }
   ],
   // エラーメッセージ
   error: [
@@ -108,14 +124,18 @@ const STEP_THANKS = {
     },
     library: {
         title: "電子書籍のご案内",
-        description: "資産形成に役立つ弊社オリジナルの電子書籍をぜひご覧ください。",
-        buttonText: "電子書籍を閲覧する",
-        url: "https://library.jpreturns.com/"
+        description: "資産形成に役立つ弊社オリジナルの電子書籍をぜひご覧ください。"
     },
     contact: {
         title: "お問い合わせ先",
         phone: "0120-147-104",
-        hours: "営業時間 10:00～22:00（お盆・年末年始除く）"
+        hours: ["受付：10：00～22：00", "（日・祝/長期休業期間を除く）"]
+    },
+    footer: {
+        company: "J.P.RETURNS株式会社",
+        address: ["東京都千代田区丸の内2-6-1", "丸の内パークビルディング23階"],
+        licenses: ["宅地建物取引業 国土交通大臣(1)第10826号", "賃貸住宅管理業者 国土交通大臣(02)第000889号"],
+        copyright: "©J.P.RETURNS. All rights reserved."
     }
 };
 
@@ -143,7 +163,7 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M32 15C23 7 10 3 10 14v21c0 9 11 16 22 24 11-8 22-15 22-24V14c0-11-13-7-22 1Z\"/><path d=\"M32 15C41 7 54 3 54 14v21c0 9-11 16-22 24Z\" fill=\"currentColor\"/><path d=\"M32 15v44\"/></svg>" },
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M32 15C23 7 13 5 8 4L10 35C10 44 21 51 32 59 43 51 54 44 54 35L56 4C51 5 41 7 32 15Z\"/><path d=\"M32 15C41 7 51 5 56 4L54 35C54 44 43 51 32 59Z\" fill=\"currentColor\"/><path d=\"M32 15v44\"/></svg>" },
       { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 64 64\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"39\" cy=\"17\" r=\"12\"/><path d=\"M34 11 39 17 44 11M39 17v7M34 17h10M34 21h10\" stroke-width=\"2\"/><path d=\"M6 36h10v23H6Z\" fill=\"currentColor\"/><path d=\"M16 39 26 31h11l5 5-4 6H27M40 39l12-8 6 5-19 17H16\"/></svg>" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
@@ -318,7 +338,6 @@ const additionalQuestions = [
     item: "面談希望日時（第一希望）",
     summaryLabel: "日時 第1希望",
     
-    pre_message: "面談でデジタルギフトプレゼント<br><span class=\"appointment-gift-note\">※進呈条件を満たした方が対象となります。</span>",
     question: "【第1希望】<br>ご相談希望日時をお選びください。",
     isHtmlQuestion: true,
     answer_method: "time-table",
