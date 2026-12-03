@@ -834,7 +834,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = byId('gift-terms-body');
         const url = termsUrl();
         const revision = ++termsRevision;
-        body.replaceChildren(node('p', '', '進呈条件を読み込み中です…'));
+        body.replaceChildren(node('p', '', GIFT_TERMS_CONFIG.loading_text));
         body.scrollTop = 0;
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -847,11 +847,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             if (revision !== termsRevision || !modal.classList.contains('is-open')) return;
             console.error('進呈条件の読み込みエラー:', error);
-            const link = node('a', '', '進呈条件を別ページで開く');
+            const link = node('a', '', GIFT_TERMS_CONFIG.fallback_link_text);
             link.href = url;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            body.replaceChildren(node('p', '', '進呈条件を読み込めませんでした。以下のリンクからご確認ください。'), link);
+            body.replaceChildren(node('p', '', GIFT_TERMS_CONFIG.error_text), link);
         }
     }
     function closeGiftTermsModal() {
@@ -863,6 +863,8 @@ document.addEventListener('DOMContentLoaded', () => {
         lastFocused?.focus();
         lastFocused = null;
     }
+    modal.setAttribute('aria-label', GIFT_TERMS_CONFIG.dialog_label);
+    byId('ok-gift-terms-modal').textContent = GIFT_TERMS_CONFIG.close_text;
     byId('ok-gift-terms-modal').onclick = closeGiftTermsModal;
     modal.addEventListener('click', e => { if (e.target === modal) closeGiftTermsModal(); });
     document.addEventListener('keydown', e => {

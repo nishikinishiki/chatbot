@@ -124,7 +124,12 @@ const STEP_THANKS = {
 // 進呈条件本文は config.js で指定するHTMLを参照する。
 const GIFT_TERMS_CONFIG = {
     link_text_prefix: "※進呈条件の詳細は",
-    link_text_clickable: "こちら"
+    link_text_clickable: "こちら",
+    dialog_label: "進呈条件の詳細",
+    close_text: "閉じる",
+    loading_text: "進呈条件を読み込み中です…",
+    error_text: "進呈条件を読み込めませんでした。以下のリンクからご確認ください。",
+    fallback_link_text: "進呈条件を別ページで開く"
 };
 
 const initialQuestions = [

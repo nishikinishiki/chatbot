@@ -512,68 +512,85 @@ input.is-error,
     overflow: hidden;
 }
 
-.modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 20px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.modal-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text-dark);
-}
-
+/* 規約HTMLの本文は通常のHTMLと同じ改行規則で描画する。 */
 .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 20px;
     overflow-y: auto;
-    font-size: 12.5px;
-    line-height: 1.7;
-    color: var(--text-dark);
+    font-family: sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #333;
+    white-space: normal;
 }
 
-.gift-terms-section+.gift-terms-section {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border-color);
+.modal-body h1 {
+    font-size: 1.5em;
+    border-bottom: 2px solid #333;
+    padding-bottom: 10px;
+    margin: 0 0 .67em;
 }
 
-.gift-terms-heading {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-dark);
-    margin-bottom: 8px;
+.modal-body h2 {
+    font-size: 1.3em;
+    margin: 30px 0 .83em;
+}
+
+.modal-body h3 {
+    font-size: 1.1em;
+    margin: 20px 0 1em;
+}
+
+.modal-body h4 {
+    font-size: 1em;
+    margin: 1.33em 0;
 }
 
 .modal-body p {
-    white-space: pre-line;
+    margin: 1em 0;
 }
 
-.modal-body p+p {
-    margin-top: 10px;
+.modal-body ul,
+.modal-body ol {
+    margin: 1em 0 20px;
+    padding-inline-start: 20px;
 }
 
-.gift-terms-list {
-    list-style: disc;
-    padding-left: 1.2em;
-    margin-top: 8px;
+.modal-body li {
+    margin-bottom: 8px;
 }
 
-.gift-terms-list li {
-    white-space: pre-line;
-    padding: 4px 0;
+.modal-body .note {
+    font-size: .8em;
+}
+
+.modal-body > :first-child {
+    margin-top: 0;
 }
 
 .modal-footer {
-    padding: 8px 20px;
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: center;
+    padding: 8px 16px;
     border-top: 1px solid var(--border-color);
 }
 
 .modal-ok-btn {
-    padding: 12px 16px;
-    font-size: 14px;
+    width: auto;
+    min-width: 112px;
+    min-height: 36px;
+    padding: 7px 24px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    box-shadow: none;
+}
+
+.modal-ok-btn:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 /* ==========================================================================
@@ -681,11 +698,6 @@ input.is-error,
 .question-pre { margin-bottom: 10px; font-size: 14px; }
 .field-label { font-size: 13px !important; text-align: left !important; }
 .ebook-link { display: block; text-decoration: none; max-width: 360px; margin: 12px auto; }
-.modal-body h1 { font-size: 17px; line-height: 1.5; margin-bottom: 14px; }
-.modal-body h2, .modal-body h3, .modal-body h4 { font-size: 14px; margin: 12px 0 8px; }
-.modal-body .note { font-size: .9em; }
-.modal-body ul, .modal-body ol { padding-left: 1.5em; margin: 8px 0; }
-.modal-body li { margin-bottom: 4px; }
 #submit-error { margin: 12px 0; }
 .step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
 
