@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const summary = node('div', 'appointment-summary');
         const error = node('p', 'error-text-message appointment-error');
         error.setAttribute('role', 'alert');
-        group.append(calendar, otherField, summary, error);
+        group.append(summary, calendar, otherField, error);
         panel.append(group);
 
         function syncGroup() {
@@ -496,7 +496,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function updateSummary() {
-            summary.replaceChildren(node('h3', 'appointment-subtitle', STEP_APPOINTMENT.summaryTitle));
+            summary.replaceChildren();
             prefs.forEach(pref => {
                 const row = node('div', 'appointment-summary-row');
                 row.append(node('span', 'appointment-summary-label', pref.label),
@@ -541,8 +541,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             back.onclick = () => changeWeek(-1);
             forward.onclick = () => changeWeek(1);
-            const range = start.getFullYear() + '年' + shortDate(start) + '〜' +
-                (start.getFullYear() !== end.getFullYear() ? end.getFullYear() + '年' : '') + shortDate(end);
+            const monthDay = date => (date.getMonth() + 1) + '/' + date.getDate();
+            const range = start.getFullYear() + '/' + monthDay(start) + '〜' +
+                (start.getFullYear() !== end.getFullYear() ? end.getFullYear() + '/' : '') + monthDay(end);
             calendarHeader.append(back, node('span', 'appointment-week-range', range), forward);
             calendar.append(calendarHeader);
             const scroller = node('div', 'appointment-table-scroll');
@@ -728,7 +729,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (initial && last) drawConsent(panel);
         fields.append(panel);
         nav.classList.toggle('is-submit', last);
-        next.classList.toggle('btn-next', initial || !last);
+        next.classList.toggle('btn-next', initial || appointment || !last);
         next.style.flex = '1';
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ >';
         prev.hidden = currentIndex === 0;
@@ -1005,6 +1006,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const a = node('a', 'btn btn-primary ebook-link' + (container === phaseMessage ? ' phase-ebook-link' : ''), msg.text);
                 setExternalLink(a, 'https://library.jpreturns.com/' + window.location.search);
                 a.target = '_blank'; a.rel = 'noopener noreferrer';
+                if (container === phaseMessage) {
+                    const icon = node('span', 'phase-ebook-external');
+                    icon.setAttribute('aria-hidden', 'true');
+                    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/></svg>';
+                    a.append(icon);
+                }
                 container.append(a);
             } else {
                 const p = node(msg.isHeading ? 'h2' : 'p', msg.isHeading ? 'phase-heading' : '');
@@ -1151,8 +1158,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (display === '' || display == null) return;
             addRow(details, q.item, display);
         });
-        if (appointments.children.length) answers.append(node('h4', 'thanks-answer-title', config.answers.appointmentTitle), appointments);
         answers.append(node('h4', 'thanks-answer-title', config.answers.detailsTitle), details);
+        if (appointments.children.length) answers.append(node('h4', 'thanks-answer-title', config.answers.appointmentTitle), appointments);
 
         const library = section(config.library.title, 'thanks-library');
         const ebook = node('a', 'btn btn-primary ebook-link', config.library.buttonText);
@@ -1165,7 +1172,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const phone = node('a', 'thanks-phone', config.contact.phone);
         setExternalLink(phone, 'tel:' + config.contact.phone.replace(/[^0-9+]/g, ''));
         contact.append(phone, node('p', '', config.contact.hours));
-        page.replaceChildren(hero, flow, answers, library, contact);
+        page.replaceChildren(hero, answers, flow, library, contact);
     }
 
     function showThanks() {

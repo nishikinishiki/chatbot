@@ -20,7 +20,6 @@ const STEP_APPOINTMENT = {
     title: "ご相談希望日時をお選びください",
     instruction: "表から希望日時を2つ選択してください。",
     legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
-    summaryTitle: "選択した希望日時",
     unselected: "未選択",
     missingTime: "希望時間を入力してください",
     duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
@@ -144,7 +143,7 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"miter\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M9 6 32 19 55 6 55 37 32 59 9 37Z\"/><path d=\"M32 19 55 6 55 37 32 59Z\" fill=\"currentColor\"/><path d=\"M32 19V59\"/></svg>" },
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M32 15C23 7 10 3 10 14v21c0 9 11 16 22 24 11-8 22-15 22-24V14c0-11-13-7-22 1Z\"/><path d=\"M32 15C41 7 54 3 54 14v21c0 9-11 16-22 24Z\" fill=\"currentColor\"/><path d=\"M32 15v44\"/></svg>" },
       { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 64 64\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"39\" cy=\"17\" r=\"12\"/><path d=\"M34 11 39 17 44 11M39 17v7M34 17h10M34 21h10\" stroke-width=\"2\"/><path d=\"M6 36h10v23H6Z\" fill=\"currentColor\"/><path d=\"M16 39 26 31h11l5 5-4 6H27M40 39l12-8 6 5-19 17H16\"/></svg>" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"

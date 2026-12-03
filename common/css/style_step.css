@@ -761,7 +761,7 @@ input.is-error,
 .appointment-table { width: 100%; min-width: 320px; table-layout: fixed; border-collapse: collapse; background: var(--bg-white); font-size: 13px; text-align: center; }
 .appointment-table th, .appointment-table td { border: 1px solid var(--border-color); }
 .appointment-table th { font-weight: 500; background: var(--bg-grey); padding: 5px 2px; }
-.appointment-table th.appointment-time-heading { width: 52px; white-space: nowrap; }
+.appointment-table th.appointment-time-heading { width: 52px; white-space: nowrap; background: var(--bg-white); }
 .appointment-table thead th { background: var(--bg-white); }
 .appointment-table .sunday { color: #b4232d; }
 .appointment-table .saturday { color: var(--primary-color); }
@@ -773,8 +773,7 @@ input.is-error,
 .appointment-cell:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
 .appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
 .appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
-.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 14px; }
-.appointment-summary .appointment-subtitle { margin-bottom: 5px; }
+.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; margin-bottom: 16px; }
 .appointment-summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; font-size: 14px; }
 .appointment-summary-row + .appointment-summary-row { border-top: 1px solid var(--border-color); }
 .appointment-summary-label { flex-shrink: 0; font-weight: 700; }
@@ -804,6 +803,9 @@ input.is-error,
 .phase-message.initial-complete p { color: var(--text-muted); font-size: 14px; }
 .phase-ebook-link.btn-primary { background: var(--bg-white); border: 1px solid var(--primary-color); color: var(--primary-color); margin-bottom: 0; }
 .phase-ebook-link.btn-primary:hover { background: var(--bg-light); }
+.phase-ebook-link { position: relative; padding-inline: 38px; }
+.phase-ebook-external { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; }
+.phase-ebook-external svg { width: 18px; height: 18px; }
 .form-page.appointment-phase { background: var(--bg-white); border-top: 1px solid var(--border-color); margin: 0 -30px -40px; padding: 24px 30px 24px; }
 .appointment-phase .appointment-picker { margin-top: 0; }
 .appointment-gift-note { font-weight: 400; font-size: 11px; color: var(--text-muted); }
