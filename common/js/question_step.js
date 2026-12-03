@@ -1,6 +1,4 @@
 // ステップ構成・質問表示設定
-// 同じ配列に含まれる質問IDを、定義順のまま一つのステップにまとめる。
-// 未指定の質問IDは独立したステップとして自動追加する。
 const STEP_GROUPS = {
     initial: [
         ['has_investment'],
@@ -17,7 +15,7 @@ const STEP_GROUPS = {
 // 最初の単一選択ステップは選択すると自動で次へ進む。
 const STEP_AUTO_ADVANCE_FIRST = true;
 
-// 後半フロー：第1・第2希望で同じ日時選択UIを使用する。
+// 後半フロー
 const STEP_APPOINTMENT = {
     title: "ご相談希望日時をお選びください",
     instruction: "表から第1希望・第2希望の日時を順に選択してください。",
@@ -28,7 +26,7 @@ const STEP_APPOINTMENT = {
     ]
 };
 
-// 初回の最終ステップに表示する同意・送信設定（独立した質問画面にはしない）。
+// 初回の最終ステップに表示する同意・送信設定
 const STEP_CONSENT = {
     id: 'final_consent',
     item: "最終確認",
@@ -66,8 +64,8 @@ const UTM_RULES = {
 const SYSTEM_MESSAGES = {
   // 前半フロー完了メッセージ
   initial_complete: [
-    { text: "送信が完了しました。<br>お問い合わせいただきありがとうございました！", isHtml: true },
-    { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。<br>ぜひご覧ください。", isHtml: true },
+    { text: "送信が完了しました。", isHtml: true },
+    { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。", isHtml: true },
     { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
   ],
   // エラーメッセージ
