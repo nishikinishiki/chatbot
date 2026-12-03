@@ -112,9 +112,9 @@ const BANNER_STEP_CAMPAIGN = {
 };
 
 // ステップ型フォームの進呈条件（URLパス・UTMで出し分け）
-const GIFT_TERMS_URL_DEFAULT = '/terms_hp.html';
+const GIFT_TERMS_URL_DEFAULT = '/terms.html';
 const GIFT_TERMS_URL_CAMPAIGN = {
-    'gift_up_campaign': '/terms_aff.html',
+    'gift_up_campaign': '/terms_hp.html',
 };
 
 // 5. CSS
