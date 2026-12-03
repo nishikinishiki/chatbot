@@ -69,6 +69,7 @@ body.modal-open {
     margin: 0 auto;
     display: flex;
     align-items: center;
+    justify-content: center;
 }
 
 .brand-logo {
@@ -578,31 +579,27 @@ input.is-error,
 /* ==========================================================================
    完了画面
    ========================================================================== */
-.text-center {
-    text-align: center;
-}
-
+/* Thanksページ */
+.thanks-hero { text-align: center; padding: 12px 0 24px; }
 .thanks-icon {
-    width: 80px;
-    height: 80px;
-    background-color: var(--primary-color);
-    color: var(--bg-white);
-    font-size: 40px;
-    line-height: 80px;
-    border-radius: 50%;
-    margin: 30px auto;
-    font-weight: bold;
+    display: grid; place-items: center; width: 64px; height: 64px;
+    margin: 0 auto 16px; border-radius: 50%;
+    background: var(--primary-color); color: var(--bg-white); font-size: 34px; font-weight: 700;
 }
-
-#page-thanks h2 {
-    font-size: 24px;
-    margin-bottom: 15px;
+.thanks-hero h2 { font-size: clamp(21px, 5.4vw, 26px); margin-bottom: 10px; line-height: 1.5; }
+.thanks-hero p, .thanks-section p { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
+.thanks-section {
+    background: var(--bg-white); border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn); padding: 20px; margin-bottom: 16px;
 }
-
-#page-thanks p {
-    color: var(--text-muted);
-    font-size: 15px;
-}
+.thanks-section h3 { font-size: 17px; text-align: center; margin-bottom: 14px; }
+.thanks-flow-image { display: block; width: 100%; height: auto; margin: 0 auto 16px; }
+.thanks-callout { background: #fffbed; border-left: 3px solid #e4b400; padding: 14px 12px; border-radius: var(--radius-md); }
+.thanks-callout h4 { font-size: 15px; margin-bottom: 8px; }
+.thanks-callout p { color: var(--text-dark); }
+.thanks-library, .thanks-contact { text-align: center; }
+.thanks-library .ebook-link { margin-bottom: 0; }
+.thanks-phone { display: inline-block; font-size: 26px; font-weight: 700; color: var(--primary-color); text-decoration: none; margin-bottom: 5px; }
 
 @media (max-width: 560px) {
     .site-header {
@@ -677,32 +674,18 @@ input.is-error,
 [hidden] { display: none !important; }
 .phase-message:empty { display: none; }
 .phase-message { margin-bottom: 20px; text-align: center; }
-.phase-message p, #final-message p { margin-bottom: 12px; }
+.phase-message p { margin-bottom: 12px; }
 .banner-terms { text-align: right; padding: 8px 20px; }
 .question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 14px; text-align: center; }
 .contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
 .question-pre { margin-bottom: 10px; font-size: 14px; }
 .field-label { font-size: 13px !important; text-align: left !important; }
-.time-table-container { overflow-x: auto; }
-.time-table-header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; font-size: 14px; }
-.time-table-nav { width: auto; padding: 6px 15px; font-size: 14px; }
-.time-table { width: 100%; min-width: 300px; table-layout: fixed; border-collapse: collapse; background: var(--bg-white); font-size: 12px; text-align: center; }
-.time-table th, .time-table td { border: 1px solid var(--border-color); padding: 4px 1px; }
-.time-table th:first-child, .time-table td:first-child { width: 60px; }
-.time-table .sunday { color: #d9101d; }
-.time-table .saturday { color: var(--primary-color); }
-.time-slot { min-height: 35px; padding: 4px 0; font-size: 15px; }
-.time-slot:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
 .ebook-link { display: block; text-decoration: none; max-width: 360px; margin: 12px auto; }
 .modal-body h3, .modal-body h4 { margin: 12px 0 8px; }
 .modal-body ul, .modal-body ol { padding-left: 1.5em; margin: 8px 0; }
 .modal-body li { margin-bottom: 4px; }
 #submit-error { margin: 12px 0; }
 .step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
-@media (max-width: 560px) {
-    .time-table { font-size: 11px; }
-    .time-table th:first-child, .time-table td:first-child { width: 48px; }
-}
 
 /* 投資経験のカード：zz と同じ芽・上昇グラフのピクトグラム */
 .choice-btn--card { min-height: 112px; }
@@ -711,3 +694,54 @@ input.is-error,
 .choice-btn--card .choice-text { line-height: 1.45; }
 .choice-btn-group.cols-2, .choice-btn-group.row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gift-group .choice-btn { overflow-wrap: anywhere; }
+
+/* バナーの高さ変化を1つのアニメーションで処理し、スクロール補正との干渉を避ける。 */
+.form-wrapper { overflow-anchor: none; }
+.banner-content { overflow: hidden; }
+.form-wrapper.without-banner { padding-top: 28px; }
+.appointment-picker { margin-top: 24px; }
+.appointment-gift { padding: 14px; border-radius: var(--radius-md); background: var(--bg-light); text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 20px; }
+.appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 6px; }
+.appointment-instruction { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+.appointment-preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
+.appointment-preference { flex-direction: column; gap: 4px; min-height: 64px; }
+.appointment-preference-title { font-size: 15px; }
+.appointment-preference-state { font-size: 12px; font-weight: 500; }
+.appointment-subtitle { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.appointment-date-picker, .appointment-time-picker, .appointment-other { margin-bottom: 20px; }
+.appointment-other:empty { display: none; }
+.appointment-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.appointment-week-nav { width: 40px; min-height: 40px; padding: 4px; font-size: 22px; line-height: 1; }
+.appointment-week-nav:disabled { opacity: .4; cursor: not-allowed; }
+.appointment-week-range { font-size: 13px; font-weight: 700; text-align: center; }
+.appointment-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.appointment-day.choice-btn { min-height: 62px; flex-direction: column; gap: 4px; padding: 8px 0; }
+.appointment-day-number { font-size: 18px; }
+.appointment-day-weekday { font-size: 11px; }
+.appointment-day.sunday:not(.is-selected) { color: #b4232d; }
+.appointment-day.saturday:not(.is-selected) { color: var(--primary-color); }
+.appointment-selected-day { color: var(--primary-color); font-weight: 700; font-size: 13px; }
+.appointment-hint { font-size: 13px; color: var(--text-muted); padding: 12px; background: var(--bg-white); border-radius: var(--radius-md); }
+.appointment-times { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.appointment-time.choice-btn { min-height: 44px; }
+.appointment-time:disabled { color: var(--disabled); background: var(--bg-grey); border-color: var(--border-color); cursor: not-allowed; }
+.appointment-other-next { margin-top: 10px; padding: 10px; font-size: 14px; }
+.appointment-other-next:disabled { opacity: .5; cursor: not-allowed; }
+.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 14px; }
+.appointment-summary .appointment-subtitle { margin-bottom: 5px; }
+.appointment-summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; font-size: 14px; }
+.appointment-summary-row + .appointment-summary-row { border-top: 1px solid var(--border-color); }
+.appointment-summary-label { flex-shrink: 0; font-weight: 700; }
+.appointment-summary-value { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.appointment-error { margin-top: 10px; }
+@media (max-width: 560px) {
+    .form-wrapper.without-banner { padding-top: 22px; }
+    .appointment-picker { margin-top: 18px; }
+    .appointment-days { gap: 4px; }
+    .appointment-day.choice-btn { min-height: 56px; padding: 7px 0; }
+    .appointment-day-number { font-size: 17px; }
+    .thanks-section { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

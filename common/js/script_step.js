@@ -129,6 +129,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let controls = new Map();
     let bannerMode = null;
     let phaseMessageMode = null;
+    const bannerLayers = new Map();
+    let bannerAnimation = null;
+    let bannerRevision = 0;
+    let appointmentActive = 0;
+    let appointmentWeek = 0;
 
     getUtmParameters(new URLSearchParams(window.location.search));
     Object.assign(state.userResponses, state.utmParameters);
@@ -238,7 +243,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function valid(q) {
         const v = normalValue(q, read(q));
         if (q.answer_method === 'text-pair') return !!q.combinedValidation(...v);
-        if (q.answer_method === 'time-table' && (!v.date || !v.time)) return false;
+        if (q.answer_method === 'time-table') {
+            if (!v.date || !q.timeSlots.some(slot => slot.value === v.time)) return false;
+            const date = parseAppointmentDate(v.date);
+            if (!date || !availableTime(date, v.time)) return false;
+            if (duplicateAppointment(q, v)) return false;
+        }
         if (q.answer_method === 'single-choice' && !visibleOptions(q).some(o => o.value === v)) return false;
         if (q.answer_method === 'multi-choice' && (!Array.isArray(v) || v.some(x => !visibleOptions(q).some(o => o.value === x)))) return false;
         return typeof q.validation === 'function' ? !!q.validation(v) : !!v;
@@ -360,67 +370,282 @@ document.addEventListener('DOMContentLoaded', () => {
         group.append(wrap);
     }
 
-    function drawTimeTable(q, group) {
-        const container = node('div', 'time-table-container');
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const chosen = read(q);
-        let start = new Date(today);
-        if (chosen.date) {
-            const parts = chosen.date.split('/').map(Number);
-            const selectedDay = new Date(parts[0], parts[1] - 1, parts[2]);
-            if (selectedDay >= today) start.setDate(today.getDate() + Math.floor(Math.round((selectedDay - today) / 86400000) / 7) * 7);
+    // 日付と時間を別々に選択する、ステップ型専用の面談希望日時UI。
+    const weekdays = '日月火水木金土';
+
+    function appointmentToday() {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
+    function dayString(d) {
+        return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function parseAppointmentDate(value) {
+        const parts = String(value || '').split('/').map(Number);
+        if (parts.length !== 3 || parts.some(n => !Number.isInteger(n))) return null;
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+        return dayString(date) === value ? date : null;
+    }
+
+    function shortDate(date) {
+        return (date.getMonth() + 1) + '月' + date.getDate() + '日';
+    }
+
+    function availableTime(date, time) {
+        const today = appointmentToday();
+        if (date < today) return false;
+        if (date > today || time === 'その他の時間') return true;
+        const hour = parseInt(time, 10);
+        return Number.isFinite(hour) && new Date().getHours() < hour;
+    }
+
+    function appointmentPreferences() {
+        return STEP_APPOINTMENT.preferences.map(pref => ({
+            ...pref,
+            dateQuestion: additionalQuestions.find(q => q.id === pref.dateId),
+            otherQuestion: additionalQuestions.find(q => q.id === pref.otherId)
+        }));
+    }
+
+    function duplicateAppointment(q, value) {
+        const prefs = appointmentPreferences();
+        const current = prefs.find(pref => pref.dateId === q.id);
+        const other = prefs.find(pref => pref.dateId !== q.id);
+        if (!current || !other || !value.date || !value.time) return false;
+        const otherValue = read(other.dateQuestion);
+        if (value.date !== otherValue.date || value.time !== otherValue.time) return false;
+        if (value.time !== 'その他の時間') return true;
+        const a = String(read(current.otherQuestion) || '').trim().normalize('NFKC');
+        const b = String(read(other.otherQuestion) || '').trim().normalize('NFKC');
+        return !!a && !!b && a === b;
+    }
+
+    function preferenceComplete(pref) {
+        return valid(pref.dateQuestion) &&
+            (read(pref.dateQuestion).time !== 'その他の時間' || valid(pref.otherQuestion));
+    }
+
+    function drawAppointmentPicker(panel) {
+        const prefs = appointmentPreferences();
+        const group = node('section', 'appointment-picker');
+        const gift = prefs[0].dateQuestion.pre_message;
+        if (gift) {
+            const note = node('p', 'appointment-gift');
+            content(note, resolveText(gift), true);
+            group.append(note);
         }
+        group.append(node('h2', 'appointment-title', STEP_APPOINTMENT.title),
+            node('p', 'appointment-instruction', STEP_APPOINTMENT.instruction));
+        const preferenceRow = node('div', 'appointment-preferences');
+        preferenceRow.setAttribute('role', 'group');
+        preferenceRow.setAttribute('aria-label', '入力する希望日時');
+        const datePicker = node('div', 'appointment-date-picker');
+        const timePicker = node('div', 'appointment-time-picker');
+        const otherField = node('div', 'appointment-other');
+        const summary = node('div', 'appointment-summary');
+        const error = node('p', 'error-text-message appointment-error');
+        error.setAttribute('role', 'alert');
+        group.append(preferenceRow, datePicker, timePicker, otherField, summary, error);
+        panel.append(group);
+
+        function syncGroup() {
+            currentGroup = getGroups()[currentIndex].items;
+            refreshButton();
+        }
+
+        function preferenceText(pref) {
+            const value = read(pref.dateQuestion);
+            const date = parseAppointmentDate(value.date);
+            if (!date) return '未選択';
+            const day = shortDate(date) + '（' + weekdays[date.getDay()] + '）';
+            if (!value.time) return day + ' 時間未選択';
+            const slot = pref.dateQuestion.timeSlots.find(s => s.value === value.time);
+            const time = value.time === 'その他の時間'
+                ? String(read(pref.otherQuestion) || '').trim() || '希望時間を入力してください'
+                : slot?.label || value.time;
+            return day + ' ' + time;
+        }
+
+        function updateSummary() {
+            summary.replaceChildren(node('h3', 'appointment-subtitle', '選択した希望日時'));
+            prefs.forEach(pref => {
+                const row = node('div', 'appointment-summary-row');
+                row.append(node('span', 'appointment-summary-label', pref.label),
+                    node('span', 'appointment-summary-value', preferenceText(pref)));
+                summary.append(row);
+            });
+            const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
+            error.textContent = duplicate ? '第1希望と第2希望は異なる日時をお選びください。' : '';
+            error.style.display = duplicate ? 'block' : 'none';
+        }
+
+        function updatePreferenceCards() {
+            preferenceRow.replaceChildren();
+            prefs.forEach((pref, i) => {
+                const active = i === appointmentActive;
+                const card = button('choice-btn appointment-preference' + (active ? ' is-selected' : ''), '');
+                card.setAttribute('aria-pressed', String(active));
+                card.append(node('span', 'appointment-preference-title', pref.label),
+                    node('span', 'appointment-preference-state', active ? '選択中' : preferenceComplete(pref) ? '選択済み・変更' : '未選択'));
+                card.onclick = () => {
+                    if (busy) return;
+                    switchPreference(i);
+                };
+                preferenceRow.append(card);
+            });
+        }
+
+        function switchPreference(index) {
+            appointmentActive = index;
+            const date = parseAppointmentDate(read(prefs[index].dateQuestion).date);
+            if (date) {
+                const today = appointmentToday();
+                // UTCの暦日差を使い、夏時間のある端末でも週の計算をずらさない。
+                const diff = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+                    Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000;
+                appointmentWeek = Math.max(0, Math.floor(diff / 7));
+            }
+            render();
+            preferenceRow.children[index]?.focus({ preventScroll: true });
+        }
+
+        function updateValue(pref, value) {
+            setDraft(pref.dateQuestion, value);
+            syncGroup();
+        }
+
+        function moveToSecond() {
+            if (appointmentActive === 0 && preferenceComplete(prefs[0]) && !preferenceComplete(prefs[1])) {
+                switchPreference(1);
+                return true;
+            }
+            return false;
+        }
+
         function render() {
-            container.replaceChildren();
-            const header = node('div', 'time-table-header');
-            const back = button('btn btn-secondary time-table-nav', '<');
-            const forward = button('btn btn-secondary time-table-nav', '>');
+            updatePreferenceCards();
+            datePicker.replaceChildren();
+            timePicker.replaceChildren();
+            otherField.replaceChildren();
+            const pref = prefs[appointmentActive];
+            const q = pref.dateQuestion;
+            const selected = read(q);
+            const start = appointmentToday();
+            start.setDate(start.getDate() + appointmentWeek * 7);
+            const end = new Date(start);
+            end.setDate(end.getDate() + 6);
+            datePicker.append(node('h3', 'appointment-subtitle', pref.label + 'の日付'));
+            const calendarHeader = node('div', 'appointment-calendar-header');
+            const back = button('btn btn-secondary appointment-week-nav', '‹');
+            const forward = button('btn btn-secondary appointment-week-nav', '›');
             back.setAttribute('aria-label', '前の7日間');
             forward.setAttribute('aria-label', '次の7日間');
-            back.disabled = start <= today;
-            back.onclick = () => { start.setDate(start.getDate() - 7); render(); };
-            forward.onclick = () => { start.setDate(start.getDate() + 7); render(); };
-            header.append(back, node('span', '', start.getFullYear() + '年 ' + (start.getMonth() + 1) + '月'), forward);
-            container.append(header);
-            const table = node('table', 'time-table');
-            const head = table.createTHead().insertRow();
-            head.append(node('th'));
-            const dates = [];
+            back.disabled = appointmentWeek === 0;
+            back.onclick = () => {
+                if (busy || appointmentWeek === 0) return;
+                appointmentWeek--;
+                render();
+                const navs = datePicker.querySelectorAll('.appointment-week-nav');
+                (navs[0].disabled ? navs[1] : navs[0]).focus({ preventScroll: true });
+            };
+            forward.onclick = () => {
+                if (busy) return;
+                appointmentWeek++;
+                render();
+                datePicker.querySelectorAll('.appointment-week-nav')[1].focus({ preventScroll: true });
+            };
+            const range = start.getFullYear() + '年' + shortDate(start) + '〜' +
+                (start.getFullYear() !== end.getFullYear() ? end.getFullYear() + '年' : '') + shortDate(end);
+            calendarHeader.append(back, node('span', 'appointment-week-range', range), forward);
+            datePicker.append(calendarHeader);
+            const days = node('div', 'appointment-days');
+            days.setAttribute('role', 'group');
+            days.setAttribute('aria-label', '日付');
             for (let i = 0; i < 7; i++) {
-                const d = new Date(start); d.setDate(d.getDate() + i); dates.push(d);
-                const th = node('th', d.getDay() === 0 ? 'sunday' : d.getDay() === 6 ? 'saturday' : '');
-                th.append(document.createTextNode(String(d.getDate())), node('br'), document.createTextNode('(' + '日月火水木金土'[d.getDay()] + ')'));
-                head.append(th);
+                const day = new Date(start);
+                day.setDate(start.getDate() + i);
+                const date = dayString(day);
+                const active = selected.date === date;
+                const dayButton = button('choice-btn appointment-day' +
+                    (day.getDay() === 0 ? ' sunday' : day.getDay() === 6 ? ' saturday' : '') +
+                    (active ? ' is-selected' : ''), '');
+                dayButton.setAttribute('aria-label', date + ' ' + weekdays[day.getDay()] + '曜日');
+                dayButton.setAttribute('aria-pressed', String(active));
+                dayButton.append(node('span', 'appointment-day-number', String(day.getDate())),
+                    node('span', 'appointment-day-weekday', weekdays[day.getDay()]));
+                dayButton.onclick = () => {
+                    if (busy || date === selected.date) return;
+                    updateValue(pref, { date, time: '' });
+                    render();
+                    Array.from(timePicker.querySelectorAll('.appointment-time')).find(el => !el.disabled)?.focus({ preventScroll: true });
+                };
+                days.append(dayButton);
             }
-            const body = table.createTBody();
-            q.timeSlots.forEach(slot => {
-                const row = body.insertRow();
-                row.insertCell().textContent = slot.label;
-                dates.forEach(d => {
-                    const cell = row.insertCell();
-                    const date = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
-                    const past = d < today || (d.getTime() === today.getTime() && new Date().getHours() >= parseInt(slot.value));
-                    const el = button('choice-btn time-slot', past ? '×' : '○');
-                    el.disabled = past;
-                    el.setAttribute('aria-label', date + ' ' + slot.label);
-                    const selected = read(q).date === date && read(q).time === slot.value;
-                    el.classList.toggle('is-selected', selected);
-                    el.setAttribute('aria-pressed', String(selected));
+            datePicker.append(days);
+            const date = parseAppointmentDate(selected.date);
+            timePicker.append(node('h3', 'appointment-subtitle', pref.label + 'の時間'));
+            if (!date) timePicker.append(node('p', 'appointment-hint', '先に日付を選択してください。'));
+            else {
+                timePicker.append(node('p', 'appointment-selected-day', shortDate(date) + '（' + weekdays[date.getDay()] + '）'));
+                const slots = node('div', 'choice-btn-group appointment-times');
+                slots.setAttribute('role', 'group');
+                slots.setAttribute('aria-label', '時間');
+                const other = read(prefs[1 - appointmentActive].dateQuestion);
+                q.timeSlots.forEach(slot => {
+                    const active = selected.time === slot.value;
+                    const duplicate = slot.value !== 'その他の時間' && other.date === selected.date && other.time === slot.value;
+                    const el = button('choice-btn appointment-time' + (active ? ' is-selected' : ''), slot.label);
+                    el.disabled = !availableTime(date, slot.value) || duplicate;
+                    el.setAttribute('aria-pressed', String(active));
+                    el.setAttribute('aria-label', slot.label + (duplicate ? '（もう一方の希望で選択済み）' : ''));
                     el.onclick = () => {
-                        const before = read(q).time;
-                        const conditional = questions().some(item => item.condition?.key === q.keys.time &&
-                            ((before === item.condition.value) !== (slot.value === item.condition.value)));
-                        setDraft(q, { date, time: slot.value }, { redraw: conditional });
-                        if (!conditional) render();
+                        if (busy || el.disabled) return;
+                        updateValue(pref, { date: selected.date, time: slot.value });
+                        if (!moveToSecond()) {
+                            render();
+                            if (slot.value === 'その他の時間') otherField.querySelector('input')?.focus({ preventScroll: true });
+                            else Array.from(timePicker.querySelectorAll('.appointment-time')).find(el => el.classList.contains('is-selected'))?.focus({ preventScroll: true });
+                        }
                     };
-                    cell.append(el);
+                    slots.append(el);
                 });
-            });
-            container.append(table);
+                timePicker.append(slots);
+            }
+
+            // 自由入力は選択中の希望だけ表示する。切り替えても入力値を保持する。
+            if (selected.time === 'その他の時間') {
+                const oq = pref.otherQuestion;
+                otherField.append(node('h3', 'appointment-subtitle', pref.label + 'のご希望時間'));
+                makeInput(oq, oq, otherField);
+                const input = otherField.querySelector('input');
+                const goSecond = appointmentActive === 0 ? button('btn btn-secondary appointment-other-next', '第2希望を選ぶ ›') : null;
+                const fieldError = node('p', 'error-text-message');
+                fieldError.id = 'error-' + oq.id;
+                fieldError.setAttribute('role', 'alert');
+                otherField.append(fieldError);
+                controls.set(oq.id, { group: otherField, error: fieldError });
+                const refreshOther = () => {
+                    updatePreferenceCards();
+                    updateSummary();
+                    refreshButton();
+                    if (goSecond) goSecond.disabled = !preferenceComplete(pref);
+                };
+                if (goSecond) {
+                    goSecond.disabled = !preferenceComplete(pref);
+                    goSecond.onclick = () => { if (!busy && preferenceComplete(pref)) switchPreference(1); };
+                    otherField.append(goSecond);
+                }
+                input.addEventListener('input', refreshOther);
+                input.addEventListener('compositionend', refreshOther);
+                input.addEventListener('change', refreshOther);
+            }
+            updateSummary();
+            refreshButton();
         }
         render();
-        group.append(container);
     }
 
     function drawConsent(group) {
@@ -461,7 +686,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             group.append(row);
         } else if (['text','tel','email'].includes(type)) makeInput(q, { ...q, type: q.type || (type === 'text' ? 'text' : type) }, group);
-        else if (type === 'time-table') drawTimeTable(q, group);
         else throw new Error('未対応の回答形式: ' + type);
         const error = node('div', 'error-text-message');
         error.id = 'error-' + q.id;
@@ -497,15 +721,20 @@ document.addEventListener('DOMContentLoaded', () => {
         fields.replaceChildren();
         const panel = node('div', 'form-step active');
         panel.dataset.step = String(currentIndex + 1);
-        currentGroup.forEach(q => panel.append(drawQuestion(q)));
-        const last = currentIndex === groups.length - 1;
         const initial = state.currentFlow === 'initial';
+        const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
+        if (appointment) {
+            drawAppointmentPicker(panel);
+            const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
+            currentGroup.filter(q => !appointmentIds.includes(q.id)).forEach(q => panel.append(drawQuestion(q)));
+        } else currentGroup.forEach(q => panel.append(drawQuestion(q)));
+        const last = currentIndex === groups.length - 1;
         if (initial && last) drawConsent(panel);
         fields.append(panel);
         nav.classList.toggle('is-submit', last);
         next.classList.toggle('btn-next', !last);
         next.style.flex = '1';
-        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : '回答を送信する') : '次へ >';
+        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ >';
         prev.hidden = currentIndex === 0;
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
         nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
@@ -515,7 +744,14 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePhaseMessage();
         updateStepIndicator();
         refreshButton();
-        if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (scroll) {
+            if (!prefersReducedMotion() && panel.animate) panel.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+            const bounds = panel.getBoundingClientRect();
+            const header = document.querySelector('.site-header');
+            if (window.scrollY > 0 && (bounds.top < (header?.getBoundingClientRect().bottom || 0) || bounds.top > window.innerHeight - 60)) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+        }
     }
 
     function report(q, value) {
@@ -567,6 +803,21 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             await finishFlow();
         } else {
+            if (state.currentFlow === 'initial' && currentIndex === 0) {
+                // 先読みが間に合わない場合も、短時間だけ次のバナーの準備を待つ。
+                const layer = prepareBanner('later');
+                if (!layer.ready) {
+                    busy = true;
+                    fields.inert = true;
+                    refreshButton();
+                    try {
+                        await Promise.race([layer.loaded, new Promise(resolve => setTimeout(resolve, 700))]);
+                    } finally {
+                        busy = false;
+                        fields.inert = false;
+                    }
+                }
+            }
             currentIndex++;
             renderStep();
         }
@@ -601,32 +852,86 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    function renderBanner() {
-        const firstStep = state.currentFlow === 'initial' && currentIndex === 0;
-        const mode = firstStep ? 'first' : 'later';
-        // 同じバナーのステップ間では画像・動画を再生成しない。
-        if (bannerMode === mode) return;
-        bannerMode = mode;
-        const wrap = byId('step-banner');
-        wrap.replaceChildren();
+    function prefersReducedMotion() {
+        return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function prepareBanner(mode) {
+        if (bannerLayers.has(mode)) return bannerLayers.get(mode);
+        const firstStep = mode === 'first';
+        const layer = node('div', 'banner-content');
+        const pending = [];
         const urls = firstStep
             ? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN)
             : getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
         (Array.isArray(urls) ? urls : [urls]).filter(Boolean).forEach(url => {
             const video = url.toLowerCase().endsWith('.mp4');
             const el = node(video ? 'video' : 'img', 'eye-catch-img');
+            if (video) {
+                el.autoplay = false; el.loop = true; el.muted = true; el.playsInline = true;
+                el.preload = 'metadata';
+            } else el.alt = 'キャンペーンバナー';
+            const ready = new Promise(resolve => {
+                el.addEventListener(video ? 'loadedmetadata' : 'load', () => {
+                    if (!video && typeof el.decode === 'function') el.decode().catch(() => {}).then(resolve);
+                    else resolve();
+                }, { once: true });
+                el.addEventListener('error', () => { el.remove(); resolve(); }, { once: true });
+            });
             el.src = url;
-            if (video) { el.autoplay = true; el.loop = true; el.muted = true; el.playsInline = true; }
-            else el.alt = 'キャンペーンバナー';
-            el.onerror = () => el.remove();
-            wrap.append(el);
+            pending.push(ready);
+            layer.append(el);
         });
         if (firstStep) {
             const terms = node('p', 'page-lead banner-terms');
             const link = button('inline-link-btn', GIFT_TERMS_CONFIG.link_text_clickable);
             link.onclick = openGiftTermsModal;
             terms.append(document.createTextNode(GIFT_TERMS_CONFIG.link_text_prefix), link);
-            wrap.append(terms);
+            layer.append(terms);
+        }
+        const entry = { layer, ready: pending.length === 0 };
+        entry.loaded = Promise.all(pending).then(() => { entry.ready = true; });
+        bannerLayers.set(mode, entry);
+        return entry;
+    }
+
+    function renderBanner() {
+        const mode = state.currentFlow !== 'initial' ? 'none' : currentIndex === 0 ? 'first' : 'later';
+        if (bannerMode === mode) return;
+        const wrap = byId('step-banner');
+        const previous = bannerMode;
+        const revision = ++bannerRevision;
+        const fromHeight = wrap.getBoundingClientRect().height;
+        bannerAnimation?.cancel();
+        bannerAnimation = null;
+        wrap.style.height = '';
+        wrap.querySelectorAll('video').forEach(el => el.pause());
+        bannerMode = mode;
+        wrap.replaceChildren();
+        wrap.hidden = mode === 'none';
+        if (wrap.hidden) {
+            document.querySelector('.form-wrapper')?.classList.add('without-banner');
+            return;
+        }
+        const entry = prepareBanner(mode);
+        wrap.append(entry.layer);
+        entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
+        if (!previous || previous === 'none' || fromHeight <= 0) return;
+
+        const resize = () => {
+            if (revision !== bannerRevision) return;
+            wrap.style.height = '';
+            const toHeight = wrap.getBoundingClientRect().height;
+            if (Math.abs(fromHeight - toHeight) > 1 && !prefersReducedMotion() && wrap.animate) {
+                bannerAnimation = wrap.animate([{ height: fromHeight + 'px' }, { height: toHeight + 'px' }],
+                    { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
+            }
+        };
+        if (entry.ready) resize();
+        else {
+            // 低速回線でも一旦高さを保持し、読み込み完了後に一度だけ縮小・拡大する。
+            wrap.style.height = fromHeight + 'px';
+            entry.loaded.then(resize);
         }
     }
 
@@ -736,8 +1041,9 @@ document.addEventListener('DOMContentLoaded', () => {
         updateStepIndicator(true);
         byId('page-input').classList.remove('active');
         byId('page-thanks').classList.add('active');
-        renderMessages(byId('final-message'), SYSTEM_MESSAGES.final_complete);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderBanner();
+        byId('thanks-ebook-link').href = 'https://library.jpreturns.com/' + window.location.search;
+        window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
     next.addEventListener('click', advance);
@@ -754,5 +1060,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
         else if (!next.disabled) next.focus();
     });
+    prepareBanner('later');
     renderStep(false);
 });

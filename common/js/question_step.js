@@ -10,14 +10,23 @@ const STEP_GROUPS = {
         ['name_kanji', 'email_address', 'phone_number', 'digital_gift_choice']
     ],
     additional: [
-        ['first_choice_date', 'first_choice_time_other'],
-        ['second_choice_date', 'second_choice_time_other'],
-        ['referral_source']
+        ['first_choice_date', 'first_choice_time_other', 'second_choice_date', 'second_choice_time_other']
     ]
 };
 
 // 最初の単一選択ステップは選択すると自動で次へ進む。
 const STEP_AUTO_ADVANCE_FIRST = true;
+
+// 後半フロー：第1・第2希望で同じ日時選択UIを使用する。
+const STEP_APPOINTMENT = {
+    title: "ご相談希望日時をお選びください",
+    instruction: "第1希望・第2希望の日付と時間を選択してください。",
+    submitButtonText: "面談を申し込む",
+    preferences: [
+        { dateId: 'first_choice_date', otherId: 'first_choice_time_other', label: '第1希望' },
+        { dateId: 'second_choice_date', otherId: 'second_choice_time_other', label: '第2希望' }
+    ]
+};
 
 // 初回の最終ステップに表示する同意・送信設定（独立した質問画面にはしない）。
 const STEP_CONSENT = {
@@ -62,13 +71,8 @@ const SYSTEM_MESSAGES = {
   // 前半フロー完了メッセージ
   initial_complete: [
     { text: "送信が完了しました。<br>お問い合わせいただきありがとうございました！", isHtml: true },
-    { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。<br>ぜひご覧ください。" },
+    { text: "不動産投資をはじめとした資産形成の情報や弊社物件の特徴、オーナー様の声を分かりやすくまとめた、オリジナルの電子書籍を閲覧いただけます。<br>ぜひご覧ください。", isHtml: true },
     { text: "電子書籍を閲覧する", isHtml: false, isEbookBtn: true }
-  ],
-  // 全フロー完了メッセージ
-  final_complete: [
-    { text: "全ての情報を承りました。ご回答ありがとうございました。<br>後ほど担当よりご連絡いたします。", isHtml: true },
-    { text: "お問い合わせはお電話でも受け付けております。<br>電話番号：<a href='tel:0120147104'>0120-147-104</a><br>営業時間：10:00～22:00（お盆・年末年始除く）", isHtml: true }
   ],
   // エラーメッセージ
   error: [
