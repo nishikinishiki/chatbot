@@ -1,3 +1,33 @@
+// ステップ構成・質問表示設定
+// 同じ配列に含まれる質問IDを、定義順のまま一つのステップにまとめる。
+// 未指定の質問IDは独立したステップとして自動追加する。
+const STEP_GROUPS = {
+    initial: [
+        ['has_investment'],
+        ['annual_income'],
+        ['assets', 'occupation', 'age_group'],
+        ['name_kanji', 'phone_number', 'email_address', 'digital_gift_choice']
+    ],
+    additional: [
+        ['first_choice_date', 'first_choice_time_other'],
+        ['second_choice_date', 'second_choice_time_other'],
+        ['referral_source']
+    ]
+};
+
+// zz と同様、最初の単一選択ステップは選択すると自動で次へ進む。
+const STEP_AUTO_ADVANCE_FIRST = true;
+
+// 初回の最終ステップに表示する同意・送信設定（独立した質問画面にはしない）。
+const STEP_CONSENT = {
+    id: 'final_consent',
+    item: "最終確認",
+    key: "final_consent_given",
+    privacy_policy_link_text: "個人情報のお取り扱い",
+    privacy_policy_url: "https://chatbot.jpreturns.com/privacypolicy",
+    submit_button_text: "資料請求する"
+};
+
 // --- UTM条件定義 ---
 const UTM_RULES = {
   //共通
@@ -297,9 +327,53 @@ const GIFT_TERMS_CAMPAIGN_AFF =
     }
   };
 
-const katakanaRegex = /^[ァ-ヶー　]+$/;
-
 const initialQuestions = [
+  {
+    id: 'has_investment', item: "現在の投資状況", question: "現在、投資はやってますか？", answer_method: "single-choice",
+    columns: 2, choiceStyle: "card",
+    options: [
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22v-9\"></path><path d=\"M12 13C12 8.5 8.5 5 4 5c0 4.5 3.5 8 8 8Z\"></path><path d=\"M12 15c0-3.5 3.5-7 8-7 0 3.5-3.5 7-8 7Z\"></path></svg>" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", icon: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"></polyline><polyline points=\"16 7 22 7 22 13\"></polyline></svg>" }
+    ],
+    key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
+  },
+  {
+    id: 'annual_income', item: "年収", question: "続いて、現在の年収を教えてください。", answer_method: "single-choice",
+    options: [
+      {
+        label: "500万未満", value: "0～399万",
+        isVisible: (utmParams) => {
+          const source = utmParams?.utm_source || '';
+          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
+        }
+      },
+      { label: "500万～", value: "500～599万" },
+      { label: "600万～", value: "600～699万" },
+      { label: "700万～", value: "700～799万" },
+      { label: "800万～", value: "800～899万" },
+      { label: "900万～", value: "900～999万" },
+      { label: "1000万～", value: "1000～1099万" },
+      { label: "1200万～", value: "1200～1299万" },
+      { label: "1500万～", value: "1500～1999万" },
+      { label: "2000万～", value: "2000～2499万" },
+      { label: "3000万～", value: "3000～3999万" },
+      { label: "5000万～", value: "5000万～1億未満" }
+    ],
+    key: "annual_income", validation: (v) => !!v, errorMessage: "選択してください。"
+  },
+  {
+    id: 'assets', item: "保有金融資産", question: "ご保有金融資産は？", answer_method: "single-choice",
+    columns: 2,
+    options: [
+      { label: "500万円未満", value: "500万円未満" },
+      { label: "500万円〜", value: "500万円〜" },
+      { label: "1,000万円〜", value: "1,000万円〜" },
+      { label: "3,000万円〜", value: "3,000万円〜" },
+      { label: "5,000万円〜", value: "5,000万円〜" },
+      { label: "1億円～", value: "1億円～" }
+    ],
+    key: "assets", validation: (v) => !!v, errorMessage: "選択してください。"
+  },
   {
     id: 'occupation', item: "職業", question: "ご職業を教えてください。", answer_method: "single-choice",
     options: [
@@ -325,30 +399,6 @@ const initialQuestions = [
       }
     ],
     key: "occupation", validation: (v) => !!v, errorMessage: "選択してください。"
-  },
-  {
-    id: 'annual_income', item: "年収", question: "続いて、現在の年収を教えてください。", answer_method: "single-choice",
-    options: [
-      {
-        label: "500万未満", value: "0～399万",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
-        }
-      },
-      { label: "500万～", value: "500～599万" },
-      { label: "600万～", value: "600～699万" },
-      { label: "700万～", value: "700～799万" },
-      { label: "800万～", value: "800～899万" },
-      { label: "900万～", value: "900～999万" },
-      { label: "1000万～", value: "1000～1099万" },
-      { label: "1200万～", value: "1200～1299万" },
-      { label: "1500万～", value: "1500～1999万" },
-      { label: "2000万～", value: "2000～2499万" },
-      { label: "3000万～", value: "3000～3999万" },
-      { label: "5000万～", value: "5000万～1億未満" }
-    ],
-    key: "annual_income", validation: (v) => !!v, errorMessage: "選択してください。"
   },
   {
     id: 'age_group', item: "年齢", question: "ご年齢はおいくつでしょうか？", answer_method: "single-choice",
@@ -393,17 +443,6 @@ const initialQuestions = [
     ],
     combinedValidation: (v1, v2) => (v1 && v1.trim().length > 0) && (v2 && v2.trim().length > 0),
     combinedErrorMessage: "姓と名の両方を入力してください。",
-    key_group: "name_details"
-  },
-  {
-    id: 'name_kana', item: "お名前（フリガナ）", answer_method: "text-pair",
-    question: "続いて、フリガナを入力してください。（全角カタカナ）",
-    inputs: [
-      { label: "セイ", key: "last_name_kana", placeholder: "ヤマダ", type: "text", autocomplete: "off" },
-      { label: "メイ", key: "first_name_kana", placeholder: "タロウ", type: "text", autocomplete: "off" }
-    ],
-    combinedValidation: (v1, v2) => (v1 && katakanaRegex.test(v1.trim())) && (v2 && katakanaRegex.test(v2.trim())),
-    combinedErrorMessage: "セイとメイの両方を全角カタカナで入力してください。",
     key_group: "name_details"
   },
   {
@@ -458,6 +497,7 @@ const initialQuestions = [
     }, isHtmlPreMessage: true,
     question: "最後に、ご希望のデジタルギフトの種類をお選びください。",
     answer_method: "single-choice",
+    columns: 2,
     options: [
       { label: "Amazonギフトカード", value: "Amazonギフトカード" },
       { label: "PayPayマネーライト", value: "PayPayポイント" },
@@ -466,17 +506,6 @@ const initialQuestions = [
     key: "digital_gift_choice",
     validation: (v) => !!v,
     errorMessage: "選択してください。"
-  },
-  {
-    id: 'final_consent',
-    item: "最終確認",
-    pre_message: "ご回答ありがとうございました！",
-    question: "入力内容・利用規約をご確認の上、「同意して送信」を押してください。",
-    answer_method: "final-consent",
-    privacy_policy_link_text: "個人情報のお取り扱い",
-    privacy_policy_url: "https://chatbot.jpreturns.com/privacypolicy",
-    submit_button_text: "同意して送信",
-    key: "final_consent_given"
   }
 ];
 

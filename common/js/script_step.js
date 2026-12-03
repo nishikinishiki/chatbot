@@ -217,10 +217,9 @@ document.addEventListener('DOMContentLoaded', () => {
         questions().filter(q => activeQuestion(q, values)).forEach(q => {
             const groupIndex = configured.findIndex(group => group.includes(q.id));
             const key = groupIndex < 0 ? 'question:' + q.id : 'group:' + groupIndex;
-            // 定義順を維持し、最終同意は必ず独立ステップとする。
+            // 質問定義の順序を維持して、連続する質問を同じステップにまとめる。
             const previous = groups[groups.length - 1];
-            if (previous && previous.key === key && q.answer_method !== 'final-consent' &&
-                !previous.items.some(item => item.answer_method === 'final-consent')) previous.items.push(q);
+            if (previous && previous.key === key) previous.items.push(q);
             else groups.push({ key, items: [q] });
         });
         return groups;
@@ -235,7 +234,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function valid(q) {
-        if (q.answer_method === 'final-consent') return true;
         const v = normalValue(q, read(q));
         if (q.answer_method === 'text-pair') return !!q.combinedValidation(...v);
         if (q.answer_method === 'time-table' && (!v.date || !v.time)) return false;
@@ -313,7 +311,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function drawChoices(q, group) {
         const options = visibleOptions(q);
         const multi = q.answer_method === 'multi-choice';
-        const wrap = node('div', 'choice-btn-group' + (options.length > 3 ? ' cols-2' : ''));
+        const card = q.choiceStyle === 'card';
+        const twoColumns = q.columns === 2 || (q.columns !== 1 && options.length > 3);
+        const wrap = node('div', 'choice-btn-group' + (twoColumns ? ' cols-2' : '') + (card ? ' row-2' : ''));
         wrap.setAttribute('role', 'group');
         wrap.setAttribute('aria-label', q.item || q.id);
         // 複数のラベルが同一の送信値を持つ職業等でも、選んだボタンだけを着色する。
@@ -326,8 +326,16 @@ document.addEventListener('DOMContentLoaded', () => {
             el.setAttribute('aria-pressed', String(selected));
         });
         options.forEach(opt => {
-            const el = button('choice-btn', '');
-            content(el, opt.label, true);
+            const el = button('choice-btn' + (card ? ' choice-btn--card' : ''), '');
+            if (opt.icon) {
+                const icon = node('span', 'choice-icon');
+                icon.setAttribute('aria-hidden', 'true');
+                content(icon, opt.icon, true);
+                el.append(icon);
+            }
+            const label = node('span', 'choice-text');
+            content(label, opt.label, true);
+            el.append(label);
             buttons.push({ el, opt });
             el.onclick = () => {
                 if (busy) return;
@@ -413,31 +421,18 @@ document.addEventListener('DOMContentLoaded', () => {
         group.append(container);
     }
 
-    function summary(q, group) {
-        const list = node('ul', 'summary-list');
-        const values = effectiveResponses();
-        questions().filter(item => item !== q && item.answer_method !== 'final-consent' && activeQuestion(item, values)).forEach(item => {
-            let val = stored(item, values);
-            if (item.answer_method === 'text-pair') val = val.join(' ');
-            else if (item.answer_method === 'time-table') val = val.date + ' ' + (item.timeSlots.find(slot => slot.value === val.time)?.label || val.time);
-            else if (item.answer_method === 'single-choice') {
-                val = drafts.get(draftKey(item) + ':label') || visibleOptions(item).find(o => o.value === val)?.label || val;
-            } else if (item.answer_method === 'multi-choice') {
-                val = val.map(v => visibleOptions(item).find(o => o.value === v)?.label || v).join('、 ');
-            }
-            const li = node('li');
-            li.append(node('span', '', item.summaryLabel || item.item || item.id), node('span', '', String(val || '').replace(/<br\s*\/?>/gi, ' ')));
-            list.append(li);
-        });
+    function drawConsent(group) {
+        const q = STEP_CONSENT;
         const consent = node('p', 'page-lead step-submit-lead');
-        const link = node('a', '', q.privacy_policy_link_text || '個人情報のお取り扱い');
+        const link = node('a', '', q.privacy_policy_link_text);
         link.href = q.privacy_policy_url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         const terms = button('inline-link-btn', '進呈条件の詳細');
         terms.onclick = openGiftTermsModal;
-        consent.append(link, document.createTextNode('・'), terms, document.createTextNode('をご確認のうえ、同意して送信してください。'));
-        group.append(list, consent);
+        consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
+            document.createTextNode('をご確認のうえ、「' + q.submit_button_text + '」を押してください。'));
+        group.append(consent);
     }
 
     function drawQuestion(q) {
@@ -465,7 +460,6 @@ document.addEventListener('DOMContentLoaded', () => {
             group.append(row);
         } else if (['text','tel','email'].includes(type)) makeInput(q, { ...q, type: q.type || (type === 'text' ? 'text' : type) }, group);
         else if (type === 'time-table') drawTimeTable(q, group);
-        else if (type === 'final-consent') summary(q, group);
         else throw new Error('未対応の回答形式: ' + type);
         const error = node('div', 'error-text-message');
         error.id = 'error-' + q.id;
@@ -500,15 +494,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const panel = node('div', 'form-step active');
         panel.dataset.step = String(currentIndex + 1);
         currentGroup.forEach(q => panel.append(drawQuestion(q)));
-        fields.append(panel);
-        const consent = currentGroup.find(q => q.answer_method === 'final-consent');
         const last = currentIndex === groups.length - 1;
-        const submit = !!consent || last;
-        nav.classList.toggle('is-submit', submit);
-        next.classList.toggle('btn-next', !submit);
+        const initial = state.currentFlow === 'initial';
+        if (initial && last) drawConsent(panel);
+        fields.append(panel);
+        nav.classList.toggle('is-submit', last);
+        next.classList.toggle('btn-next', !last);
         next.style.flex = '1';
-        next.textContent = consent ? consent.submit_button_text || '同意して送信' : last ? '回答を送信する' : '次へ >';
+        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : '回答を送信する') : '次へ >';
         prev.hidden = currentIndex === 0;
+        // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
+        nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
+            currentGroup.length === 1 && currentGroup[0].answer_method === 'single-choice';
         submitError.style.display = 'none';
         updateStepIndicator();
         refreshButton();
@@ -522,7 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (q.answer_method === 'text-pair' || ['tel','email'].includes(q.type || q.answer_method)) gaValue = '[REDACTED]';
         else if (q.answer_method === 'multi-choice') gaValue = value.join(';');
         else if (q.answer_method === 'time-table') gaValue = undefined;
-        else if (q.answer_method === 'final-consent') gaValue = 'true';
+        else if (q.id === STEP_CONSENT.id) gaValue = 'true';
         sendGaEvent(q, gaValue);
         reported.set(draftKey(q), signature);
     }
@@ -535,7 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
         currentGroup.forEach(q => {
-            const v = q.answer_method === 'final-consent' ? true : normalValue(q, read(q));
+            const v = normalValue(q, read(q));
             drafts.set(draftKey(q), v);
             writeValue(q, v, responses());
             report(q, v);
@@ -556,8 +553,13 @@ document.addEventListener('DOMContentLoaded', () => {
     async function advance() {
         if (busy || initialSent && state.currentFlow === 'initial' || additionalSent && state.currentFlow === 'additional') return;
         if (!commitGroup()) return;
-        if (currentGroup.some(q => q.answer_method === 'final-consent') || currentIndex === getGroups().length - 1) {
-            if (validateAll()) await finishFlow();
+        if (currentIndex === getGroups().length - 1) {
+            if (!validateAll()) return;
+            if (state.currentFlow === 'initial') {
+                state.userResponses[STEP_CONSENT.key] = true;
+                report(STEP_CONSENT, true);
+            }
+            await finishFlow();
         } else {
             currentIndex++;
             renderStep();

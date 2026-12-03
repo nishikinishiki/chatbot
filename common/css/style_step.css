@@ -120,7 +120,7 @@ body.modal-open {
 }
 
 /* ==========================================================================
-   ステップバーUI（○＋横棒・全5ステップ）
+   ステップバーUI（○＋横棒・可変ステップ）
    ========================================================================== */
 .step-bar {
     display: flex;
@@ -683,10 +683,6 @@ input.is-error,
 .contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
 .question-pre { margin-bottom: 10px; font-size: 14px; }
 .field-label { font-size: 13px !important; text-align: left !important; }
-.summary-list { list-style: none; background: var(--bg-white); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: var(--radius-md); }
-.summary-list li { display: flex; gap: 12px; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border-color); font-size: 14px; }
-.summary-list li:last-child { border-bottom: 0; }
-.summary-list li span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
 .time-table-container { overflow-x: auto; }
 .time-table-header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; font-size: 14px; }
 .time-table-nav { width: auto; padding: 6px 15px; font-size: 14px; }
@@ -706,5 +702,12 @@ input.is-error,
 @media (max-width: 560px) {
     .time-table { font-size: 11px; }
     .time-table th:first-child, .time-table td:first-child { width: 48px; }
-    .summary-list { padding: 8px 12px; }
 }
+
+/* 投資経験のカード：zz と同じ芽・上昇グラフのピクトグラム */
+.choice-btn--card { min-height: 112px; }
+.choice-btn--card .choice-icon { width: 36px; height: 36px; }
+.choice-btn--card .choice-icon svg { width: 32px; height: 32px; }
+.choice-btn--card .choice-text { line-height: 1.45; }
+.choice-btn-group.cols-2, .choice-btn-group.row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gift-group .choice-btn { overflow-wrap: anywhere; }
