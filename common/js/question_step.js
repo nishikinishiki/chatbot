@@ -26,7 +26,7 @@ const STEP_APPOINTMENT = {
         title: "無料でプロに相談",
         image: "/common/images/step_consultation.gif",
         imageAlt: "コンサルタントによる個別相談",
-        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえた綿密なシミュレーションを作成し最適なご提案をいたします。 資料では分からない、ご自身の投資効果や、物件情報を詳しく丁寧にご説明いたします。"
+        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報を詳しく丁寧にご説明いたします。"
     },
     title: "ご相談希望日時をお選びください",
     instruction: "表から希望日時を2つ選択してください。",
@@ -166,8 +166,8 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.png" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced.png" }
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.svg" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced.svg" }
     ],
     key: "has_investment"
   },
@@ -286,7 +286,7 @@ const initialQuestions = [
       const isNotRepeated = !/^(.)\1+$/.test(v);
       return isValidLength && isNotRepeated;
     },
-    errorMessage: "有効な電話番号をハイフンなし半角数字で入力してください。"
+    errorMessage: "有効な電話番号を入力してください。"
   },
   {
     id: 'digital_gift_choice',

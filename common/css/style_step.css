@@ -270,9 +270,8 @@ body {
 
 .choice-btn--card .choice-icon-image {
     display: block;
-    width: 56px;
-    height: 56px;
-    padding: 2px;
+    width: 58px;
+    height: 58px;
     object-fit: contain;
     flex-shrink: 0;
 }
