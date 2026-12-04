@@ -1,3 +1,10 @@
+// 面談希望番号・送信キーの一元管理
+const APPOINTMENT_PREFERENCES = [
+    { label: "第1希望", itemNumber: "第一", dateId: "first_choice_date", timeKey: "first_choice_time", otherId: "first_choice_time_other" },
+    { label: "第2希望", itemNumber: "第二", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
+];
+const OTHER_TIME = "その他の時間";
+
 // ステップ構成・質問表示設定
 const STEP_GROUPS = {
     initial: [
@@ -7,9 +14,7 @@ const STEP_GROUPS = {
         ['age_group'],
         ['name_kanji', 'email_address', 'phone_number', 'digital_gift_choice']
     ],
-    additional: [
-        ['first_choice_date', 'first_choice_time_other', 'second_choice_date', 'second_choice_time_other']
-    ]
+    additional: [APPOINTMENT_PREFERENCES.flatMap(pref => [pref.dateId, pref.otherId])]
 };
 
 // 最初の単一選択ステップは選択すると自動で次へ進む。
@@ -38,10 +43,7 @@ const STEP_APPOINTMENT = {
     cancelLabel: "選択済み・押すと解除",
 
     submitButtonText: "面談を申し込む",
-    preferences: [
-        { dateId: 'first_choice_date', otherId: 'first_choice_time_other', label: '第1希望' },
-        { dateId: 'second_choice_date', otherId: 'second_choice_time_other', label: '第2希望' }
-    ]
+    preferences: APPOINTMENT_PREFERENCES
 };
 
 // 初回の最終ステップに表示する同意・送信設定
@@ -78,6 +80,14 @@ const UTM_RULES = {
   ]
 };
 
+// 質問形式ごとの既定メッセージ
+const STEP_VALIDATION = {
+    singleChoice: "選択してください。",
+    appointment: "ご希望の日時を選択してください。",
+    otherTime: "希望時間を入力してください。",
+    fallback: "入力内容をご確認ください。"
+};
+
 // 前半・最終Thanks共通の電子書籍ボタン
 const STEP_EBOOK = {
     buttonText: "電子書籍を閲覧する",
@@ -88,19 +98,12 @@ const STEP_SENDING = {
     text: "送信中です…"
 };
 
-// --- システムメッセージ定義 ---
-const SYSTEM_MESSAGES = {
-  // 前半フロー完了メッセージ
-  initial_complete: [
-    { text: "資料請求が完了しました", isHeading: true },
-    { text: "お申込みありがとうございます。<br>ご請求いただいた資料は<br>こちらからご覧いただけます。", isHtml: true },
-    { isEbookBtn: true }
-  ],
-  // エラーメッセージ
-  error: [
-    { text: "エラーが発生し、データを送信できませんでした。お手数ですが、時間をおいて再度お試しください。", isHtml: false, isError: true }
-  ]
+// 前半Thanks・通信エラー
+const STEP_INITIAL_THANKS = {
+    title: "資料請求が完了しました",
+    introduction: "お申込みありがとうございます。<br>ご請求いただいた資料は<br>こちらからご覧いただけます。"
 };
+const STEP_SEND_ERROR = "エラーが発生し、データを送信できませんでした。お手数ですが、時間をおいて再度お試しください。";
 
 // Thanksページの文言・表示設定
 const STEP_THANKS = {
@@ -166,17 +169,14 @@ const initialQuestions = [
       { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.png" },
       { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced.png" }
     ],
-    key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
+    key: "has_investment"
   },
   {
     id: 'annual_income', item: "年収", question: "ご年収は？", answer_method: "single-choice",
     options: [
       {
         label: "500万円未満", value: "0～399万",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
-        }
+        hideFor: "hideKeywords"
       },
       { label: "500万円～", value: "500～599万" },
       { label: "700万円～", value: "700～799万" },
@@ -188,7 +188,7 @@ const initialQuestions = [
       { label: "3000万円～", value: "3000～3999万" },
       { label: "5000万円～", value: "5000万～1億未満" }
     ],
-    key: "annual_income", validation: (v) => !!v, errorMessage: "選択してください。"
+    key: "annual_income"
   },
   {
     id: 'assets', item: "保有金融資産", question: "ご保有金融資産は？", answer_method: "single-choice",
@@ -201,7 +201,7 @@ const initialQuestions = [
       { label: "3000万円〜", value: "3000〜4999万" },
       { label: "5000万円〜", value: "5000〜9999万" }
     ],
-    key: "assets", validation: (v) => !!v, errorMessage: "選択してください。"
+    key: "assets"
   },
   {
     id: 'occupation', item: "職業", question: "ご職業は？", answer_method: "single-choice",
@@ -215,30 +215,21 @@ const initialQuestions = [
       { label: "士業 (弁護士、税理士等)", value: "士業（弁護士、税理士等）" },
       {
         label: "その他", value: "その他",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
-        }
+        hideFor: "hideKeywords"
       }
     ],
-    key: "occupation", validation: (v) => !!v, errorMessage: "選択してください。"
+    key: "occupation"
   },
   {
     id: 'age_group', item: "年齢", question: "ご年齢は？", answer_method: "single-choice",
     options: [
       {
         label: "20歳未満", value: "20歳未満",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
-        }
+        hideFor: "hideKeywords"
       },
       {
         label: "20～24歳", value: "20～24歳",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
-        }
+        hideFor: "hideKeywords"
       },
       { label: "25～29歳", value: "25～29歳" },
       { label: "30～34歳", value: "30～34歳" },
@@ -249,13 +240,10 @@ const initialQuestions = [
       { label: "55～59歳", value: "55～59歳" },
       {
         label: "60歳～", value: "60～64歳",
-        isVisible: (utmParams) => {
-          const source = utmParams?.utm_source || '';
-          return !UTM_RULES.hideAgeKeywords_60.some(keyword => source.includes(keyword));
-        }
+        hideFor: "hideAgeKeywords_60"
       }
     ],
-    key: "age_group", validation: (v) => !!v, errorMessage: "選択してください。"
+    key: "age_group"
   },
   {
     id: 'name_kanji', item: "お名前", answer_method: "text-pair",
@@ -266,8 +254,7 @@ const initialQuestions = [
       { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
     ],
     combinedValidation: (v1, v2) => (v1 && v1.trim().length > 0) && (v2 && v2.trim().length > 0),
-    combinedErrorMessage: "姓と名の両方を入力してください。",
-    key_group: "name_details"
+    combinedErrorMessage: "姓と名の両方を入力してください。"
   },
   {
     id: 'email_address',
@@ -330,60 +317,26 @@ const TIME_SLOTS = [
   { label: "18:00", value: "18：00～19：00" },
   { label: "19:00", value: "19：00～20：00" },
   { label: "20:00", value: "20：00 以降" },
-  { label: "その他", value: "その他の時間" }
+  { label: "その他", value: OTHER_TIME }
 ];
-const additionalQuestions = [
-  {
-    id: 'first_choice_date',
-    item: "面談希望日時（第一希望）",
-    summaryLabel: "日時 第1希望",
-    
-    question: "【第1希望】<br>ご相談希望日時をお選びください。",
-    isHtmlQuestion: true,
-    answer_method: "time-table",
-    keys: { date: 'first_choice_date', time: 'first_choice_time' },
-    timeSlots: TIME_SLOTS,
-    validation: (v) => !!v,
-    errorMessage: "ご希望の日時を選択してください。"
-  },
-  {
-    id: 'first_choice_time_other',
-    item: "面談希望時間（第一希望その他）",
-    summaryLabel: "その他時間",
-    question: "【第1希望】<br>ご相談希望時間を入力ください。",
-    placeholder: "例）平日21時以降ならいつでも可", 
-    isHtmlQuestion: true,
-    answer_method: "text",
-    type: "text",
-    key: "first_choice_time_other",
-    condition: { key: "first_choice_time", value: "その他の時間" },
-    validation: (v) => v && v.trim().length > 0,
-    errorMessage: "希望時間を入力してください。"
-  },
-  {
-    id: 'second_choice_date',
-    item: "面談希望日時（第二希望）",
-    summaryLabel: "日時 第2希望",
-    question: "【第2希望】<br>ご相談希望日時をお選びください。",
-    isHtmlQuestion: true,
-    answer_method: "time-table",
-    keys: { date: 'second_choice_date', time: 'second_choice_time' },
-    timeSlots: TIME_SLOTS,
-    validation: (v) => !!v,
-    errorMessage: "ご希望の日時を選択してください。"
-  },
-  {
-    id: 'second_choice_time_other',
-    item: "面談希望時間（第二希望その他）",
-    summaryLabel: "その他時間",
-    question: "【第2希望】<br>ご相談希望時間を入力ください。",
-    placeholder: "例）平日21時以降ならいつでも可", 
-    isHtmlQuestion: true,
-    answer_method: "text",
-    type: "text",
-    key: "second_choice_time_other",
-    condition: { key: "second_choice_time", value: "その他の時間" },
-    validation: (v) => v && v.trim().length > 0,
-    errorMessage: "希望時間を入力してください。"
-  }
-];
+// 第1・第2希望の共通質問定義
+const additionalQuestions = APPOINTMENT_PREFERENCES.flatMap(pref => [
+    {
+        id: pref.dateId,
+        item: "面談希望日時（" + pref.itemNumber + "希望）",
+        answer_method: "time-table",
+        keys: { date: pref.dateId, time: pref.timeKey },
+        timeSlots: TIME_SLOTS
+    },
+    {
+        id: pref.otherId,
+        item: "面談希望時間（" + pref.itemNumber + "希望その他）",
+        placeholder: "例）平日21時以降ならいつでも可",
+        answer_method: "text",
+        type: "text",
+        key: pref.otherId,
+        condition: { key: pref.timeKey, value: OTHER_TIME },
+        validation: v => v.trim().length > 0,
+        errorMessage: STEP_VALIDATION.otherTime
+    }
+]);

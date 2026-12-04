@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastFocused = null;
     let controls = new Map();
     let bannerMode = null;
-    let phaseMessageMode = null;
+    let initialThanksVisible = false;
     const bannerLayers = new Map();
     let bannerAnimation = null;
     let bannerRevision = 0;
@@ -143,6 +143,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let stopOtherInputTracking = null;
     let appointmentWeek = 0;
     const termsCache = new Map();
+    const questionMap = new Map([...initialQuestions, ...additionalQuestions].map(q => [q.id, q]));
+    const appointmentPrefs = STEP_APPOINTMENT.preferences.map(pref => ({
+        ...pref,
+        dateQuestion: questionMap.get(pref.dateId),
+        otherQuestion: questionMap.get(pref.otherId)
+    }));
+    // 質問追加時の設定漏れ・重複を検出する。
+    for (const [flow, list] of Object.entries({ initial: initialQuestions, additional: additionalQuestions })) {
+        const ids = STEP_GROUPS[flow].flat();
+        if (ids.length !== list.length || new Set(ids).size !== ids.length || list.some(q => !ids.includes(q.id))) {
+            throw new Error('STEP_GROUPSの質問IDが一致しません: ' + flow);
+        }
+    }
     let termsRevision = 0;
 
     getUtmParameters(new URLSearchParams(window.location.search));
@@ -170,10 +183,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return state.currentFlow === 'initial' ? initialQuestions : additionalQuestions;
     }
 
-    function resolveText(value) {
-        return typeof value === 'function' ? value(state.utmParameters) : value;
-    }
-
     function content(el, value, html = false) {
         // HTML はリポジトリ内の信頼済み質問定義のみ。ユーザー入力には使用しない。
         if (html) el.innerHTML = value || '';
@@ -182,14 +191,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function draftKey(q) { return state.currentFlow + ':' + q.id; }
     function activeQuestion(q, values) {
-        return !(q.condition && values[q.condition.key] !== q.condition.value)
-            && !(typeof q.shouldSkip === 'function' && q.shouldSkip(state.utmParameters));
+        return !q.condition || values[q.condition.key] === q.condition.value;
     }
 
     function stored(q, values = responses()) {
         if (q.answer_method === 'text-pair') return q.inputs.map(input => values[input.key] || '');
         if (q.answer_method === 'time-table') return { date: values[q.keys.date] || '', time: values[q.keys.time] || '' };
-        if (q.answer_method === 'multi-choice') return values[q.key] ? values[q.key].split(';') : [];
         return values[q.key] ?? '';
     }
 
@@ -202,8 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (q.answer_method === 'time-table') {
             target[q.keys.date] = value.date;
             target[q.keys.time] = value.time;
-        } else if (q.answer_method === 'multi-choice') target[q.key] = value.join(';');
-        else if (q.key) target[q.key] = value;
+        } else if (q.key) target[q.key] = value;
     }
 
     function removeValue(q, target) {
@@ -223,30 +229,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function visibleOptions(q) {
-        return (q.options || []).filter(o => typeof o.isVisible !== 'function' || o.isVisible(state.utmParameters))
-            .map(o => typeof o === 'object' ? o : { label: o, value: o });
+        const source = state.utmParameters.utm_source || '';
+        return (q.options || []).filter(opt =>
+            !opt.hideFor || !UTM_RULES[opt.hideFor].some(keyword => source.includes(keyword)));
     }
 
     function getGroups() {
-        const groups = [];
-        const configured = STEP_GROUPS[state.currentFlow] || [];
         const values = effectiveResponses();
-        questions().filter(q => activeQuestion(q, values)).forEach(q => {
-            const groupIndex = configured.findIndex(group => group.includes(q.id));
-            const key = groupIndex < 0 ? 'question:' + q.id : 'group:' + groupIndex;
-            // 質問定義の順序を維持して、連続する質問を同じステップにまとめる。
-            const previous = groups[groups.length - 1];
-            if (previous && previous.key === key) previous.items.push(q);
-            else groups.push({ key, items: [q] });
-        });
-        return groups;
+        return STEP_GROUPS[state.currentFlow]
+            .map(ids => ({ items: ids.map(id => questionMap.get(id)).filter(q => activeQuestion(q, values)) }))
+            .filter(group => group.items.length);
     }
 
     function normalValue(q, value) {
         if (q.answer_method === 'text-pair') return q.inputs.map((input, i) =>
             formatInputValue(String(value[i] || ''), input.type, input.key).trim());
-        if (['text', 'tel', 'email'].includes(q.answer_method))
-            return formatInputValue(String(value || ''), q.type || q.answer_method, q.key).trim();
+        if (q.answer_method === 'text')
+            return formatInputValue(String(value || ''), q.type, q.key).trim();
         return value;
     }
 
@@ -257,10 +256,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!v.date || !q.timeSlots.some(slot => slot.value === v.time)) return false;
             const date = parseAppointmentDate(v.date);
             if (!date || !availableTime(date, v.time)) return false;
-            if (duplicateAppointment(q, v)) return false;
+            return !duplicateAppointment(q, v);
         }
-        if (q.answer_method === 'single-choice' && !visibleOptions(q).some(o => o.value === v)) return false;
-        if (q.answer_method === 'multi-choice' && (!Array.isArray(v) || v.some(x => !visibleOptions(q).some(o => o.value === x)))) return false;
+        if (q.answer_method === 'single-choice') return visibleOptions(q).some(o => o.value === v);
         return typeof q.validation === 'function' ? !!q.validation(v) : !!v;
     }
 
@@ -268,7 +266,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const ctl = controls.get(q.id);
         if (!ctl) return;
         const invalid = show && !valid(q);
-        ctl.error.textContent = invalid ? (q.combinedErrorMessage || q.errorMessage || '入力内容をご確認ください。') : '';
+        const message = q.combinedErrorMessage || q.errorMessage ||
+            (q.answer_method === 'single-choice' ? STEP_VALIDATION.singleChoice :
+                q.answer_method === 'time-table' ? STEP_VALIDATION.appointment : STEP_VALIDATION.fallback);
+        ctl.error.textContent = invalid ? message : '';
         ctl.error.style.display = invalid ? 'block' : 'none';
         ctl.group.querySelectorAll('input, .choice-btn-group').forEach(el => el.classList.toggle('is-error', invalid));
         ctl.group.setAttribute('aria-invalid', String(invalid));
@@ -385,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function setDraft(q, value, { redraw = false } = {}) {
+    function setDraft(q, value) {
         drafts.set(draftKey(q), value);
         // 分岐が消えた場合、回答済みの「その他の時間」等も削除する。
         const values = effectiveResponses();
@@ -396,8 +397,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 reported.delete(draftKey(item));
             }
         });
-        if (redraw) renderStep(false);
-        else { setError(q, false); refreshButton(true); }
+        setError(q, false);
+        refreshButton(true);
     }
 
     function makeInput(q, conf, group, i = null) {
@@ -456,7 +457,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function drawChoices(q, group) {
         const options = visibleOptions(q);
-        const multi = q.answer_method === 'multi-choice';
         const card = q.choiceStyle === 'card';
         const twoColumns = q.columns === 2 || (q.columns !== 1 && options.length > 3);
         const wrap = node('div', 'choice-btn-group' + (twoColumns ? ' cols-2' : '') + (card ? ' row-2' : ''));
@@ -467,41 +467,28 @@ document.addEventListener('DOMContentLoaded', () => {
         let selectedLabel = drafts.get(selectionKey) || options.find(o => o.value === read(q))?.label;
         const buttons = [];
         const update = () => buttons.forEach(({ el, opt }) => {
-            const selected = multi ? read(q).includes(opt.value) : selectedLabel === opt.label;
+            const selected = selectedLabel === opt.label;
             el.classList.toggle('is-selected', selected);
             el.setAttribute('aria-pressed', String(selected));
         });
         options.forEach(opt => {
             const el = button('choice-btn' + (card ? ' choice-btn--card' : ''), '');
-            if (opt.iconImage || opt.icon) {
-                const icon = node('span', 'choice-icon');
-                icon.setAttribute('aria-hidden', 'true');
-                if (opt.iconImage) {
-                    const image = node('img', 'choice-icon-image');
-                    image.src = opt.iconImage;
-                    image.alt = '';
-                    icon.append(image);
-                } else content(icon, opt.icon, true);
-                el.append(icon);
+            if (opt.iconImage) {
+                const image = node('img', 'choice-icon-image');
+                image.src = opt.iconImage;
+                image.alt = '';
+                el.append(image);
             }
-            const label = node('span', 'choice-text');
-            content(label, opt.label, true);
-            el.append(label);
+            el.append(node('span', 'choice-text', opt.label));
             buttons.push({ el, opt });
             el.onclick = () => {
                 if (busy) return;
                 const wasValid = valid(q);
-                if (multi) {
-                    const v = new Set(read(q));
-                    if (v.has(opt.value)) v.delete(opt.value); else v.add(opt.value);
-                    setDraft(q, [...v]);
-                } else {
-                    selectedLabel = opt.label;
-                    drafts.set(selectionKey, selectedLabel);
-                    setDraft(q, opt.value);
-                }
+                selectedLabel = opt.label;
+                drafts.set(selectionKey, selectedLabel);
+                setDraft(q, opt.value);
                 update();
-                if (!multi && STEP_AUTO_ADVANCE_FIRST && state.currentFlow === 'initial' &&
+                if (STEP_AUTO_ADVANCE_FIRST && state.currentFlow === 'initial' &&
                     currentIndex === 0 && currentGroup.length === 1 && valid(q)) advance();
                 else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
@@ -538,34 +525,40 @@ document.addEventListener('DOMContentLoaded', () => {
     function availableTime(date, time) {
         const today = appointmentToday();
         if (date < today) return false;
-        if (date > today || time === 'その他の時間') return true;
+        if (date > today || time === OTHER_TIME) return true;
         const hour = parseInt(time, 10);
         return Number.isFinite(hour) && new Date().getHours() < hour;
     }
 
-    function appointmentPreferences() {
-        return STEP_APPOINTMENT.preferences.map(pref => ({
-            ...pref,
-            dateQuestion: additionalQuestions.find(q => q.id === pref.dateId),
-            otherQuestion: additionalQuestions.find(q => q.id === pref.otherId)
-        }));
+    // 前半・最終Thanks共通の日時表記
+    function formatAppointment(pref, value, otherTime, includeYear = false) {
+        const date = parseAppointmentDate(value.date);
+        if (!date) return STEP_APPOINTMENT.unselected;
+        const day = (includeYear ? date.getFullYear() + '年' : '') + shortDate(date) +
+            '（' + weekdays[date.getDay()] + '）';
+        if (!value.time) return day + ' ' + STEP_APPOINTMENT.unselected;
+        const slot = pref.dateQuestion.timeSlots.find(item => item.value === value.time);
+        const time = value.time === OTHER_TIME
+            ? (includeYear ? otherTime || '' : String(otherTime || '').trim() || STEP_APPOINTMENT.missingTime)
+            : slot?.label || value.time;
+        return day + ' ' + time;
     }
 
     function duplicateAppointment(q, value) {
-        const prefs = appointmentPreferences();
+        const prefs = appointmentPrefs;
         const current = prefs.find(pref => pref.dateId === q.id);
         const other = prefs.find(pref => pref.dateId !== q.id);
         if (!current || !other || !value.date || !value.time) return false;
         const otherValue = read(other.dateQuestion);
         if (value.date !== otherValue.date || value.time !== otherValue.time) return false;
-        if (value.time !== 'その他の時間') return true;
+        if (value.time !== OTHER_TIME) return true;
         const a = String(read(current.otherQuestion) || '').trim().normalize('NFKC');
         const b = String(read(other.otherQuestion) || '').trim().normalize('NFKC');
         return !!a && !!b && a === b;
     }
 
     function drawAppointmentPicker(panel) {
-        const prefs = appointmentPreferences();
+        const prefs = appointmentPrefs;
         let preferredIndex = null;
         const group = node('section', 'appointment-picker');
         const info = STEP_APPOINTMENT.consultation;
@@ -591,63 +584,102 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshButton(true);
         }
 
-        function preferenceText(pref) {
-            const value = read(pref.dateQuestion);
-            const date = parseAppointmentDate(value.date);
-            if (!date) return STEP_APPOINTMENT.unselected;
-            const day = shortDate(date) + '（' + weekdays[date.getDay()] + '）';
-            if (!value.time) return day + ' ' + STEP_APPOINTMENT.unselected;
-            const slot = pref.dateQuestion.timeSlots.find(s => s.value === value.time);
-            const time = value.time === 'その他の時間'
-                ? String(read(pref.otherQuestion) || '').trim() || STEP_APPOINTMENT.missingTime
-                : slot?.label || value.time;
-            return day + ' ' + time;
-        }
+        const summaryRows = prefs.map((pref, index) => {
+            const row = button('appointment-summary-row', '');
+            const value = node('span', 'appointment-summary-value');
+            row.append(node('span', 'appointment-summary-label', pref.label), value,
+                decorativeIcon('appointment-summary-chevron', '<path d="m9 18 6-6-6-6"/>'));
+            row.onclick = () => {
+                if (busy) return;
+                preferredIndex = index;
+                cancelButtonScroll();
+                const date = parseAppointmentDate(read(pref.dateQuestion).date);
+                if (date) {
+                    const today = appointmentToday();
+                    const dayOffset = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+                        Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000;
+                    const week = Math.max(0, Math.floor(dayOffset / 7));
+                    if (week !== appointmentWeek) {
+                        appointmentWeek = week;
+                        renderCalendar();
+                    }
+                }
+                updateSummary();
+                scrollToElement(calendar);
+            };
+            summary.append(row);
+            return { row, value };
+        });
+        const otherInputs = new Map();
+        let cells = [];
 
         function updateSummary() {
-            summary.replaceChildren();
             prefs.forEach((pref, index) => {
-                const row = button('appointment-summary-row' + (preferredIndex === index ? ' is-target' : ''), '');
-                row.setAttribute('aria-pressed', String(preferredIndex === index));
-                row.append(node('span', 'appointment-summary-label', pref.label),
-                    node('span', 'appointment-summary-value', preferenceText(pref)),
-                    decorativeIcon('appointment-summary-chevron', '<path d="m9 18 6-6-6-6"/>'));
-                row.onclick = () => {
-                    if (busy) return;
-                    preferredIndex = index;
-                    cancelButtonScroll();
-                    const date = parseAppointmentDate(read(pref.dateQuestion).date);
-                    if (date) {
-                        const today = appointmentToday();
-                        const dayOffset = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
-                            Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000;
-                        const week = Math.max(0, Math.floor(dayOffset / 7));
-                        if (week !== appointmentWeek) {
-                            appointmentWeek = week;
-                            render();
-                        }
-                    }
-                    updateSummary();
-                    scrollToElement(calendar);
-                };
-                summary.append(row);
+                const { row, value } = summaryRows[index];
+                const targeted = preferredIndex === index;
+                row.classList.toggle('is-target', targeted);
+                row.setAttribute('aria-pressed', String(targeted));
+                value.textContent = formatAppointment(pref, read(pref.dateQuestion), read(pref.otherQuestion));
             });
             const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
             error.textContent = duplicate ? STEP_APPOINTMENT.duplicateMessage : '';
             error.style.display = error.textContent ? 'block' : 'none';
         }
 
-        function updateValue(pref, value) {
-            setDraft(pref.dateQuestion, value);
-            syncGroup();
+        function updateSelectedCells() {
+            const selections = prefs.map(pref => read(pref.dateQuestion));
+            cells.forEach(({ el, day, date, slot }) => {
+                const index = selections.findIndex(value => value.date === date && value.time === slot.value);
+                const selected = index >= 0;
+                const blocked = !availableTime(day, slot.value);
+                const mark = selected ? String(index + 1) : blocked ? '―' : '○';
+                if (el.textContent !== mark) el.textContent = mark;
+                el.classList.toggle('is-selected', selected);
+                el.disabled = blocked && !selected;
+                el.setAttribute('aria-pressed', String(selected));
+                el.setAttribute('aria-label', date + ' ' + slot.label +
+                    (selected ? '（' + prefs[index].label + '・' + STEP_APPOINTMENT.cancelLabel + '）'
+                        : blocked ? '（' + STEP_APPOINTMENT.unavailableLabel + '）' : ''));
+            });
         }
 
-        function render() {
-            stopOtherInputTracking?.();
-            calendar.replaceChildren();
-            otherField.replaceChildren();
-            const q = prefs[0].dateQuestion;
+        function selectSlot(el, date, slot) {
+            if (busy || el.disabled) return;
             const selections = prefs.map(pref => read(pref.dateQuestion));
+            const selectedIndex = selections.findIndex(value => value.date === date && value.time === slot.value);
+            const requestedIndex = preferredIndex;
+            preferredIndex = null;
+            let targetIndex = selectedIndex;
+            if (selectedIndex >= 0) {
+                setDraft(prefs[selectedIndex].dateQuestion, { date: '', time: '' });
+            } else {
+                const emptyIndex = selections.findIndex(value => !value.date || !value.time);
+                targetIndex = requestedIndex ?? (emptyIndex < 0 ? 1 : emptyIndex);
+                const target = prefs[targetIndex];
+                // 「その他」の日時を変えたら旧回答を残さない。
+                if (selections[targetIndex].time === OTHER_TIME) {
+                    drafts.delete(draftKey(target.otherQuestion));
+                    removeValue(target.otherQuestion, responses());
+                    reported.delete(draftKey(target.otherQuestion));
+                }
+                setDraft(target.dateQuestion, { date, time: slot.value });
+                // 同じ「その他」欄を再利用する場合も以前のエラー表示を残さない。
+                if (slot.value === OTHER_TIME) setError(target.otherQuestion, false);
+            }
+            updateOtherInputs();
+            updateSelectedCells();
+            updateSummary();
+            syncGroup();
+            if (selectedIndex < 0 && slot.value === OTHER_TIME) {
+                otherInputs.get(prefs[targetIndex].otherId)?.input.focus({ preventScroll: true });
+            } else el.focus({ preventScroll: true });
+        }
+
+        // 週の変更時だけテーブルを作り直す。
+        function renderCalendar() {
+            calendar.replaceChildren();
+            cells = [];
+            const q = prefs[0].dateQuestion;
             const start = appointmentToday();
             start.setDate(start.getDate() + appointmentWeek * 7);
             const dates = Array.from({ length: 7 }, (_, i) => {
@@ -657,15 +689,15 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const end = dates[6];
             const calendarHeader = node('div', 'appointment-calendar-header');
-            const back = button('btn btn-secondary appointment-week-nav', '‹');
-            const forward = button('btn btn-secondary appointment-week-nav', '›');
+            const back = button('btn btn-outline appointment-week-nav', '‹');
+            const forward = button('btn btn-outline appointment-week-nav', '›');
             back.setAttribute('aria-label', STEP_APPOINTMENT.previousWeekLabel);
             forward.setAttribute('aria-label', STEP_APPOINTMENT.nextWeekLabel);
             back.disabled = appointmentWeek === 0;
             function changeWeek(delta) {
                 if (busy || appointmentWeek + delta < 0) return;
                 appointmentWeek += delta;
-                render();
+                renderCalendar();
                 const navs = calendar.querySelectorAll('.appointment-week-nav');
                 (delta < 0 && !navs[0].disabled ? navs[0] : navs[1]).focus({ preventScroll: true });
             }
@@ -698,57 +730,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 dates.forEach(day => {
                     const date = dayString(day);
                     const cell = row.insertCell();
-                    const selectedIndex = selections.findIndex(value => value.date === date && value.time === slot.value);
-                    const selected = selectedIndex >= 0;
-                    const blocked = !availableTime(day, slot.value);
-                    const mark = selected ? String(selectedIndex + 1) : blocked ? '―' : '○';
-                    const el = button('appointment-cell' + (selected ? ' is-selected' : ''), mark);
-                    // 選択済みセルは、時間が経過しても解除できる。
-                    el.disabled = blocked && !selected;
-                    el.setAttribute('aria-pressed', String(selected));
-                    el.setAttribute('aria-label', date + ' ' + slot.label +
-                        (selected ? '（' + prefs[selectedIndex].label + '・' + STEP_APPOINTMENT.cancelLabel + '）'
-                            : blocked ? '（' + STEP_APPOINTMENT.unavailableLabel + '）' : ''));
+                    const el = button('appointment-cell', '');
                     el.dataset.date = date;
                     el.dataset.time = slot.value;
-                    el.onclick = () => {
-                        if (busy || el.disabled) return;
-                        const requestedIndex = preferredIndex;
-                        preferredIndex = null;
-                        let targetIndex = selectedIndex;
-                        if (selected) {
-                            updateValue(prefs[selectedIndex], { date: '', time: '' });
-                        } else {
-                            // 空いている希望番号を優先し、両方選択済みなら第2希望を置き換える。
-                            const emptyIndex = selections.findIndex(value => !value.date || !value.time);
-                            targetIndex = requestedIndex ?? (emptyIndex < 0 ? 1 : emptyIndex);
-                            const target = prefs[targetIndex];
-                            // 「その他」から別日付の「その他」へ変更した場合も旧回答を残さない。
-                            if (selections[targetIndex].time === 'その他の時間') {
-                                drafts.delete(draftKey(target.otherQuestion));
-                                removeValue(target.otherQuestion, responses());
-                                reported.delete(draftKey(target.otherQuestion));
-                            }
-                            updateValue(target, { date, time: slot.value });
-                        }
-                        render();
-                        if (!selected && slot.value === 'その他の時間') {
-                            otherField.querySelector('#answer-' + prefs[targetIndex].otherId)?.focus({ preventScroll: true });
-                        } else {
-                            Array.from(calendar.querySelectorAll('.appointment-cell')).find(btn =>
-                                btn.dataset.date === date && btn.dataset.time === slot.value)?.focus({ preventScroll: true });
-                        }
-                    };
+                    el.onclick = () => selectSlot(el, date, slot);
+                    cells.push({ el, day, date, slot });
                     cell.append(el);
                 });
             });
             scroller.append(table);
             calendar.append(scroller, node('p', 'appointment-table-legend', STEP_APPOINTMENT.legend));
 
-            // 「その他」を選んだ希望の入力欄をそれぞれ表示する。
-            prefs.forEach(pref => {
-                if (read(pref.dateQuestion).time !== 'その他の時間') return;
+            updateSelectedCells();
+        }
+
+        // 必要な自由入力欄だけ追加・削除し、他の欄は保持する。
+        function updateOtherInputs() {
+            prefs.forEach((pref, index) => {
                 const oq = pref.otherQuestion;
+                const existing = otherInputs.get(oq.id);
+                if (read(pref.dateQuestion).time !== OTHER_TIME) {
+                    if (existing) {
+                        if (document.activeElement === existing.input) stopOtherInputTracking?.();
+                        existing.field.remove();
+                        otherInputs.delete(oq.id);
+                        controls.delete(oq.id);
+                    }
+                    return;
+                }
+                if (existing) {
+                    const value = read(oq);
+                    if (existing.input.value !== value) existing.input.value = value;
+                    return;
+                }
                 const field = node('div', 'appointment-other-field');
                 field.append(node('h3', 'appointment-subtitle', pref.label + STEP_APPOINTMENT.otherTimeLabel));
                 makeInput(oq, oq, field);
@@ -763,15 +777,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     updateSummary();
                     refreshButton(true);
                 };
-                input.addEventListener('input', refreshOther);
-                input.addEventListener('compositionend', refreshOther);
-                input.addEventListener('change', refreshOther);
-                otherField.append(field);
+                ['input', 'compositionend', 'change', 'blur'].forEach(event => input.addEventListener(event, refreshOther));
+                otherInputs.set(oq.id, { field, input });
+                const nextPref = prefs[index + 1];
+                const nextField = nextPref && otherInputs.get(nextPref.otherId)?.field;
+                if (nextField) otherField.insertBefore(field, nextField);
+                else otherField.append(field);
             });
-            updateSummary();
-            refreshButton();
         }
-        render();
+        renderCalendar();
+        updateOtherInputs();
+        updateSummary();
+        refreshButton();
     }
 
     function drawConsent(group) {
@@ -788,20 +805,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function drawQuestion(q) {
         const type = q.answer_method;
-        const cls = 'form-group' + (type === 'text-pair' ? ' name-group' : ['text','tel','email'].includes(type) ? ' contact-field' : q.id === 'digital_gift_choice' ? ' gift-group' : '');
+        const cls = 'form-group' + (type === 'text-pair' ? ' name-group' : type === 'text' ? ' contact-field' : q.id === 'digital_gift_choice' ? ' gift-group' : '');
         const group = node('div', cls);
         group.dataset.questionId = q.id;
-        if (q.pre_message) {
-            const pre = node('p', 'question-pre');
-            content(pre, resolveText(q.pre_message), q.isHtmlPreMessage !== false);
-            group.append(pre);
-        }
-        if (q.question) {
-            const title = node('h2', 'question-title');
-            content(title, resolveText(q.question), !!q.isHtmlQuestion);
-            group.append(title);
-        }
-        if (type === 'single-choice' || type === 'multi-choice') drawChoices(q, group);
+        if (q.question) group.append(node('h2', 'question-title', q.question));
+        if (type === 'single-choice') drawChoices(q, group);
         else if (type === 'text-pair') {
             const row = node('div', 'form-row');
             q.inputs.forEach((conf, i) => {
@@ -809,7 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 makeInput(q, conf, col, i); row.append(col);
             });
             group.append(row);
-        } else if (['text','tel','email'].includes(type)) makeInput(q, { ...q, type: q.type || (type === 'text' ? 'text' : type) }, group);
+        } else if (type === 'text') makeInput(q, q, group);
         else throw new Error('未対応の回答形式: ' + type);
         const error = node('div', 'error-text-message');
         error.id = 'error-' + q.id;
@@ -849,7 +857,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentGroup = groups[currentIndex].items;
         controls = new Map();
         fields.replaceChildren();
-        const panel = node('div', 'form-step active');
+        const panel = node('div', 'form-step');
         panel.dataset.step = String(currentIndex + 1);
         const initial = state.currentFlow === 'initial';
         const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
@@ -863,8 +871,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (initial && last) drawConsent(panel);
         fields.append(panel);
         nav.classList.toggle('is-submit', last);
-        next.classList.toggle('btn-next', initial || appointment || !last);
-        next.style.flex = '1';
+        const red = initial || appointment || !last;
+        next.classList.toggle('btn-red', red);
+        next.classList.toggle('btn-raised', red);
+        next.classList.toggle('btn-blue', !red);
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ >';
         prev.hidden = currentIndex === 0;
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
@@ -890,7 +900,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (reported.get(draftKey(q)) === signature) return;
         let gaValue = value;
         if (q.answer_method === 'text-pair' || ['tel','email'].includes(q.type || q.answer_method)) gaValue = '[REDACTED]';
-        else if (q.answer_method === 'multi-choice') gaValue = value.join(';');
         else if (q.answer_method === 'time-table') gaValue = undefined;
         else if (q.id === STEP_CONSENT.id) gaValue = 'true';
         sendGaEvent(q, gaValue);
@@ -1117,13 +1126,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updatePhaseMessage(completed = false) {
-        const mode = completed ? 'none'
-            : state.currentFlow === 'initial' ? 'welcome'
-            : currentIndex === 0 ? 'initial_complete' : 'none';
-        if (phaseMessageMode === mode) return;
-        phaseMessageMode = mode;
-        phaseMessage.classList.toggle('initial-complete', mode === 'initial_complete');
-        renderMessages(phaseMessage, mode === 'none' ? [] : SYSTEM_MESSAGES[mode]);
+        const visible = !completed && state.currentFlow === 'additional' && currentIndex === 0;
+        if (initialThanksVisible === visible) return;
+        initialThanksVisible = visible;
+        phaseMessage.classList.toggle('initial-complete', visible);
+        if (!visible) {
+            phaseMessage.replaceChildren();
+            return;
+        }
+        const intro = node('p');
+        content(intro, STEP_INITIAL_THANKS.introduction, true);
+        phaseMessage.replaceChildren(node('h2', 'phase-heading', STEP_INITIAL_THANKS.title), intro, createEbookButton());
     }
 
     function setExternalLink(el, url) {
@@ -1142,26 +1155,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function createEbookButton() {
-        const a = node('a', 'btn btn-primary ebook-link');
+        const a = node('a', 'btn btn-red ebook-link');
         setExternalLink(a, STEP_EBOOK.url + window.location.search);
         a.target = '_blank'; a.rel = 'noopener noreferrer';
         const documentIcon = decorativeIcon('ebook-document-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>');
         const externalIcon = decorativeIcon('ebook-external-icon', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>');
         a.append(documentIcon, node('span', 'ebook-label', STEP_EBOOK.buttonText), externalIcon);
         return a;
-    }
-
-    function renderMessages(container, messages) {
-        container.replaceChildren();
-        (messages || []).forEach(msg => {
-            if (msg.isEbookBtn) {
-                container.append(createEbookButton());
-            } else {
-                const p = node(msg.isHeading ? 'h2' : 'p', msg.isHeading ? 'phase-heading' : '');
-                content(p, msg.text, !!msg.isHtml);
-                container.append(p);
-            }
-        });
     }
 
     function buildPayload(isAdditional) {
@@ -1242,7 +1242,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             console.error('フォームの通信エラー:', error);
-            submitError.textContent = (SYSTEM_MESSAGES.error || []).map(msg => msg.text).join(' ');
+            submitError.textContent = STEP_SEND_ERROR;
             submitError.style.display = 'block';
             return;
         } finally {
@@ -1297,16 +1297,12 @@ document.addEventListener('DOMContentLoaded', () => {
             list.append(row);
         };
         const appointments = [];
-        appointmentPreferences().forEach(pref => {
+        appointmentPrefs.forEach(pref => {
             const value = stored(pref.dateQuestion, state.additionalUserResponses);
             const date = parseAppointmentDate(value.date);
             if (!date || !value.time) return;
-            const slot = pref.dateQuestion.timeSlots.find(item => item.value === value.time);
-            const time = value.time === 'その他の時間'
-                ? state.additionalUserResponses[pref.otherQuestion.key] : slot?.label || value.time;
             appointments.push([config.answers.appointmentLabelPrefix + ' ' + pref.label,
-                date.getFullYear() + '年' + shortDate(date) +
-                '（' + weekdays[date.getDay()] + '） ' + (time || '')]);
+                formatAppointment(pref, value, state.additionalUserResponses[pref.otherQuestion.key], true)]);
         });
         const details = node('dl', 'thanks-answer-list');
         initialQuestions.forEach(q => {
@@ -1317,8 +1313,6 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (q.answer_method === 'single-choice') {
                 const label = drafts.get('initial:' + q.id + ':label');
                 display = label || (q.options || []).find(option => option.value === value)?.label || value;
-            } else if (q.answer_method === 'multi-choice') {
-                display = value.map(v => (q.options || []).find(option => option.value === v)?.label || v).join('、');
             }
             if (display === '' || display == null) return;
             addRow(details, q.item, display);
@@ -1402,15 +1396,15 @@ document.addEventListener('DOMContentLoaded', () => {
             phone_number: '09012345678'
         };
         let value;
-        if (q.answer_method === 'single-choice' || q.answer_method === 'multi-choice') {
+        if (q.answer_method === 'single-choice') {
             const options = visibleOptions(q);
             const opt = options.find(o => o.value === sampleChoices[q.id]) || options[0];
             if (!opt) return;
-            value = q.answer_method === 'multi-choice' ? [opt.value] : opt.value;
+            value = opt.value;
             drafts.set(draftKey(q) + ':label', opt.label);
         } else if (q.answer_method === 'text-pair') {
             value = q.inputs.map(input => sampleInputs[input.key] || 'テスト');
-        } else if (['text', 'tel', 'email'].includes(q.answer_method)) {
+        } else if (q.answer_method === 'text') {
             value = sampleInputs[q.key] || (q.type === 'email' ? 'preview@example.invalid'
                 : q.type === 'tel' ? '09012345678' : 'テスト');
         } else return;
@@ -1440,10 +1434,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target !== 'thanks') return false;
 
         // 最終Thanksには、現在の日付を基準とした未来の希望日時を表示する。
-        appointmentPreferences().forEach((pref, index) => {
+        appointmentPrefs.forEach((pref, index) => {
             const date = appointmentToday();
             date.setDate(date.getDate() + index + 1);
-            const slot = pref.dateQuestion.timeSlots.find(item => item.value !== 'その他の時間');
+            const slot = pref.dateQuestion.timeSlots.find(item => item.value !== OTHER_TIME);
             if (!slot) return;
             const value = { date: dayString(date), time: slot.value };
             drafts.set(draftKey(pref.dateQuestion), value);

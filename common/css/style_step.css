@@ -1,8 +1,6 @@
 @charset "UTF-8";
 
-/* ==========================================================================
-   共通定義 & CSS変数設定
-   ========================================================================== */
+/* 基本設定・CSS変数 */
 :root {
     --primary-color: #0465b9;
     --primary-hover-color: #034e90;
@@ -50,13 +48,9 @@ body {
     padding-bottom: var(--step-keyboard-inset, 0px);
 }
 
-body.modal-open {
-    overflow: hidden;
-}
+[hidden] { display: none !important; }
 
-/* ==========================================================================
-   レイアウト（ヘッダー・フッター・メイン）
-   ========================================================================== */
+/* ヘッダー・メインレイアウト */
 .site-header {
     background-color: var(--bg-white);
     border-bottom: 1px solid var(--border-color);
@@ -89,41 +83,20 @@ body.modal-open {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     padding: 40px var(--form-inline-padding);
     flex: 1;
+    overflow-anchor: none;
 }
 
-.page-lead {
-    font-size: 10px;
-    color: var(--text-muted);
+.form-page {
+    display: none;
 }
 
-.page-lead a,
-.inline-link-btn {
-    color: var(--text-dark);
-    text-decoration: underline;
+.form-page.active {
+    display: block;
 }
 
-.page-lead a:hover,
-.inline-link-btn:hover {
-    text-decoration: none;
-}
+.form-wrapper.without-banner { padding-top: 28px; }
 
-.inline-link-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
-    display: inline;
-}
-
-.step-submit-lead {
-    margin-top: 20px;
-    margin-bottom: 16px;
-}
-
-/* ==========================================================================
-   ステップバーUI（○＋横棒・可変ステップ）
-   ========================================================================== */
+/* ステップ表示 */
 .step-bar {
     display: flex;
     align-items: flex-start;
@@ -187,7 +160,6 @@ body.modal-open {
     transition: color 0.25s ease;
 }
 
-/* 通過済みステップ：着色（白抜きチェック） */
 .step-item.completed .step-circle {
     font-size: 13px;
     background-color: var(--primary-color);
@@ -200,7 +172,6 @@ body.modal-open {
     font-weight: 700;
 }
 
-/* 現在のステップ：白抜き○ */
 .step-item.active .step-circle {
     background-color: var(--bg-white);
     border-color: var(--primary-color);
@@ -211,42 +182,11 @@ body.modal-open {
     color: var(--primary-color);
     font-weight: 700;
 }
-/* ==========================================================================
-   ページ・ステップ制御
-   ========================================================================== */
-.form-page {
-    display: none;
-}
 
-.form-page.active {
-    display: block;
-}
-
-.form-step {
-    display: none;
-    opacity: 0;
-    transform: translateY(8px);
-    transition: var(--transition-fast);
-}
-
-.form-step.active {
-    display: block;
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/* ==========================================================================
-   フォーム部品（入力欄周り・回答ボタン・バナー）
-   ========================================================================== */
-.banner-wrapper {
-    margin: -40px calc(-1 * var(--form-inline-padding)) 24px;
-    overflow: hidden;
-}
-.eye-catch-img {
-    width: 100%;
-    height: auto;
-    border-radius: 0;
-    display: block;
+/* フォーム・選択肢・エラー */
+.step-submit-lead {
+    margin-top: 20px;
+    margin-bottom: 16px;
 }
 
 .form-group {
@@ -293,7 +233,7 @@ body.modal-open {
 
 .choice-btn-group.row-2,
 .choice-btn-group.cols-2 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .choice-btn-group.row-2 {
@@ -328,19 +268,13 @@ body.modal-open {
     padding: 18px 10px;
 }
 
-.choice-icon {
-    width: 30px;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--primary-color);
-    transition: color 0.2s;
-}
-
-.choice-icon svg {
-    width: 28px;
-    height: 28px;
+.choice-btn--card .choice-icon-image {
+    display: block;
+    width: 56px;
+    height: 56px;
+    padding: 2px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .choice-btn:hover {
@@ -351,10 +285,6 @@ body.modal-open {
 .choice-btn.is-selected {
     border-color: var(--primary-color);
     background-color: var(--primary-color);
-    color: var(--bg-white);
-}
-
-.choice-btn.is-selected .choice-icon {
     color: var(--bg-white);
 }
 
@@ -381,9 +311,6 @@ input:focus {
     opacity: 1;
 }
 
-/* ==========================================================================
-   エラー表示
-   ========================================================================== */
 .error-text-message {
     display: none;
     font-size: 13px;
@@ -398,9 +325,39 @@ input.is-error,
     background-color: var(--error-bg);
 }
 
-/* ==========================================================================
-   ナビゲーション・ボタン
-   ========================================================================== */
+.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 14px; text-align: center; }
+.contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
+.field-label { font-size: 13px !important; text-align: left !important; }
+#submit-error { margin: 12px 0; }
+.choice-btn--card .choice-text { line-height: 1.45; }
+.gift-group .choice-btn { overflow-wrap: anywhere; }
+
+/* ボタン・ナビゲーション */
+.page-lead {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.page-lead a,
+.inline-link-btn {
+    color: var(--text-dark);
+    text-decoration: underline;
+}
+
+.page-lead a:hover,
+.inline-link-btn:hover {
+    text-decoration: none;
+}
+
+.inline-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    display: inline;
+}
+
 .step-nav-btns {
     margin-top: 16px;
     margin-bottom: 16px;
@@ -419,8 +376,7 @@ input.is-error,
     flex: 0 0 30%;
 }
 
-.step-nav-btns.dual .btn-next,
-.step-nav-btns.dual #btn-submit {
+#btn-next {
     flex: 1;
 }
 
@@ -438,36 +394,35 @@ input.is-error,
     font-family: inherit;
 }
 
-.btn-primary {
+.btn-blue {
     background-color: var(--primary-color);
     color: var(--bg-white);
 }
 
-.btn-primary:hover:not(:disabled) {
+.btn-blue:hover:not(:disabled) {
     background-color: var(--primary-hover-color);
 }
 
-.btn-primary:disabled {
-    background-color: var(--bg-grey);
-    color: var(--disabled);
-    border: 1px solid var(--border-color);
-    box-shadow: none;
-    cursor: not-allowed;
-}
-
-.btn-next {
+.btn-red {
     background-color: var(--next-btn-color);
     color: var(--bg-white);
+}
+
+.btn-red:hover:not(:disabled) {
+    background-color: var(--next-btn-hover-color);
+}
+
+.btn-raised {
     box-shadow: 0 4px 0 var(--next-btn-shadow-color);
 }
 
-.btn-next:hover:not(:disabled) {
-    background-color: var(--next-btn-hover-color);
+.btn-raised:hover:not(:disabled) {
     box-shadow: 0 2px 0 var(--next-btn-shadow-color);
     transform: translateY(2px);
 }
 
-.btn-next:disabled {
+.btn-red:disabled,
+.btn-blue:disabled {
     background-color: var(--bg-grey);
     color: var(--disabled);
     border: 1px solid var(--border-color);
@@ -476,19 +431,165 @@ input.is-error,
     cursor: not-allowed;
 }
 
-.btn-secondary {
+.btn-outline {
     background-color: var(--bg-white);
     color: var(--text-dark);
     border: 1px solid var(--border-color);
 }
 
-.btn-secondary:hover:not(:disabled) {
+.btn-outline:hover:not(:disabled) {
     background-color: var(--bg-light);
 }
 
-/* ==========================================================================
-   ポップアップ（モーダル）
-   ========================================================================== */
+.ebook-link { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; max-width: 360px; margin: 12px auto 0; padding-inline: 38px; border: 1px solid var(--next-btn-color); }
+.ebook-link:hover { border-color: var(--next-btn-hover-color); }
+.ebook-document-icon, .ebook-external-icon { display: flex; align-items: center; flex-shrink: 0; }
+.ebook-document-icon svg { width: 21px; height: 21px; }
+.ebook-external-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+.ebook-external-icon svg { width: 18px; height: 18px; }
+.step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
+
+/* バナー */
+.banner-wrapper {
+    margin: -40px calc(-1 * var(--form-inline-padding)) 24px;
+    overflow: hidden;
+}
+
+.eye-catch-img {
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    display: block;
+}
+
+.banner-terms { text-align: right; padding: 6px 15px; }
+.banner-content { overflow: hidden; }
+
+/* 前半Thanks */
+.phase-message:empty { display: none; }
+.phase-message { margin-bottom: 20px; text-align: center; }
+.phase-message p { margin-bottom: 12px; }
+.phase-heading { font-size: clamp(22px, 5.4vw, 27px); font-weight: 700; line-height: 1.5; margin: 0 0 14px; }
+.phase-message.initial-complete { margin: 0; padding: 0 0 24px; }
+.phase-message.initial-complete p { color: var(--text-muted); font-size: 14px; }
+
+/* 面談希望日時 */
+.appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 6px; }
+.appointment-instruction { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+.appointment-subtitle { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.appointment-calendar, .appointment-other { margin-bottom: 20px; }
+.appointment-other:empty { display: none; }
+.appointment-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.appointment-week-nav { width: 40px; min-height: 40px; padding: 4px; font-size: 22px; line-height: 1; }
+.appointment-week-nav:disabled { opacity: .4; cursor: not-allowed; }
+.appointment-week-range { font-size: 13px; font-weight: 700; text-align: center; }
+.appointment-table-scroll { overflow-x: auto; }
+.appointment-table { width: 100%; min-width: 280px; table-layout: fixed; border-collapse: collapse; background: var(--bg-white); font-size: 13px; text-align: center; }
+.appointment-table th, .appointment-table td { border: 1px solid var(--border-color); }
+.appointment-table th { font-weight: 500; background: var(--bg-grey); padding: 5px 2px; }
+.appointment-table th.appointment-time-heading { width: 52px; white-space: nowrap; background: var(--bg-white); }
+.appointment-table thead th { background: var(--bg-white); }
+.appointment-table .sunday { color: #b4232d; }
+.appointment-table .saturday { color: var(--primary-color); }
+.appointment-date-number, .appointment-date-weekday { display: block; }
+.appointment-date-weekday { font-size: 11px; }
+.appointment-cell { display: block; width: 100%; min-height: 42px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--primary-color); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.appointment-cell:hover:not(:disabled):not(.is-selected) { background: var(--bg-light); }
+.appointment-cell:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
+.appointment-cell:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
+.appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
+.appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
+.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; margin-bottom: 16px; }
+.appointment-summary-row { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 0; min-height: 44px; font-family: inherit; font-size: 14px; color: var(--text-dark); background: transparent; border: 0; cursor: pointer; text-align: left; }
+.appointment-summary-row:hover, .appointment-summary-row.is-target { color: var(--primary-color); }
+.appointment-summary-row.is-target .appointment-summary-label { text-decoration: underline; text-underline-offset: 3px; }
+.appointment-summary-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.appointment-summary-chevron { display: flex; align-items: center; flex-shrink: 0; color: var(--primary-color); }
+.appointment-summary-chevron svg { width: 15px; height: 15px; }
+.appointment-summary-row + .appointment-summary-row { border-top: 1px solid var(--border-color); }
+.appointment-summary-label { flex-shrink: 0; font-weight: 700; }
+.appointment-summary-value { flex: 1; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.form-group, .appointment-calendar, .appointment-other-field input { scroll-margin-top: 64px; }
+.appointment-error { margin-top: 10px; }
+.appointment-other-field + .appointment-other-field { margin-top: 16px; }
+.form-page.appointment-phase { background: var(--bg-white); border-top: 1px solid var(--border-color); margin: 0 calc(-1 * var(--form-inline-padding)) -40px; padding: 24px var(--form-inline-padding); }
+.appointment-consultation { text-align: center; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); }
+.consultation-title { font-size: 21px; margin-bottom: 14px; }
+.appointment-consultation-image { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto 14px; }
+.consultation-description { font-size: 14px; line-height: 1.8; text-align: left; }
+
+/* 最終Thanks */
+.thanks-hero { text-align: center; padding: 8px 0 24px; }
+.thanks-hero h2 { font-size: clamp(21px, 5.4vw, 26px); margin-bottom: 10px; line-height: 1.5; }
+.thanks-hero p, .thanks-section p { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
+
+.thanks-section {
+    background: var(--bg-white); border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn); padding: 20px; margin-bottom: 16px;
+}
+
+.thanks-section h3 { font-size: 17px; text-align: center; margin-bottom: 14px; }
+.thanks-flow-image { display: block; width: 100%; height: auto; margin: 0 auto 16px; }
+.thanks-callout { background: #fffbed; padding: 14px 12px; border-radius: var(--radius-md); }
+.thanks-callout h4 { font-size: 15px; margin-bottom: 8px; text-align: center; }
+.thanks-callout p { color: var(--text-dark); }
+.thanks-library, .thanks-contact { text-align: center; }
+.thanks-library .ebook-link { margin-bottom: 0; }
+.thanks-phone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 26px; font-weight: 700; color: var(--primary-color); text-decoration: none; margin-bottom: 5px; }
+.thanks-answer-list { margin: 0; }
+.thanks-answers h3 { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 2px; }
+.thanks-answer-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+.thanks-answer-row:last-child { border-bottom: 0; }
+.thanks-answer-row dt { color: var(--text-muted); }
+.thanks-answer-row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.thanks-phone-icon { display: block; flex: 0 0 auto; width: 44px; height: 28px; object-fit: contain; }
+
+/* フッター */
+.thanks-hours span, .thanks-licenses span { display: block; }
+
+.thanks-footer {
+    width: 100%;
+    background: #222426;
+    color: #e1e1e1;
+    font-size: 11px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.thanks-footer-content {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 36px var(--form-inline-padding) 20px;
+}
+
+.thanks-company {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .015em;
+    margin-bottom: 10px;
+}
+
+.thanks-address { font-style: normal; }
+.thanks-licenses { margin-top: 18px; }
+.thanks-licenses span + span { margin-top: 3px; }
+
+.thanks-copyright {
+    display: block;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #454749;
+    text-align: center;
+    color: #bdbdbd;
+    font-size: 10px;
+    letter-spacing: .02em;
+}
+
+/* 規約モーダル */
+body.modal-open {
+    overflow: hidden;
+}
+
 .modal-backdrop {
     display: none;
     position: fixed;
@@ -525,7 +626,6 @@ input.is-error,
     overflow: hidden;
 }
 
-/* 規約HTMLの本文は通常のHTMLと同じ改行規則で描画する。 */
 .modal-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -610,12 +710,21 @@ input.is-error,
 
 .modal-ok-btn::after { transform: translate(-50%, -50%) rotate(-45deg); }
 .modal-ok-btn:hover { opacity: .75; }
+
 .modal-ok-btn:focus-visible {
     outline: 2px solid #fff;
     outline-offset: -3px;
 }
 
-/* スマートフォンでは本文の余白を詰めて表示量を増やす。 */
+/* 送信中画面 */
+body.step-sending-open { overflow: hidden; }
+.step-sending { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.96); color: var(--text-dark); outline: none; }
+.step-sending-content { display: flex; flex-direction: column; align-items: center; gap: 18px; font-size: 16px; font-weight: 700; }
+.step-sending-spinner { width: 38px; height: 38px; border: 3px solid var(--border-color); border-top-color: var(--primary-color); border-radius: 50%; animation: step-spin .8s linear infinite; }
+
+@keyframes step-spin { to { transform: rotate(360deg); } }
+
+/* レスポンシブ設定・モーション軽減 */
 @media (max-width: 560px) {
     .modal-backdrop { padding: 10px; }
     .modal-shell { max-height: 92vh; max-height: 92dvh; }
@@ -628,29 +737,7 @@ input.is-error,
     .modal-body ul, .modal-body ol { margin: 6px 0 10px; padding-inline-start: 17px; }
     .modal-body li { margin-bottom: 4px; }
     .modal-body > :first-child { margin-top: 0; }
-}
 
-/* ==========================================================================
-   完了画面
-   ========================================================================== */
-/* Thanksページ */
-.thanks-hero { text-align: center; padding: 8px 0 24px; }
-.thanks-hero h2 { font-size: clamp(21px, 5.4vw, 26px); margin-bottom: 10px; line-height: 1.5; }
-.thanks-hero p, .thanks-section p { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
-.thanks-section {
-    background: var(--bg-white); border: 1px solid var(--border-color);
-    border-radius: var(--radius-btn); padding: 20px; margin-bottom: 16px;
-}
-.thanks-section h3 { font-size: 17px; text-align: center; margin-bottom: 14px; }
-.thanks-flow-image { display: block; width: 100%; height: auto; margin: 0 auto 16px; }
-.thanks-callout { background: #fffbed; padding: 14px 12px; border-radius: var(--radius-md); }
-.thanks-callout h4 { font-size: 15px; margin-bottom: 8px; text-align: center; }
-.thanks-callout p { color: var(--text-dark); }
-.thanks-library, .thanks-contact { text-align: center; }
-.thanks-library .ebook-link { margin-bottom: 0; }
-.thanks-phone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 26px; font-weight: 700; color: var(--primary-color); text-decoration: none; margin-bottom: 5px; }
-
-@media (max-width: 560px) {
     :root { --form-inline-padding: clamp(28px, 8.2vw, 32px); }
 
     .site-header {
@@ -662,7 +749,6 @@ input.is-error,
     }
 
     .form-wrapper {
-        margin: 0 auto;
         padding: 0 var(--form-inline-padding) 20px;
         border-radius: 0;
         box-shadow: none;
@@ -719,169 +805,28 @@ input.is-error,
     .step-nav-btns.dual .btn-prev {
         flex: 0 0 28%;
     }
-}
 
-/* ステップ型フォームの追加部品 */
-[hidden] { display: none !important; }
-.phase-message:empty { display: none; }
-.phase-message { margin-bottom: 20px; text-align: center; }
-.phase-message p { margin-bottom: 12px; }
-.banner-terms { text-align: right; padding: 6px 15px; }
-.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 14px; text-align: center; }
-.contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
-.question-pre { margin-bottom: 10px; font-size: 14px; }
-.field-label { font-size: 13px !important; text-align: left !important; }
-.ebook-link.btn-primary { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; max-width: 360px; margin: 12px auto 0; padding-inline: 38px; background: var(--next-btn-color); border: 1px solid var(--next-btn-color); color: var(--bg-white); }
-.ebook-link.btn-primary:hover { background: var(--next-btn-hover-color); border-color: var(--next-btn-hover-color); }
-.ebook-document-icon, .ebook-external-icon { display: flex; align-items: center; flex-shrink: 0; }
-.ebook-document-icon svg { width: 21px; height: 21px; }
-.ebook-external-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
-.ebook-external-icon svg { width: 18px; height: 18px; }
-#submit-error { margin: 12px 0; }
-.step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
-
-/* 投資経験のカード：若葉マーク・お金を持つ手 */
-.choice-btn--card .choice-icon { width: 56px; height: 56px; flex-shrink: 0; color: var(--text-dark); }
-.choice-btn--card .choice-icon svg { width: 52px; height: 52px; }
-.choice-btn--card .choice-icon-image { display: block; width: 52px; height: 52px; object-fit: contain; }
-.choice-btn--card.is-selected .choice-icon { color: var(--bg-white); }
-.choice-btn--card .choice-text { line-height: 1.45; }
-.choice-btn-group.cols-2, .choice-btn-group.row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gift-group .choice-btn { overflow-wrap: anywhere; }
-
-/* バナーの高さ変化を1つのアニメーションで処理し、スクロール補正との干渉を避ける。 */
-.form-wrapper { overflow-anchor: none; }
-.banner-content { overflow: hidden; }
-.form-wrapper.without-banner { padding-top: 28px; }
-.appointment-picker { margin-top: 24px; }
-.appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 6px; }
-.appointment-instruction { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
-.appointment-subtitle { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
-.appointment-calendar, .appointment-other { margin-bottom: 20px; }
-.appointment-other:empty { display: none; }
-.appointment-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.appointment-week-nav { width: 40px; min-height: 40px; padding: 4px; font-size: 22px; line-height: 1; }
-.appointment-week-nav:disabled { opacity: .4; cursor: not-allowed; }
-.appointment-week-range { font-size: 13px; font-weight: 700; text-align: center; }
-/* 表のセル全体を押せるようにし、セル内の二重の枠線をなくす。 */
-.appointment-table-scroll { overflow-x: auto; }
-.appointment-table { width: 100%; min-width: 280px; table-layout: fixed; border-collapse: collapse; background: var(--bg-white); font-size: 13px; text-align: center; }
-.appointment-table th, .appointment-table td { border: 1px solid var(--border-color); }
-.appointment-table th { font-weight: 500; background: var(--bg-grey); padding: 5px 2px; }
-.appointment-table th.appointment-time-heading { width: 52px; white-space: nowrap; background: var(--bg-white); }
-.appointment-table thead th { background: var(--bg-white); }
-.appointment-table .sunday { color: #b4232d; }
-.appointment-table .saturday { color: var(--primary-color); }
-.appointment-date-number, .appointment-date-weekday { display: block; }
-.appointment-date-weekday { font-size: 11px; }
-.appointment-cell { display: block; width: 100%; min-height: 42px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--primary-color); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-.appointment-cell:hover:not(:disabled):not(.is-selected) { background: var(--bg-light); }
-.appointment-cell:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
-.appointment-cell:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
-.appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
-.appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
-.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; margin-bottom: 16px; }
-.appointment-summary-row { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 0; min-height: 44px; font-family: inherit; font-size: 14px; color: var(--text-dark); background: transparent; border: 0; cursor: pointer; text-align: left; }
-.appointment-summary-row:hover, .appointment-summary-row.is-target { color: var(--primary-color); }
-.appointment-summary-row.is-target .appointment-summary-label { text-decoration: underline; text-underline-offset: 3px; }
-.appointment-summary-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.appointment-summary-chevron { display: flex; align-items: center; flex-shrink: 0; color: var(--primary-color); }
-.appointment-summary-chevron svg { width: 15px; height: 15px; }
-.appointment-summary-row + .appointment-summary-row { border-top: 1px solid var(--border-color); }
-.appointment-summary-label { flex-shrink: 0; font-weight: 700; }
-.appointment-summary-value { flex: 1; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-.form-group, .appointment-calendar, .appointment-other-field input { scroll-margin-top: 64px; }
-.appointment-error { margin-top: 10px; }
-@media (max-width: 560px) {
     .form-wrapper.without-banner { padding-top: 22px; }
-    .appointment-picker { margin-top: 18px; }
     .thanks-section { padding: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-}
 
-/* 後半フローの完了見出し・お申し込み内容 */
-.phase-heading { font-size: clamp(22px, 5.4vw, 27px); font-weight: 700; line-height: 1.5; margin: 0 0 14px; }
-.appointment-other-field + .appointment-other-field { margin-top: 16px; }
-.thanks-answer-list { margin: 0; }
-.thanks-answers h3 { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 2px; }
-.thanks-answer-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
-.thanks-answer-row:last-child { border-bottom: 0; }
-.thanks-answer-row dt { color: var(--text-muted); }
-.thanks-answer-row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-
-/* 前半完了：資料請求の完了と日時選択を別セクションとして表示 */
-.phase-message.initial-complete { margin: 0; padding: 0 0 24px; }
-.phase-message.initial-complete p { color: var(--text-muted); font-size: 14px; }
-.form-page.appointment-phase { background: var(--bg-white); border-top: 1px solid var(--border-color); margin: 0 calc(-1 * var(--form-inline-padding)) -40px; padding: 24px var(--form-inline-padding); }
-.appointment-phase .appointment-picker { margin-top: 0; }
-@media (max-width: 560px) {
     .form-page.appointment-phase { margin: 0 calc(-1 * var(--form-inline-padding)) -20px; padding: 20px var(--form-inline-padding); }
-}
 
-/* 無料相談のご案内 */
-.appointment-consultation { text-align: center; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); }
-.consultation-title { font-size: 21px; margin-bottom: 14px; }
-.appointment-consultation-image { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto 14px; }
-.consultation-description { font-size: 14px; line-height: 1.8; text-align: left; }
-/* 最終Thanksの会社情報 */
-.thanks-phone-icon { display: block; flex: 0 0 auto; width: 44px; height: 28px; object-fit: contain; }
-.thanks-hours span, .thanks-address span, .thanks-licenses span { display: block; }
-
-/* 最終Thanksのみ、フォームの外側に独立した全幅フッターを表示する。 */
-.thanks-footer {
-    width: 100%;
-    background: #222426;
-    color: #e1e1e1;
-    font-size: 11px;
-    line-height: 1.8;
-    overflow-wrap: anywhere;
-}
-.thanks-footer-content {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 36px var(--form-inline-padding) 20px;
-}
-.thanks-company {
-    color: #fff;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: .015em;
-    margin-bottom: 10px;
-}
-.thanks-address { font-style: normal; }
-.thanks-address span { display: inline; }
-.thanks-licenses { margin-top: 18px; }
-.thanks-licenses span + span { margin-top: 3px; }
-.thanks-copyright {
-    display: block;
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid #454749;
-    text-align: center;
-    color: #bdbdbd;
-    font-size: 10px;
-    letter-spacing: .02em;
-}
-/* 送信中は画面全体を操作不可にする */
-body.step-sending-open { overflow: hidden; }
-.step-sending { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.96); color: var(--text-dark); outline: none; }
-.step-sending-content { display: flex; flex-direction: column; align-items: center; gap: 18px; font-size: 16px; font-weight: 700; }
-.step-sending-spinner { width: 38px; height: 38px; border: 3px solid var(--border-color); border-top-color: var(--primary-color); border-radius: 50%; animation: step-spin .8s linear infinite; }
-@keyframes step-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .step-sending-spinner { animation: none !important; } }
-@media (max-width: 560px) {
     .appointment-consultation { padding-bottom: 20px; margin-bottom: 20px; }
     .thanks-phone { font-size: clamp(17px, 5.6vw, 24px); gap: 6px; white-space: nowrap; }
     .thanks-phone-icon { width: 34px; height: 22px; }
     .thanks-footer-content { padding-top: 30px; padding-bottom: 20px; }
     .thanks-footer { font-size: 10px; }
     .thanks-company { font-size: 14px; }
-    .thanks-copyright { font-size: 10px; }
 }
+
 @media (max-width: 360px) {
     .thanks-contact { padding-inline: 10px; }
     .thanks-phone { font-size: 17px; gap: 5px; }
     .thanks-phone-icon { width: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+
+    .step-sending-spinner { animation: none !important; }
 }
