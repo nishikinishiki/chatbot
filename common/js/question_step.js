@@ -118,7 +118,8 @@ const STEP_THANKS = {
         ]
     },
     answers: {
-        title: "お申し込み内容"
+        title: "お申し込み内容",
+        appointmentLabelPrefix: "面談希望日時"
     },
     library: {
         title: "電子書籍のご案内",

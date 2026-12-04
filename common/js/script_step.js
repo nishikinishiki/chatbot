@@ -1296,7 +1296,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.append(node('dt', '', label), node('dd', '', String(value)));
             list.append(row);
         };
-        const appointments = node('dl', 'thanks-answer-list thanks-appointment-list');
+        const appointments = [];
         appointmentPreferences().forEach(pref => {
             const value = stored(pref.dateQuestion, state.additionalUserResponses);
             const date = parseAppointmentDate(value.date);
@@ -1304,8 +1304,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const slot = pref.dateQuestion.timeSlots.find(item => item.value === value.time);
             const time = value.time === 'その他の時間'
                 ? state.additionalUserResponses[pref.otherQuestion.key] : slot?.label || value.time;
-            addRow(appointments, pref.label, date.getFullYear() + '年' + shortDate(date) +
-                '（' + weekdays[date.getDay()] + '） ' + (time || ''));
+            appointments.push([config.answers.appointmentLabelPrefix + ' ' + pref.label,
+                date.getFullYear() + '年' + shortDate(date) +
+                '（' + weekdays[date.getDay()] + '） ' + (time || '')]);
         });
         const details = node('dl', 'thanks-answer-list');
         initialQuestions.forEach(q => {
@@ -1322,8 +1323,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (display === '' || display == null) return;
             addRow(details, q.item, display);
         });
+        appointments.forEach(([label, value]) => addRow(details, label, value));
         answers.append(details);
-        if (appointments.children.length) answers.append(appointments);
 
         const library = section(config.library.title, 'thanks-library');
         const ebook = createEbookButton();
