@@ -166,8 +166,8 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.svg" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced.svg" }
+      { label: "まだ投資を\nしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.svg" },
+      { label: "もうすでに\n投資をしている", value: "もうすでに投資をしている", iconImage: "/common/images/investment_experienced.svg" }
     ],
     key: "has_investment"
   },
