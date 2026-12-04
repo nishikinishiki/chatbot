@@ -7,7 +7,8 @@ const GAS_WEB_APP_URL_CAMPAIGN = {
     '/tob/google'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/tob/docusign'  : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/tob/quanz'     : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/cybozu'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec'
+    '/tob/cybozu'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
+    '/step'          : 'https://script.google.com/macros/s/AKfycbz9inGVd9dgV7wtC3OSxcZ_3KCy7HvyfhL_J-lHjuxku01qS-acuxSBFCdU5kzz_XjTtA/exec'
 };
 
 // 2. ファビコン
