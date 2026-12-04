@@ -19,7 +19,7 @@ const STEP_AUTO_ADVANCE_FIRST = true;
 const STEP_APPOINTMENT = {
     consultation: {
         title: "無料でプロに相談",
-        image: "/common/images/step_consultation_placeholder.svg",
+        image: "/common/images/step_consultation.gif",
         imageAlt: "コンサルタントによる個別相談",
         description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえた綿密なシミュレーションを作成し最適なご提案をいたします。 資料では分からない、ご自身の投資効果や、物件情報を詳しく丁寧にご説明いたします。"
     },
@@ -128,7 +128,7 @@ const STEP_THANKS = {
     contact: {
         title: "お問い合わせ先",
         phone: "0120-147-104",
-        phoneIcon: "/common/images/step_freedial_placeholder.svg",
+        phoneIcon: "/common/images/freedial.svg",
         hours: ["受付：10：00～22：00", "（日・祝/長期休業期間を除く）"]
     },
     footer: {
@@ -163,8 +163,8 @@ const initialQuestions = [
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
     options: [
-      { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner_placeholder.svg" },
-      { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced_placeholder.svg" }
+      { label: "まだ投資をしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.png" },
+      { label: "既に投資を始めている", value: "既に投資を始めている", iconImage: "/common/images/investment_experienced.png" }
     ],
     key: "has_investment", validation: (v) => !!v, errorMessage: "選択してください。"
   },
@@ -319,17 +319,17 @@ const initialQuestions = [
 ];
 
 const TIME_SLOTS = [
-  { label: "10:00~", value: "10：00～11：00" },
-  { label: "11:00~", value: "11：00～12：00" },
-  { label: "12:00~", value: "12：00～13：00" },
-  { label: "13:00~", value: "13：00～14：00" },
-  { label: "14:00~", value: "14：00～15：00" },
-  { label: "15:00~", value: "15：00～16：00" },
-  { label: "16:00~", value: "16：00～17：00" },
-  { label: "17:00~", value: "17：00～18：00" },
-  { label: "18:00~", value: "18：00～19：00" },
-  { label: "19:00~", value: "19：00～20：00" },
-  { label: "20:00~", value: "20：00 以降" },
+  { label: "10:00", value: "10：00～11：00" },
+  { label: "11:00", value: "11：00～12：00" },
+  { label: "12:00", value: "12：00～13：00" },
+  { label: "13:00", value: "13：00～14：00" },
+  { label: "14:00", value: "14：00～15：00" },
+  { label: "15:00", value: "15：00～16：00" },
+  { label: "16:00", value: "16：00～17：00" },
+  { label: "17:00", value: "17：00～18：00" },
+  { label: "18:00", value: "18：00～19：00" },
+  { label: "19:00", value: "19：00～20：00" },
+  { label: "20:00", value: "20：00 以降" },
   { label: "その他", value: "その他の時間" }
 ];
 const additionalQuestions = [
