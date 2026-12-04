@@ -51,6 +51,7 @@ const BANNER_CAMPAIGN = {
     'ALA_gift_ebook_87234174': '/common/images/banner_700.jpg',
     'ALA_gift_ebook_90002343': '/common/images/banner_700.jpg',
     'ALA_gift_ebook_13247489': '/common/images/banner_700.jpg',
+    'ALA_gift_ebook_4082951637': '/common/images/banner_261204.webp',
     'ALA_gift_': '/common/images/banner_no1_appeal.jpg',
     'BKR_gift_': '/common/images/banner_no1_appeal.jpg',
     'GMO_gift_': '/common/images/banner_no1_appeal.jpg',
