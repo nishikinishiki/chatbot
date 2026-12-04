@@ -140,7 +140,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let bannerRevision = 0;
     let buttonScrollTimer = null;
     let questionScrollTimer = null;
-    let stopOtherInputTracking = null;
     let appointmentWeek = 0;
     const termsCache = new Map();
     const questionMap = new Map([...initialQuestions, ...additionalQuestions].map(q => [q.id, q]));
@@ -310,55 +309,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 120);
     }
 
-    // iOSのソフトウェアキーボードのアニメーションによる表示領域の変化に追随する。
-    function keepOtherInputVisible(input) {
-        const viewport = window.visualViewport;
-        let timer = null;
-        let listening = false;
-        const adjust = () => {
-            timer = null;
-            if (document.activeElement !== input || !input.isConnected) { stop(); return; }
-            if (!viewport) {
-                scrollToElement(input, 'center');
-                return;
-            }
-            const inset = Math.max(0, window.innerHeight - viewport.height);
-            document.body.style.setProperty('--step-keyboard-inset', (inset > 80 ? inset : 0) + 'px');
-            const rect = input.getBoundingClientRect();
-            const top = Math.max(viewport.offsetTop, document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
-            const bottom = viewport.offsetTop + viewport.height;
-            if (rect.bottom > bottom - 20 || rect.top < top + 12) {
-                const delta = (rect.top + rect.bottom) / 2 - (top + bottom) / 2;
-                window.scrollBy({ top: delta, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
-            }
-        };
-        const schedule = () => {
-            if (timer !== null) clearTimeout(timer);
-            timer = setTimeout(adjust, 90);
-        };
-        const stop = () => {
-            if (timer !== null) clearTimeout(timer);
-            timer = null;
-            if (listening) viewport?.removeEventListener('resize', schedule);
-            listening = false;
-            if (stopOtherInputTracking === stop) {
-                stopOtherInputTracking = null;
-                document.body.style.removeProperty('--step-keyboard-inset');
-            }
-        };
-        input.addEventListener('focus', () => {
-            stopOtherInputTracking?.();
-            stopOtherInputTracking = stop;
-            cancelButtonScroll();
-            if (viewport) {
-                viewport.addEventListener('resize', schedule);
-                listening = true;
-            }
-            schedule();
-        });
-        input.addEventListener('blur', stop);
-    }
-
     function refreshButton(autoScroll = false) {
         const wasDisabled = next.disabled;
         next.disabled = busy || !currentGroup.every(valid);
@@ -372,7 +322,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 最後の入力から少し間を置き、入力中やステップ遷移時の不要な移動を防ぐ。
             buttonScrollTimer = setTimeout(() => {
                 buttonScrollTimer = null;
-                if (busy || nav.hidden || next.disabled || document.activeElement?.tagName === 'INPUT' || modal.classList.contains('is-open') || !currentGroup.every(valid) ||
+                if (busy || nav.hidden || next.disabled || document.activeElement?.tagName === 'INPUT' ||
+                    byId('appointment-dialog')?.open || modal.classList.contains('is-open') || !currentGroup.every(valid) ||
                     !byId('page-input').classList.contains('active')) return;
                 const rect = next.getBoundingClientRect();
                 const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
@@ -559,70 +510,79 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function drawAppointmentPicker(panel) {
         const prefs = appointmentPrefs;
+        const config = STEP_APPOINTMENT;
         let preferredIndex = null;
+        let pendingOtherDate = '';
+        let cells = [];
         const group = node('section', 'appointment-picker');
-        const info = STEP_APPOINTMENT.consultation;
+        const info = config.consultation;
         const consultation = node('section', 'appointment-consultation');
         const image = node('img', 'appointment-consultation-image');
         image.src = info.image;
         image.alt = info.imageAlt;
         consultation.append(node('h2', 'consultation-title', info.title), image,
             node('p', 'consultation-description', info.description));
-        group.append(consultation);
-        group.append(node('h2', 'appointment-title', STEP_APPOINTMENT.title),
-            node('p', 'appointment-instruction', STEP_APPOINTMENT.instruction));
-        const calendar = node('div', 'appointment-calendar');
-        const otherField = node('div', 'appointment-other');
+        group.append(consultation,
+            node('h2', 'appointment-title', config.title),
+            node('p', 'appointment-instruction', config.instruction));
+
         const summary = node('div', 'appointment-summary');
         const error = node('p', 'error-text-message appointment-error');
         error.setAttribute('role', 'alert');
-        group.append(summary, calendar, otherField, error);
-        panel.append(group);
 
-        function syncGroup() {
-            currentGroup = getGroups()[currentIndex].items;
-            refreshButton(true);
-        }
+        // ネイティブdialogで背景操作・フォーカス移動をブラウザに任せる。
+        const dialog = node('dialog', 'appointment-dialog');
+        dialog.id = 'appointment-dialog';
+        dialog.setAttribute('aria-labelledby', 'appointment-dialog-title');
+        const header = node('div', 'appointment-dialog-header');
+        const title = node('h2', 'appointment-dialog-title');
+        title.id = 'appointment-dialog-title';
+        const close = button('appointment-dialog-close', '×');
+        close.setAttribute('aria-label', config.closeDialogLabel);
+        header.append(title, close);
+        const body = node('div', 'appointment-dialog-body');
+        const calendar = node('div', 'appointment-calendar');
+        const clear = button('appointment-clear-btn', config.clearSelectionLabel);
+        const otherField = node('div', 'appointment-other');
+        const otherLabel = node('label', 'appointment-subtitle');
+        otherLabel.htmlFor = 'appointment-other-input';
+        const otherInput = node('input');
+        otherInput.id = 'appointment-other-input';
+        otherInput.type = 'text';
+        otherInput.autocomplete = 'off';
+        const otherError = node('p', 'error-text-message');
+        otherError.id = 'appointment-other-error';
+        otherError.setAttribute('role', 'alert');
+        otherInput.setAttribute('aria-describedby', otherError.id);
+        const confirm = button('btn btn-red appointment-other-confirm', config.confirmOtherLabel);
+        otherField.append(otherLabel, otherInput, otherError, confirm);
+        otherField.hidden = true;
+        body.append(calendar, otherField, clear);
+        dialog.append(header, body);
+        group.append(summary, error, dialog);
+        panel.append(group);
 
         const summaryRows = prefs.map((pref, index) => {
             const row = button('appointment-summary-row', '');
+            row.setAttribute('aria-haspopup', 'dialog');
+            row.setAttribute('aria-controls', dialog.id);
             const value = node('span', 'appointment-summary-value');
             row.append(node('span', 'appointment-summary-label', pref.label), value,
-                decorativeIcon('appointment-summary-chevron', '<path d="m9 18 6-6-6-6"/>'));
-            row.onclick = () => {
-                if (busy) return;
-                preferredIndex = index;
-                cancelButtonScroll();
-                const date = parseAppointmentDate(read(pref.dateQuestion).date);
-                if (date) {
-                    const today = appointmentToday();
-                    const dayOffset = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
-                        Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000;
-                    const week = Math.max(0, Math.floor(dayOffset / 7));
-                    if (week !== appointmentWeek) {
-                        appointmentWeek = week;
-                        renderCalendar();
-                    }
-                }
-                updateSummary();
-                scrollToElement(calendar);
-            };
+                decorativeIcon('appointment-summary-icon', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'));
+            row.onclick = () => openCalendar(index);
             summary.append(row);
             return { row, value };
         });
-        const otherInputs = new Map();
-        let cells = [];
 
         function updateSummary() {
             prefs.forEach((pref, index) => {
                 const { row, value } = summaryRows[index];
-                const targeted = preferredIndex === index;
-                row.classList.toggle('is-target', targeted);
-                row.setAttribute('aria-pressed', String(targeted));
-                value.textContent = formatAppointment(pref, read(pref.dateQuestion), read(pref.otherQuestion));
+                const selected = read(pref.dateQuestion);
+                value.textContent = formatAppointment(pref, selected, read(pref.otherQuestion));
+                row.classList.toggle('is-filled', !!selected.date && !!selected.time);
             });
             const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
-            error.textContent = duplicate ? STEP_APPOINTMENT.duplicateMessage : '';
+            error.textContent = duplicate ? config.duplicateMessage : '';
             error.style.display = error.textContent ? 'block' : 'none';
         }
 
@@ -630,56 +590,180 @@ document.addEventListener('DOMContentLoaded', () => {
             const selections = prefs.map(pref => read(pref.dateQuestion));
             cells.forEach(({ el, day, date, slot }) => {
                 const index = selections.findIndex(value => value.date === date && value.time === slot.value);
-                const selected = index >= 0;
+                const ownSelection = index === preferredIndex;
+                const selected = ownSelection && !pendingOtherDate;
+                const occupied = index >= 0 && !ownSelection;
+                const pending = !occupied && pendingOtherDate === date && slot.value === OTHER_TIME;
                 const blocked = !availableTime(day, slot.value);
-                const mark = selected ? String(index + 1) : blocked ? '―' : '○';
-                if (el.textContent !== mark) el.textContent = mark;
-                el.classList.toggle('is-selected', selected);
-                el.disabled = blocked && !selected;
-                el.setAttribute('aria-pressed', String(selected));
+                const mark = selected || occupied ? String(index + 1) : pending ? String(preferredIndex + 1) : blocked ? '―' : '○';
+                el.textContent = mark;
+                el.classList.toggle('is-selected', selected || pending);
+                el.classList.toggle('is-occupied', occupied);
+                el.disabled = occupied || blocked;
+                el.setAttribute('aria-pressed', String(selected || pending));
                 el.setAttribute('aria-label', date + ' ' + slot.label +
-                    (selected ? '（' + prefs[index].label + '・' + STEP_APPOINTMENT.cancelLabel + '）'
-                        : blocked ? '（' + STEP_APPOINTMENT.unavailableLabel + '）' : ''));
+                    (selected || occupied ? '（' + prefs[index].label + '・' + config.cancelLabel + '）'
+                        : blocked ? '（' + config.unavailableLabel + '）' : ''));
             });
         }
 
-        function selectSlot(el, date, slot) {
-            if (busy || el.disabled) return;
-            const selections = prefs.map(pref => read(pref.dateQuestion));
-            const selectedIndex = selections.findIndex(value => value.date === date && value.time === slot.value);
-            const requestedIndex = preferredIndex;
-            preferredIndex = null;
-            let targetIndex = selectedIndex;
-            if (selectedIndex >= 0) {
-                setDraft(prefs[selectedIndex].dateQuestion, { date: '', time: '' });
-            } else {
-                const emptyIndex = selections.findIndex(value => !value.date || !value.time);
-                targetIndex = requestedIndex ?? (emptyIndex < 0 ? 1 : emptyIndex);
-                const target = prefs[targetIndex];
-                // 「その他」の日時を変えたら旧回答を残さない。
-                if (selections[targetIndex].time === OTHER_TIME) {
-                    drafts.delete(draftKey(target.otherQuestion));
-                    removeValue(target.otherQuestion, responses());
-                    reported.delete(draftKey(target.otherQuestion));
-                }
-                setDraft(target.dateQuestion, { date, time: slot.value });
-                // 同じ「その他」欄を再利用する場合も以前のエラー表示を残さない。
-                if (slot.value === OTHER_TIME) setError(target.otherQuestion, false);
+        const viewport = window.visualViewport;
+        function updateViewport() {
+            if (!dialog.open) return;
+            if (viewport) {
+                dialog.style.setProperty('--appointment-viewport-height', viewport.height + 'px');
+                dialog.style.setProperty('--appointment-viewport-top', viewport.offsetTop + 'px');
             }
-            updateOtherInputs();
-            updateSelectedCells();
-            updateSummary();
-            syncGroup();
-            if (selectedIndex < 0 && slot.value === OTHER_TIME) {
-                otherInputs.get(prefs[targetIndex].otherId)?.input.focus({ preventScroll: true });
-            } else el.focus({ preventScroll: true });
+            if (document.activeElement === otherInput) {
+                const rect = otherInput.getBoundingClientRect();
+                const bounds = body.getBoundingClientRect();
+                if (rect.bottom > bounds.bottom - 12 || rect.top < bounds.top + 12) {
+                    body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
+                }
+            }
         }
+
+        function openCalendar(index) {
+            if (busy || dialog.open) return;
+            cancelButtonScroll();
+            cancelQuestionScroll();
+            preferredIndex = index;
+            pendingOtherDate = '';
+            otherField.hidden = true;
+            otherInput.value = '';
+            otherError.textContent = '';
+            otherError.style.display = 'none';
+            otherInput.classList.remove('is-error');
+            title.textContent = prefs[index].label + config.dialogTitle;
+            const selected = read(prefs[index].dateQuestion);
+            const date = parseAppointmentDate(selected.date);
+            const today = appointmentToday();
+            const days = date ? (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+                Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000 : 0;
+            appointmentWeek = Math.max(0, Math.floor(days / 7));
+            clear.hidden = !selected.date || !selected.time;
+            renderCalendar();
+            document.body.classList.add('appointment-dialog-open');
+            dialog.showModal();
+            viewport?.addEventListener('resize', updateViewport);
+            viewport?.addEventListener('scroll', updateViewport);
+            body.scrollTop = 0;
+            updateViewport();
+            close.focus({ preventScroll: true });
+            // 開いた時点で選択済みの枠が見える位置に合わせる。
+            const selectedCell = cells.find(({ el }) => el.classList.contains('is-selected'))?.el;
+            if (selectedCell) {
+                const rect = selectedCell.getBoundingClientRect();
+                const bounds = body.getBoundingClientRect();
+                if (rect.bottom > bounds.bottom || rect.top < bounds.top) {
+                    body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
+                }
+            }
+        }
+
+        function closeCalendar() {
+            if (!dialog.open) return;
+            const index = preferredIndex;
+            preferredIndex = null;
+            pendingOtherDate = '';
+            viewport?.removeEventListener('resize', updateViewport);
+            viewport?.removeEventListener('scroll', updateViewport);
+            dialog.close();
+            dialog.style.removeProperty('--appointment-viewport-height');
+            dialog.style.removeProperty('--appointment-viewport-top');
+            document.body.classList.remove('appointment-dialog-open');
+            cancelButtonScroll();
+            summaryRows[index]?.row.focus({ preventScroll: true });
+        }
+
+        function saveSelection(date, time, other = '') {
+            if (preferredIndex === null || busy) return;
+            const pref = prefs[preferredIndex];
+            if (time && !availableTime(parseAppointmentDate(date), time)) {
+                updateSelectedCells();
+                return;
+            }
+            // 別の日時を確定したときだけ既存の自由入力を変更する。
+            setDraft(pref.dateQuestion, { date, time });
+            if (time === OTHER_TIME) setDraft(pref.otherQuestion, other);
+            currentGroup = getGroups()[currentIndex].items;
+            updateSummary();
+            closeCalendar();
+            refreshButton();
+        }
+
+        function selectSlot(el, date, slot) {
+            if (busy || el.disabled || preferredIndex === null) return;
+            if (slot.value !== OTHER_TIME) {
+                saveSelection(date, slot.value);
+                return;
+            }
+            const pref = prefs[preferredIndex];
+            const selected = read(pref.dateQuestion);
+            if (pendingOtherDate !== date) {
+                otherInput.value = selected.date === date && selected.time === OTHER_TIME
+                    ? read(pref.otherQuestion) : '';
+            }
+            pendingOtherDate = date;
+            otherLabel.textContent = shortDate(parseAppointmentDate(date)) + ' ' + pref.label + config.otherTimeLabel;
+            otherInput.placeholder = pref.otherQuestion.placeholder;
+            otherError.textContent = '';
+            otherError.style.display = 'none';
+            otherInput.classList.remove('is-error');
+            otherField.hidden = false;
+            confirm.disabled = !otherInput.value.trim();
+            updateSelectedCells();
+            otherInput.focus({ preventScroll: true });
+            body.scrollTop = body.scrollHeight;
+            updateViewport();
+        }
+
+        otherInput.addEventListener('input', () => {
+            confirm.disabled = !otherInput.value.trim();
+            otherError.textContent = '';
+            otherError.style.display = 'none';
+            otherInput.classList.remove('is-error');
+        });
+        confirm.onclick = () => {
+            if (preferredIndex === null || !pendingOtherDate) return;
+            const pref = prefs[preferredIndex];
+            const value = normalValue(pref.otherQuestion, otherInput.value);
+            if (!pref.otherQuestion.validation(value)) return;
+            const other = prefs[1 - preferredIndex];
+            const otherValue = read(other.dateQuestion);
+            if (otherValue.date === pendingOtherDate && otherValue.time === OTHER_TIME &&
+                value.normalize('NFKC') === String(read(other.otherQuestion)).trim().normalize('NFKC')) {
+                otherError.textContent = config.duplicateMessage;
+                otherError.style.display = 'block';
+                otherInput.classList.add('is-error');
+                return;
+            }
+            saveSelection(pendingOtherDate, OTHER_TIME, value);
+        };
+        otherInput.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!confirm.disabled) confirm.onclick();
+        });
+        close.onclick = closeCalendar;
+        clear.onclick = () => saveSelection('', '');
+        dialog.addEventListener('cancel', e => {
+            e.preventDefault();
+            closeCalendar();
+        });
+        dialog.addEventListener('click', e => {
+            if (e.target !== dialog) return;
+            const bounds = dialog.getBoundingClientRect();
+            if (e.clientX < bounds.left || e.clientX > bounds.right ||
+                e.clientY < bounds.top || e.clientY > bounds.bottom) closeCalendar();
+        });
 
         // 週の変更時だけテーブルを作り直す。
         function renderCalendar() {
             calendar.replaceChildren();
             cells = [];
-            const q = prefs[0].dateQuestion;
+            const q = prefs[preferredIndex].dateQuestion;
             const start = appointmentToday();
             start.setDate(start.getDate() + appointmentWeek * 7);
             const dates = Array.from({ length: 7 }, (_, i) => {
@@ -744,49 +828,6 @@ document.addEventListener('DOMContentLoaded', () => {
             updateSelectedCells();
         }
 
-        // 必要な自由入力欄だけ追加・削除し、他の欄は保持する。
-        function updateOtherInputs() {
-            prefs.forEach((pref, index) => {
-                const oq = pref.otherQuestion;
-                const existing = otherInputs.get(oq.id);
-                if (read(pref.dateQuestion).time !== OTHER_TIME) {
-                    if (existing) {
-                        if (document.activeElement === existing.input) stopOtherInputTracking?.();
-                        existing.field.remove();
-                        otherInputs.delete(oq.id);
-                        controls.delete(oq.id);
-                    }
-                    return;
-                }
-                if (existing) {
-                    const value = read(oq);
-                    if (existing.input.value !== value) existing.input.value = value;
-                    return;
-                }
-                const field = node('div', 'appointment-other-field');
-                field.append(node('h3', 'appointment-subtitle', pref.label + STEP_APPOINTMENT.otherTimeLabel));
-                makeInput(oq, oq, field);
-                const input = field.querySelector('input');
-                keepOtherInputVisible(input);
-                const fieldError = node('p', 'error-text-message');
-                fieldError.id = 'error-' + oq.id;
-                fieldError.setAttribute('role', 'alert');
-                field.append(fieldError);
-                controls.set(oq.id, { group: field, error: fieldError });
-                const refreshOther = () => {
-                    updateSummary();
-                    refreshButton(true);
-                };
-                ['input', 'compositionend', 'change', 'blur'].forEach(event => input.addEventListener(event, refreshOther));
-                otherInputs.set(oq.id, { field, input });
-                const nextPref = prefs[index + 1];
-                const nextField = nextPref && otherInputs.get(nextPref.otherId)?.field;
-                if (nextField) otherField.insertBefore(field, nextField);
-                else otherField.append(field);
-            });
-        }
-        renderCalendar();
-        updateOtherInputs();
         updateSummary();
         refreshButton();
     }
@@ -848,7 +889,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStep(scroll = true) {
-        stopOtherInputTracking?.();
         cancelQuestionScroll();
         cancelButtonScroll();
         const groups = getGroups();
@@ -1196,19 +1236,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setSending(active) {
         if (active) {
-            stopOtherInputTracking?.();
             cancelQuestionScroll();
+            cancelButtonScroll();
         }
-        const overlay = byId('step-sending');
-        const main = byId('step-main');
-        overlay.hidden = !active;
-        main.inert = active;
-        main.setAttribute('aria-busy', String(active));
-        document.body.classList.toggle('step-sending-open', active);
-        if (active) {
-            byId('step-sending-message').textContent = STEP_SENDING.text;
-            overlay.focus({ preventScroll: true });
-        }
+        fields.inert = active;
+        phaseMessage.inert = active;
+        form.setAttribute('aria-busy', String(active));
+        next.classList.toggle('is-sending', active);
+        byId('step-sending-status').textContent = active ? STEP_SENDING.text : '';
     }
 
     async function finishFlow() {
@@ -1224,8 +1259,6 @@ document.addEventListener('DOMContentLoaded', () => {
         next.textContent = STEP_SENDING.text;
         refreshButton();
         setSending(true);
-        // 通信中の入力変更・戻る操作を禁止する。
-        fields.inert = true;
         submitError.style.display = 'none';
         try {
             if (!STEP_PREVIEW_ENABLED) {
@@ -1247,7 +1280,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         } finally {
             busy = false;
-            fields.inert = false;
             setSending(false);
             next.textContent = originalText;
             refreshButton();
@@ -1367,7 +1399,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     form.addEventListener('submit', e => { e.preventDefault(); });
     form.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.target.tagName !== 'INPUT') return;
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.target.tagName !== 'INPUT' ||
+            byId('appointment-dialog')?.open) return;
         e.preventDefault();
         const inputs = Array.from(fields.querySelectorAll('input'));
         const index = inputs.indexOf(e.target);

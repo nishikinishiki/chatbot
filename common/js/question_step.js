@@ -1,62 +1,6 @@
-// 面談希望番号・送信キーの一元管理
-const APPOINTMENT_PREFERENCES = [
-    { label: "第1希望", itemNumber: "第一", dateId: "first_choice_date", timeKey: "first_choice_time", otherId: "first_choice_time_other" },
-    { label: "第2希望", itemNumber: "第二", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
-];
-const OTHER_TIME = "その他の時間";
-
-// ステップ構成・質問表示設定
-const STEP_GROUPS = {
-    initial: [
-        ['has_investment'],
-        ['annual_income'],
-        ['assets', 'occupation'],
-        ['age_group'],
-        ['name_kanji', 'email_address', 'phone_number', 'digital_gift_choice']
-    ],
-    additional: [APPOINTMENT_PREFERENCES.flatMap(pref => [pref.dateId, pref.otherId])]
-};
-
-// 最初の単一選択ステップは選択すると自動で次へ進む。
-const STEP_AUTO_ADVANCE_FIRST = true;
-
-// 後半フロー
-const STEP_APPOINTMENT = {
-    consultation: {
-        title: "無料でプロに相談",
-        image: "/common/images/step_consultation.gif",
-        imageAlt: "コンサルタントによる個別相談",
-        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報を詳しく丁寧にご説明いたします。"
-    },
-    title: "ご相談希望日時をお選びください",
-    instruction: "表から希望日時を2つ選択してください。",
-    legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
-    unselected: "未選択",
-    missingTime: "希望時間を入力してください",
-    duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
-    otherTimeLabel: "のご希望時間",
-    tableLabel: "ご相談希望日時",
-    timeLabel: "時間",
-    previousWeekLabel: "前の7日間",
-    nextWeekLabel: "次の7日間",
-    unavailableLabel: "選択不可",
-    cancelLabel: "選択済み・押すと解除",
-
-    submitButtonText: "面談を申し込む",
-    preferences: APPOINTMENT_PREFERENCES
-};
-
-// 初回の最終ステップに表示する同意・送信設定
-const STEP_CONSENT = {
-    id: 'final_consent',
-    item: "最終確認",
-    key: "final_consent_given",
-    privacy_policy_link_text: "個人情報のお取り扱い",
-    privacy_policy_url: "/privacypolicy.html",
-    submit_button_text: "資料請求する"
-};
-
-// --- UTM条件定義 ---
+// ============================================================================
+// 共通設定
+// ============================================================================
 const UTM_RULES = {
   //共通
   hideKeywords: [
@@ -80,7 +24,6 @@ const UTM_RULES = {
   ]
 };
 
-// 質問形式ごとの既定メッセージ
 const STEP_VALIDATION = {
     singleChoice: "選択してください。",
     appointment: "ご希望の日時を選択してください。",
@@ -88,7 +31,6 @@ const STEP_VALIDATION = {
     fallback: "入力内容をご確認ください。"
 };
 
-// 前半・最終Thanks共通の電子書籍ボタン
 const STEP_EBOOK = {
     buttonText: "電子書籍を閲覧する",
     url: "https://library.jpreturns.com/"
@@ -98,51 +40,11 @@ const STEP_SENDING = {
     text: "送信中です…"
 };
 
-// 前半Thanks・通信エラー
-const STEP_INITIAL_THANKS = {
-    title: "資料請求が完了しました",
-    introduction: "お申込みありがとうございます。<br>ご請求いただいた資料は<br>こちらからご覧いただけます。"
-};
 const STEP_SEND_ERROR = "エラーが発生し、データを送信できませんでした。お手数ですが、時間をおいて再度お試しください。";
 
-// Thanksページの文言・表示設定
-const STEP_THANKS = {
-    title: "面談希望日時を承りました",
-    introduction: "この度はお申し込みいただき、<br>誠にありがとうございます。",
-    flow: {
-        title: "面談までの3ステップ",
-        description: "お申し込みいただいた面談日程は、現時点では仮予約となっております。お電話での事前確認をもって、面談予約の確定とさせていただきます。",
-        image: "/common/images/thanks_3steps.png",
-        imageAlt: "1. WEBで面談予約（済） 2. 事前確認のお電話（現在） 3. オンライン面談（オフライン面談も可能）",
-        callTitle: "事前確認のお電話について",
-        callMessages: [
-            "お電話にて「マンション投資に期待すること」「ご希望の運用方法」「ご年収やお借入れ、ご資産状況」などを確認させていただきます。事前のご準備は特にございませんので、どうぞお気軽にお話しください。",
-            "※事前確認の内容により、ご面談をご案内できない場合がございます。あらかじめご了承ください"
-        ]
-    },
-    answers: {
-        title: "お申し込み内容",
-        appointmentLabelPrefix: "面談希望日時"
-    },
-    library: {
-        title: "電子書籍のご案内",
-        description: "資産形成に役立つ弊社オリジナルの電子書籍をぜひご覧ください。"
-    },
-    contact: {
-        title: "お問い合わせ先",
-        phone: "0120-147-104",
-        phoneIcon: "/common/images/freedial.svg",
-        hours: ["受付：10：00～22：00", "（日・祝/長期休業期間を除く）"]
-    },
-    footer: {
-        company: "J.P.RETURNS株式会社",
-        address: ["東京都千代田区丸の内2-6-1 丸の内パークビルディング23階"],
-        licenses: ["宅地建物取引業 国土交通大臣(1)第10826号", "賃貸住宅管理業者 国土交通大臣(02)第000889号"],
-        copyright: "©J.P.RETURNS. All rights reserved."
-    }
-};
-
-// 進呈条件本文は config.js で指定するHTMLを参照する。
+// ============================================================================
+// 前半フォーム：進呈条件・質問・同意
+// ============================================================================
 const GIFT_TERMS_CONFIG = {
     link_text_prefix: "※進呈条件の詳細は",
     link_text_clickable: "こちら",
@@ -153,15 +55,8 @@ const GIFT_TERMS_CONFIG = {
     fallback_link_text: "進呈条件を別ページで開く"
 };
 
-const PRIVACY_MODAL_CONFIG = {
-    dialog_label: "個人情報のお取り扱い",
-    close_text: "閉じる",
-    loading_text: "個人情報保護方針を読み込み中です…",
-    error_text: "個人情報保護方針を読み込めませんでした。以下のリンクからご確認ください。",
-    fallback_link_text: "個人情報保護方針を別ページで開く"
-};
-
 const initialQuestions = [
+  // STEP1：投資経験
   {
     id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
     columns: 2, choiceStyle: "card",
@@ -171,6 +66,7 @@ const initialQuestions = [
     ],
     key: "has_investment"
   },
+  // STEP2：年収
   {
     id: 'annual_income', item: "年収", question: "ご年収は？", answer_method: "single-choice",
     options: [
@@ -190,6 +86,7 @@ const initialQuestions = [
     ],
     key: "annual_income"
   },
+  // STEP3：保有金融資産・職業
   {
     id: 'assets', item: "保有金融資産", question: "ご保有金融資産は？", answer_method: "single-choice",
     columns: 2,
@@ -220,6 +117,7 @@ const initialQuestions = [
     ],
     key: "occupation"
   },
+  // STEP4：年齢
   {
     id: 'age_group', item: "年齢", question: "ご年齢は？", answer_method: "single-choice",
     options: [
@@ -245,6 +143,7 @@ const initialQuestions = [
     ],
     key: "age_group"
   },
+  // STEP5：個人情報・ギフト
   {
     id: 'name_kanji', item: "お名前", answer_method: "text-pair",
     question: "お名前",
@@ -305,6 +204,70 @@ const initialQuestions = [
   }
 ];
 
+const PRIVACY_MODAL_CONFIG = {
+    dialog_label: "個人情報のお取り扱い",
+    close_text: "閉じる",
+    loading_text: "個人情報保護方針を読み込み中です…",
+    error_text: "個人情報保護方針を読み込めませんでした。以下のリンクからご確認ください。",
+    fallback_link_text: "個人情報保護方針を別ページで開く"
+};
+
+const STEP_CONSENT = {
+    id: 'final_consent',
+    item: "最終確認",
+    key: "final_consent_given",
+    privacy_policy_link_text: "個人情報のお取り扱い",
+    privacy_policy_url: "/privacypolicy.html",
+    submit_button_text: "資料請求する"
+};
+
+// ============================================================================
+// 前半Thanks：資料請求完了
+// ============================================================================
+const STEP_INITIAL_THANKS = {
+    title: "資料請求が完了しました",
+    introduction: "お申込みありがとうございます。<br>ご請求いただいた資料は<br>こちらからご覧いただけます。"
+};
+
+// ============================================================================
+// 面談希望日時：無料相談・希望番号・時間帯・質問
+// ============================================================================
+const APPOINTMENT_PREFERENCES = [
+    { label: "第1希望", itemNumber: "第一", dateId: "first_choice_date", timeKey: "first_choice_time", otherId: "first_choice_time_other" },
+    { label: "第2希望", itemNumber: "第二", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
+];
+
+const OTHER_TIME = "その他の時間";
+
+const STEP_APPOINTMENT = {
+    consultation: {
+        title: "無料でプロに相談",
+        image: "/common/images/step_consultation.gif",
+        imageAlt: "コンサルタントによる個別相談",
+        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報を詳しく丁寧にご説明いたします。"
+    },
+    title: "ご相談希望日時をお選びください",
+    instruction: "第1希望・第2希望の日時をそれぞれお選びください。",
+    legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
+    unselected: "日時を選択",
+    dialogTitle: "の日時を選択",
+    closeDialogLabel: "閉じる",
+    clearSelectionLabel: "選択を解除する",
+    confirmOtherLabel: "この日時を選択する",
+    missingTime: "希望時間を入力してください",
+    duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
+    otherTimeLabel: "のご希望時間",
+    tableLabel: "ご相談希望日時",
+    timeLabel: "時間",
+    previousWeekLabel: "前の7日間",
+    nextWeekLabel: "次の7日間",
+    unavailableLabel: "選択不可",
+    cancelLabel: "選択済み",
+
+    submitButtonText: "面談を申し込む",
+    preferences: APPOINTMENT_PREFERENCES
+};
+
 const TIME_SLOTS = [
   { label: "10:00", value: "10：00～11：00" },
   { label: "11:00", value: "11：00～12：00" },
@@ -320,6 +283,7 @@ const TIME_SLOTS = [
   { label: "その他", value: OTHER_TIME }
 ];
 // 第1・第2希望の共通質問定義
+
 const additionalQuestions = APPOINTMENT_PREFERENCES.flatMap(pref => [
     {
         id: pref.dateId,
@@ -340,3 +304,58 @@ const additionalQuestions = APPOINTMENT_PREFERENCES.flatMap(pref => [
         errorMessage: STEP_VALIDATION.otherTime
     }
 ]);
+
+// ============================================================================
+// 最終Thanks
+// ============================================================================
+const STEP_THANKS = {
+    title: "面談希望日時を承りました",
+    introduction: "この度はお申し込みいただき、<br>誠にありがとうございます。",
+    flow: {
+        title: "面談までの3ステップ",
+        description: "お申し込みいただいた面談日程は、現時点では仮予約となっております。お電話での事前確認をもって、面談予約の確定とさせていただきます。",
+        image: "/common/images/thanks_3steps.png",
+        imageAlt: "1. WEBで面談予約（済） 2. 事前確認のお電話（現在） 3. オンライン面談（オフライン面談も可能）",
+        callTitle: "事前確認のお電話について",
+        callMessages: [
+            "お電話にて「マンション投資に期待すること」「ご希望の運用方法」「ご年収やお借入れ、ご資産状況」などを確認させていただきます。事前のご準備は特にございませんので、どうぞお気軽にお話しください。",
+            "※事前確認の内容により、ご面談をご案内できない場合がございます。あらかじめご了承ください"
+        ]
+    },
+    answers: {
+        title: "お申し込み内容",
+        appointmentLabelPrefix: "面談希望日時"
+    },
+    library: {
+        title: "電子書籍のご案内",
+        description: "資産形成に役立つ弊社オリジナルの電子書籍をぜひご覧ください。"
+    },
+    contact: {
+        title: "お問い合わせ先",
+        phone: "0120-147-104",
+        phoneIcon: "/common/images/freedial.svg",
+        hours: ["受付：10：00～22：00", "（日・祝/長期休業期間を除く）"]
+    },
+    footer: {
+        company: "J.P.RETURNS株式会社",
+        address: ["東京都千代田区丸の内2-6-1 丸の内パークビルディング23階"],
+        licenses: ["宅地建物取引業 国土交通大臣(1)第10826号", "賃貸住宅管理業者 国土交通大臣(02)第000889号"],
+        copyright: "©J.P.RETURNS. All rights reserved."
+    }
+};
+
+// ============================================================================
+// ステップ構成・自動遷移
+// ============================================================================
+const STEP_GROUPS = {
+    initial: [
+        ['has_investment'],
+        ['annual_income'],
+        ['assets', 'occupation'],
+        ['age_group'],
+        ['name_kanji', 'email_address', 'phone_number', 'digital_gift_choice']
+    ],
+    additional: [APPOINTMENT_PREFERENCES.flatMap(pref => [pref.dateId, pref.otherId])]
+};
+
+const STEP_AUTO_ADVANCE_FIRST = true;
