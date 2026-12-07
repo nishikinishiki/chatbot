@@ -70,16 +70,11 @@ body {
     margin-inline: auto;
 }
 
-.header-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .brand-logo {
     display: block;
     height: 19px;
     width: auto;
+    margin-inline: auto;
 }
 
 .form-wrapper {
@@ -313,21 +308,18 @@ input.is-error,
 }
 
 .button-link {
+    display: inline;
+    padding: 0;
+    font: inherit;
     color: var(--text-dark);
     text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
 }
 
 .button-link:hover {
     text-decoration: none;
-}
-
-.button-link {
-    display: inline;
-    padding: 0;
-    font: inherit;
-    background: none;
-    border: none;
-    cursor: pointer;
 }
 
 .form-nav {
@@ -440,6 +432,14 @@ input.is-error,
     padding-inline: 38px;
     text-decoration: none;
     border: 1px solid transparent;
+}
+
+.decorative-icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .button-icon {

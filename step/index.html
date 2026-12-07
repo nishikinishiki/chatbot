@@ -30,25 +30,21 @@
     <!-- このフォームはJavaScript必須。preview時の計測を防ぐためnoscriptのGTMは読み込まない。 -->
 
     <header class="site-header">
-        <div class="container header-container">
-            <img src="/common/images/logo.png" alt="J.P.Returns株式会社" class="brand-logo">
-        </div>
+        <img src="/common/images/logo.png" alt="J.P.Returns株式会社" class="brand-logo">
     </header>
 
     <main id="step-main" class="container form-wrapper">
         <div class="banner-wrapper" id="step-banner"></div>
         <ol class="step-bar" id="step-bar" aria-label="フォームの進行ステップ"></ol>
         <div id="phase-message" class="thanks-heading thanks-heading--initial" aria-live="polite" hidden></div>
-        <section id="page-input">
-            <form id="investment-form" novalidate>
-                <div id="step-fields"></div>
-                <p id="submit-error" class="error-text-message" role="alert" hidden></p>
-                <div class="form-nav" id="step-nav">
-                    <button type="button" class="button button--secondary button--back" id="btn-prev">戻る</button>
-                    <button type="button" class="button button--primary button--raised button--next" id="btn-next">次へ</button>
-                </div>
-            </form>
-        </section>
+        <form id="investment-form" novalidate>
+            <div id="step-fields"></div>
+            <p id="submit-error" class="error-text-message" role="alert" hidden></p>
+            <div class="form-nav" id="step-nav">
+                <button type="button" class="button button--secondary button--back" id="btn-prev">戻る</button>
+                <button type="button" class="button button--primary button--raised button--next" id="btn-next">次へ</button>
+            </div>
+        </form>
         <section id="page-thanks" aria-live="polite" hidden></section>
     </main>
     <footer id="step-footer" class="thanks-footer" hidden></footer>

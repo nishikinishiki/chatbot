@@ -115,30 +115,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitError = byId('submit-error');
     const modal = byId('gift-terms-modal');
     const phaseMessage = byId('phase-message');
-    const inputPage = byId('page-input');
     const thanksPage = byId('page-thanks');
     const drafts = new Map();
     const reported = new Map();
     let currentIndex = 0;
-    let currentGroup = [];
     let busy = false;
     let initialSent = false;
-    let completedInitialGroups = [];
     let additionalSent = false;
     let controls = new Map();
-    let bannerMode = null;
     const bannerLayers = new Map();
-    let bannerAnimation = null;
-    let bannerRevision = 0;
+    let bannerState = { mode: null };
     let buttonScrollTimer = null;
     let questionScrollTimer = null;
     const termsCache = new Map();
-    const questionMap = new Map(initialQuestions.map(q => [q.id, q]));
-    const ids = STEP_GROUPS.initial.flat();
-    if (ids.length !== initialQuestions.length || new Set(ids).size !== ids.length ||
-        initialQuestions.some(q => !ids.includes(q.id))) {
-        throw new Error('STEP_GROUPSの質問IDが一致しません');
-    }
+    const questionMap = new Map(STEPS.flat().map(q => [q.id, q]));
     const appointment = STEP_APPOINTMENT;
     const timeSlots = [...appointment.timeSlots, appointment.other];
     let termsRevision = 0;
@@ -164,10 +154,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 回答データ管理
     function draftKey(q) { return 'initial:' + q.id; }
+    function answerKey(q) { return q.key ?? q.id; }
+    function optionValue(opt) { return opt.value ?? opt.label; }
+    function currentQuestions() { return state.screen === 'initial' ? STEPS[currentIndex] : []; }
 
     function stored(q, values = state.userResponses) {
         if (q.answer_method === 'text-pair') return q.inputs.map(input => values[input.key] || '');
-        return values[q.key] ?? '';
+        return values[answerKey(q)] ?? '';
     }
 
     function read(q) {
@@ -176,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function writeValue(q, value, target = state.userResponses) {
         if (q.answer_method === 'text-pair') q.inputs.forEach((input, i) => { target[input.key] = value[i]; });
-        else if (q.key) target[q.key] = value;
+        else target[answerKey(q)] = value;
     }
 
     function visibleOptions(q) {
@@ -185,23 +178,18 @@ document.addEventListener('DOMContentLoaded', () => {
             !opt.hideFor || !UTM_RULES[opt.hideFor].some(keyword => source.includes(keyword)));
     }
 
-    function getGroups() {
-        return STEP_GROUPS.initial.map(ids => ({ items: ids.map(id => questionMap.get(id)) }));
-    }
-
     // 入力値の整形・バリデーション
     function normalValue(q, value) {
         if (q.answer_method === 'text-pair') return q.inputs.map((input, i) =>
             formatInputValue(String(value[i] || ''), input.type, input.key).trim());
         if (q.answer_method === 'text')
-            return formatInputValue(String(value || ''), q.type, q.key).trim();
+            return formatInputValue(String(value || ''), q.type, answerKey(q)).trim();
         return value;
     }
 
-    function valid(q) {
-        const v = normalValue(q, read(q));
-        if (q.answer_method === 'text-pair') return !!q.combinedValidation(...v);
-        if (q.answer_method === 'single-choice') return visibleOptions(q).some(o => o.value === v);
+    function valid(q, v = normalValue(q, read(q))) {
+        if (q.answer_method === 'text-pair') return v.every(Boolean);
+        if (q.answer_method === 'single-choice') return visibleOptions(q).some(o => optionValue(o) === v);
         return typeof q.validation === 'function' ? !!q.validation(v) : !!v;
     }
 
@@ -217,11 +205,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return error;
     }
 
-    function setError(q, show) {
+    function setError(q, invalid) {
         const ctl = controls.get(q.id);
         if (!ctl) return;
-        const invalid = show && !valid(q);
-        const message = q.combinedErrorMessage || q.errorMessage ||
+        const message = q.errorMessage ||
             (q.answer_method === 'single-choice' ? STEP_VALIDATION.singleChoice : STEP_VALIDATION.fallback);
         showError(ctl.error, invalid ? message : '');
         ctl.group.querySelectorAll('input, .answer-grid').forEach(el => el.classList.toggle('is-error', invalid));
@@ -246,10 +233,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 選択式は回答直後、文字入力は確定（blur/Enter）後に未回答の質問へ移動する。
     function scrollToUnanswered(q) {
-        if (state.screen !== 'initial' || currentGroup.length < 2 || !valid(q)) return;
-        const index = currentGroup.indexOf(q);
+        const questions = currentQuestions();
+        if (questions.length < 2 || !valid(q)) return;
+        const index = questions.indexOf(q);
         if (index < 0) return;
-        const target = [...currentGroup.slice(index + 1), ...currentGroup.slice(0, index)].find(item => !valid(item));
+        const target = [...questions.slice(index + 1), ...questions.slice(0, index)].find(item => !valid(item));
         if (!target) return;
         cancelButtonScroll();
         cancelQuestionScroll();
@@ -265,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function canAdvance() {
-        return state.screen === 'appointment' ? validAppointments() : currentGroup.every(valid);
+        return state.screen === 'appointment' ? validAppointments() : currentQuestions().every(q => valid(q));
     }
 
     function refreshButton(autoScroll = false) {
@@ -283,7 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 buttonScrollTimer = null;
                 if (busy || nav.hidden || next.disabled || document.activeElement?.tagName === 'INPUT' ||
                     byId('appointment-dialog')?.open || modal.open || !canAdvance() ||
-                    inputPage.hidden) return;
+                    form.hidden) return;
                 const rect = next.getBoundingClientRect();
                 const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
                 const viewportBottom = window.visualViewport
@@ -309,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const input = node('input');
         input.id = id;
         input.type = conf.type || 'text';
-        input.name = conf.key;
+        input.name = answerKey(conf);
         input.placeholder = conf.placeholder || '';
         input.autocomplete = conf.autocomplete || 'on';
         input.required = true;
@@ -320,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let validAtFocus = valid(q);
         input.addEventListener('focus', () => { validAtFocus = valid(q); cancelQuestionScroll(); cancelButtonScroll(); });
         const update = (normalize = false) => {
-            const value = normalize ? formatInputValue(input.value, input.type, conf.key).trim() : input.value;
+            const value = normalize ? formatInputValue(input.value, input.type, answerKey(conf)).trim() : input.value;
             if (normalize) input.value = value;
             if (i === null) setDraft(q, value);
             else {
@@ -336,11 +324,12 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('blur', () => {
             if (composing) return;
             update(true);
-            setError(q, true);
-            if (!validAtFocus && valid(q)) {
+            const isValid = valid(q);
+            setError(q, !isValid);
+            if (!validAtFocus && isValid) {
                 scrollToUnanswered(q);
                 // 入力中にボタンが有効になった場合はキーボードが閉じた後に誘導。
-                if (currentGroup.every(valid) && !nav.hidden) {
+                if (currentQuestions().every(q => valid(q)) && !nav.hidden) {
                     cancelButtonScroll();
                     buttonScrollTimer = setTimeout(() => {
                         buttonScrollTimer = null;
@@ -360,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         grid.setAttribute('aria-label', q.item || q.id);
         // 複数のラベルが同一の送信値を持つ職業等でも、選んだボタンだけを着色する。
         const selectionKey = draftKey(q) + ':label';
-        let selectedLabel = drafts.get(selectionKey) || options.find(o => o.value === read(q))?.label;
+        let selectedLabel = drafts.get(selectionKey) || options.find(o => optionValue(o) === read(q))?.label;
         const buttons = [];
         const update = () => buttons.forEach(({ el, opt }) => {
             const selected = selectedLabel === opt.label;
@@ -382,10 +371,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const wasValid = valid(q);
                 selectedLabel = opt.label;
                 drafts.set(selectionKey, selectedLabel);
-                setDraft(q, opt.value);
+                setDraft(q, optionValue(opt));
                 update();
                 if (STEP_AUTO_ADVANCE_FIRST && state.screen === 'initial' &&
-                    currentIndex === 0 && currentGroup.length === 1 && valid(q)) advance();
+                    currentIndex === 0 && currentQuestions().length === 1 && valid(q)) advance();
                 else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
             grid.append(el);
@@ -435,12 +424,11 @@ document.addEventListener('DOMContentLoaded', () => {
         bar.hidden = !initial && !completedScreen;
         bar.replaceChildren();
         if (bar.hidden) return;
-        const groups = completedScreen ? completedInitialGroups : getGroups();
-        groups.forEach((g, i) => {
+        STEPS.forEach((questions, i) => {
             const completed = completedScreen || i < currentIndex;
             const active = initial && i === currentIndex;
             const li = node('li', 'step-item' + (completed ? ' completed' : active ? ' active' : ''));
-            li.setAttribute('aria-label', 'STEP' + (i + 1) + ' ' + g.items.map(q => q.item).join('・'));
+            li.setAttribute('aria-label', 'STEP' + (i + 1) + ' ' + questions.map(q => q.item).join('・'));
             if (active) li.setAttribute('aria-current', 'step');
             const circle = node('span', 'step-circle', completed ? '✓' : '');
             circle.setAttribute('aria-hidden', 'true');
@@ -462,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateScreen() {
         const appointment = state.screen === 'appointment';
         const thanks = state.screen === 'thanks';
-        inputPage.hidden = thanks;
+        form.hidden = thanks;
         thanksPage.hidden = !thanks;
         form.classList.toggle('panel', appointment);
         form.classList.toggle('appointment-form', appointment);
@@ -479,15 +467,14 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelQuestionScroll();
         cancelButtonScroll();
         const initial = state.screen === 'initial';
-        const groups = getGroups();
-        currentIndex = initial ? Math.max(0, Math.min(currentIndex, groups.length - 1)) : 0;
-        currentGroup = initial ? groups[currentIndex].items : [];
+        currentIndex = initial ? Math.max(0, Math.min(currentIndex, STEPS.length - 1)) : 0;
+        const questions = currentQuestions();
         controls = new Map();
         fields.replaceChildren();
         fields.dataset.step = String(currentIndex + 1);
-        if (initial) currentGroup.forEach(q => fields.append(drawQuestion(q)));
+        if (initial) questions.forEach(q => fields.append(drawQuestion(q)));
         else drawAppointmentPicker(fields);
-        const last = !initial || currentIndex === groups.length - 1;
+        const last = !initial || currentIndex === STEPS.length - 1;
         if (initial && last) drawConsent(fields);
         nav.classList.toggle('is-submit', last);
         next.classList.toggle('button--next', !last);
@@ -495,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
         prev.hidden = currentIndex === 0;
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
         nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
-            currentGroup.length === 1 && currentGroup[0].answer_method === 'single-choice';
+            questions.length === 1 && questions[0].answer_method === 'single-choice';
         showError(submitError);
         renderBanner();
         updateScreen();
@@ -559,18 +546,16 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderBanner() {
         const mode = state.screen !== 'initial' || currentIndex >= 2
             ? 'none' : currentIndex === 0 ? 'first' : 'later';
-        if (bannerMode === mode) return;
+        if (bannerState.mode === mode) return;
         const wrap = byId('step-banner');
-        const previous = bannerMode;
-        const revision = ++bannerRevision;
+        const previous = bannerState;
         const fromHeight = wrap.getBoundingClientRect().height;
         const fromGap = getComputedStyle(wrap).marginBottom;
-        bannerAnimation?.cancel();
-        bannerAnimation = null;
+        previous.animation?.cancel();
+        const transition = bannerState = { mode };
         wrap.style.height = '';
         wrap.style.marginBottom = '';
         wrap.querySelectorAll('video').forEach(el => el.pause());
-        bannerMode = mode;
         const empty = mode === 'none';
         wrap.classList.toggle('is-empty', empty);
         wrap.inert = empty;
@@ -578,7 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const animate = (toHeight, onFinish) => {
             const toGap = getComputedStyle(wrap).marginBottom;
-            if (!previous || prefersReducedMotion() || !wrap.animate ||
+            if (!previous.mode || prefersReducedMotion() || !wrap.animate ||
                 (Math.abs(fromHeight - toHeight) <= 1 && fromGap === toGap)) {
                 onFinish?.();
                 return;
@@ -587,12 +572,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 { height: fromHeight + 'px', marginBottom: fromGap },
                 { height: toHeight + 'px', marginBottom: toGap }
             ], { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
-            bannerAnimation = animation;
+            transition.animation = animation;
             animation.onfinish = () => {
-                if (revision !== bannerRevision) return;
+                if (bannerState !== transition) return;
                 onFinish?.();
                 animation.cancel();
-                bannerAnimation = null;
+                transition.animation = null;
             };
         };
 
@@ -605,9 +590,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const entry = prepareBanner(mode);
         wrap.replaceChildren(entry.layer);
         entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
-        if (!previous || prefersReducedMotion()) return;
+        if (!previous.mode || prefersReducedMotion()) return;
         const resize = () => {
-            if (revision !== bannerRevision) return;
+            if (bannerState !== transition) return;
             wrap.style.height = '';
             wrap.style.marginBottom = '';
             animate(wrap.getBoundingClientRect().height);
@@ -636,6 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function bindModal(dialog, closeButton, onClose) {
+        closeButton.setAttribute('aria-label', '閉じる');
         closeButton.onclick = onClose;
         dialog.addEventListener('cancel', e => {
             e.preventDefault();
@@ -680,11 +666,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelButtonScroll();
         const trigger = document.activeElement;
         const revision = ++termsRevision;
-        const step = currentIndex;
-        const screen = state.screen;
         const body = byId('gift-terms-body');
-        const stillCurrent = () => revision === termsRevision && step === currentIndex &&
-            screen === state.screen && !busy && !inputPage.hidden && !modal.open;
+        const stillCurrent = () => revision === termsRevision && !busy && !form.hidden && !modal.open;
         // 本文を取得してから開き、読み込み表示によるちらつきを防ぐ。
         try {
             const html = await loadTerms(url);
@@ -701,7 +684,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         modal.setAttribute('aria-label', config.dialog_label);
         const closeButton = byId('ok-gift-terms-modal');
-        closeButton.setAttribute('aria-label', config.close_text);
         body.scrollTop = 0;
         documentTrigger = trigger;
         openModal(modal, closeButton);
@@ -732,14 +714,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function decorativeIcon(cls, paths) {
         const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        icon.setAttribute('class', cls);
+        icon.setAttribute('class', 'decorative-icon ' + cls);
         icon.setAttribute('aria-hidden', 'true');
         icon.setAttribute('viewBox', '0 0 24 24');
-        icon.setAttribute('fill', 'none');
-        icon.setAttribute('stroke', 'currentColor');
-        icon.setAttribute('stroke-width', '1.8');
-        icon.setAttribute('stroke-linecap', 'round');
-        icon.setAttribute('stroke-linejoin', 'round');
         icon.innerHTML = paths;
         return icon;
     }
@@ -837,7 +814,6 @@ document.addEventListener('DOMContentLoaded', () => {
         let preferredIndex = null;
         let pendingOtherDate = '';
         let cells = [];
-        const group = node('section', 'appointment-picker');
         const info = config.consultation;
         const consultation = node('section', 'appointment-consultation');
         const image = node('img', 'appointment-consultation-image');
@@ -845,7 +821,7 @@ document.addEventListener('DOMContentLoaded', () => {
         image.alt = info.imageAlt;
         consultation.append(node('h2', 'consultation-title', info.title), image,
             node('p', 'consultation-description', info.description));
-        group.append(consultation, node('h2', 'appointment-title', config.title));
+        panel.append(consultation, node('h2', 'appointment-title', config.title));
 
         const summary = node('div', 'appointment-summary');
         const error = createError('error-text-message appointment-error');
@@ -855,7 +831,6 @@ document.addEventListener('DOMContentLoaded', () => {
         dialog.id = 'appointment-dialog';
         dialog.setAttribute('aria-label', config.title);
         const close = button('modal-close', '');
-        close.setAttribute('aria-label', '閉じる');
         const surface = node('div', 'modal-surface');
         const body = node('div', 'modal-body');
         const calendar = node('div', 'appointment-calendar');
@@ -876,8 +851,7 @@ document.addEventListener('DOMContentLoaded', () => {
         body.append(calendar, otherField);
         surface.append(body);
         dialog.append(close, surface);
-        group.append(summary, error, dialog);
-        panel.append(group);
+        panel.append(summary, error, dialog);
 
         const summaryRows = prefs.map((pref, index) => {
             const row = button('appointment-summary-row', '');
@@ -1164,29 +1138,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function commitGroup() {
-        if (!currentGroup.every(valid)) {
-            currentGroup.forEach(q => setError(q, true));
-            const first = currentGroup.find(q => !valid(q));
-            controls.get(first?.id)?.group.querySelector('input, button')?.focus();
+        const entries = currentQuestions().map(q => {
+            const value = normalValue(q, read(q));
+            return { q, value, valid: valid(q, value) };
+        });
+        const first = entries.find(entry => !entry.valid);
+        if (first) {
+            entries.forEach(({ q, valid }) => setError(q, !valid));
+            controls.get(first.q.id)?.group.querySelector('input, button')?.focus();
             return false;
         }
-        currentGroup.forEach(q => {
-            const v = normalValue(q, read(q));
-            drafts.set(draftKey(q), v);
-            writeValue(q, v);
-            report(q, v);
+        entries.forEach(({ q, value }) => {
+            drafts.set(draftKey(q), value);
+            writeValue(q, value);
+            report(q, value);
         });
         return true;
     }
 
     function validateAll() {
-        const groups = getGroups();
-        const invalidIndex = groups.findIndex(g => !g.items.every(valid));
-        if (invalidIndex < 0) return true;
-        currentIndex = invalidIndex;
-        renderStep();
-        currentGroup.forEach(q => setError(q, true));
-        return false;
+        for (const [index, questions] of STEPS.entries()) {
+            const invalid = new Set(questions.filter(q => !valid(q)));
+            if (!invalid.size) continue;
+            currentIndex = index;
+            renderStep();
+            questions.forEach(q => setError(q, invalid.has(q)));
+            return false;
+        }
+        return true;
     }
 
     async function advance() {
@@ -1203,7 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (!commitGroup()) return;
-        if (currentIndex === getGroups().length - 1) {
+        if (currentIndex === STEPS.length - 1) {
             if (!validateAll()) return;
             state.userResponses[STEP_CONSENT.key] = true;
             report(STEP_CONSENT, true);
@@ -1309,7 +1288,6 @@ document.addEventListener('DOMContentLoaded', () => {
             additionalSent = true;
             showThanks();
         } else {
-            completedInitialGroups = getGroups();
             initialSent = true;
             try { reportConversion(); } catch (error) { console.error('計測エラー:', error); }
             state.screen = 'appointment';
@@ -1355,7 +1333,7 @@ document.addEventListener('DOMContentLoaded', () => {
         config.flow.callMessages.forEach(msg => callout.append(node('p', '', msg)));
         flow.append(node('p', '', config.flow.description), image, callout);
 
-        const answers = section(config.answers.title, 'thanks-answers');
+        const answers = section(config.answers.title);
         const addRow = (list, label, value, wide = false) => {
             const row = node('div', 'thanks-answer-row' + (wide ? ' thanks-answer-wide' : ''));
             row.append(node('dt', '', label), node('dd', '', String(value)));
@@ -1375,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 else if (q.answer_method === 'single-choice') {
                     const label = drafts.get('initial:' + q.id + ':label');
                     // 選択肢のレイアウト用改行は回答一覧では詰めて表示する。
-                    display = String(label || (q.options || []).find(option => option.value === value)?.label || value)
+                    display = String(label || (q.options || []).find(option => optionValue(option) === value)?.label || value)
                         .replace(/ *[\r\n]+ */g, '');
                 }
                 if (display === '' || display == null) return;
@@ -1434,14 +1412,14 @@ document.addEventListener('DOMContentLoaded', () => {
         let value;
         if (q.answer_method === 'single-choice') {
             const options = visibleOptions(q);
-            const opt = options.find(o => o.value === sampleChoices[q.id]) || options[0];
+            const opt = options.find(o => optionValue(o) === sampleChoices[q.id]) || options[0];
             if (!opt) return;
-            value = opt.value;
+            value = optionValue(opt);
             drafts.set(draftKey(q) + ':label', opt.label);
         } else if (q.answer_method === 'text-pair') {
             value = q.inputs.map(input => sampleInputs[input.key] || 'テスト');
         } else if (q.answer_method === 'text') {
-            value = sampleInputs[q.key] || (q.type === 'email' ? 'preview@example.invalid'
+            value = sampleInputs[answerKey(q)] || (q.type === 'email' ? 'preview@example.invalid'
                 : q.type === 'tel' ? '09012345678' : 'テスト');
         } else return;
         drafts.set(draftKey(q), value);
@@ -1450,20 +1428,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function initializePreview() {
         const target = STEP_PREVIEW_TARGET;
-        const groups = getGroups();
         const match = /^step([1-9]\d*)$/.exec(target);
         const requestedIndex = match ? Number(match[1]) - 1 : 0;
         const complete = target === 'appointment' || target === 'thanks';
         // 初期ステップは未選択のまま、到達済みの質問とSTEP5の入力欄だけを補完。
-        currentIndex = complete ? 0 : requestedIndex < groups.length ? requestedIndex : 0;
-        const seedCount = complete ? groups.length : currentIndex === groups.length - 1
-            ? groups.length : currentIndex;
-        groups.slice(0, seedCount).forEach(group => {
-            group.items.forEach(seedPreviewQuestion);
-        });
+        currentIndex = complete ? 0 : requestedIndex < STEPS.length ? requestedIndex : 0;
+        const seedCount = complete || currentIndex === STEPS.length - 1 ? STEPS.length : currentIndex;
+        STEPS.slice(0, seedCount).flat().forEach(seedPreviewQuestion);
         if (!complete) return false;
         state.userResponses[STEP_CONSENT.key] = true;
-        completedInitialGroups = getGroups();
         initialSent = true;
         state.screen = 'appointment';
         currentIndex = 0;
@@ -1498,7 +1471,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
         else if (!next.disabled) next.focus();
         else {
-            const question = currentGroup.find(q => controls.get(q.id)?.group.contains(e.target));
+            const question = currentQuestions().find(q => controls.get(q.id)?.group.contains(e.target));
             if (question) scrollToUnanswered(question);
         }
     });
