@@ -246,7 +246,6 @@ const STEP_APPOINTMENT = {
     title: "ご希望の日時をお選びください",
     legend: "○：選択可能　1：第一希望　2：第二希望　―：選択不可",
     unselected: "日時を選択",
-    dialogTitle: "の日時を選択",
     closeDialogLabel: "閉じる",
     confirmOtherLabel: "この日時を選択する",
     missingTime: "希望時間を入力してください",

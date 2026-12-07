@@ -533,11 +533,12 @@ document.addEventListener('DOMContentLoaded', () => {
         dialog.id = 'appointment-dialog';
         dialog.setAttribute('aria-labelledby', 'appointment-dialog-title');
         const header = node('div', 'appointment-dialog-header');
-        const title = node('h2', 'appointment-dialog-title');
+        const title = node('h2', 'appointment-dialog-title', config.title);
         title.id = 'appointment-dialog-title';
-        const close = button('appointment-dialog-close', '×');
+        const close = button('modal-ok-btn', '');
         close.setAttribute('aria-label', config.closeDialogLabel);
-        header.append(title, close);
+        header.append(title);
+        const surface = node('div', 'appointment-dialog-surface');
         const body = node('div', 'appointment-dialog-body');
         const calendar = node('div', 'appointment-calendar');
         const otherField = node('div', 'appointment-other');
@@ -555,7 +556,8 @@ document.addEventListener('DOMContentLoaded', () => {
         otherField.append(otherLabel, otherInput, otherError, confirm);
         otherField.hidden = true;
         body.append(calendar, otherField);
-        dialog.append(header, body);
+        surface.append(header, body);
+        dialog.append(close, surface);
         group.append(summary, error, dialog);
         panel.append(group);
 
@@ -631,7 +633,6 @@ document.addEventListener('DOMContentLoaded', () => {
             otherError.textContent = '';
             otherError.style.display = 'none';
             otherInput.classList.remove('is-error');
-            title.textContent = prefs[index].label + config.dialogTitle;
             const selected = read(prefs[index].dateQuestion);
             const date = parseAppointmentDate(selected.date);
             const today = appointmentToday();

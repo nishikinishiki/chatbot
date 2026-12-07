@@ -550,36 +550,30 @@ body.appointment-dialog-open { overflow: hidden; }
     max-height: calc(var(--appointment-viewport-height, 100dvh) - 24px);
     padding: 0;
     color: var(--text-dark);
-    background: var(--bg-white);
+    background: transparent;
     border: 0;
-    border-radius: 10px;
-    box-shadow: 0 12px 36px rgba(0,0,0,.22);
-    overflow: hidden;
+    overflow: visible;
 }
 .appointment-dialog[open] { display: flex; flex-direction: column; }
+.appointment-dialog-surface {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    background: var(--bg-white);
+    border-radius: 10px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+}
 .appointment-dialog::backdrop { background: rgba(0,0,0,.55); }
 .appointment-dialog-header {
     flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
     padding: 14px 18px;
+    text-align: center;
 }
 .appointment-dialog-title { font-size: 17px; font-weight: 700; }
-.appointment-dialog-close {
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    background: transparent;
-    color: var(--text-dark);
-    font: inherit;
-    font-size: 28px;
-    line-height: 1;
-    cursor: pointer;
-}
-.appointment-dialog-body { min-height: 0; padding: 16px 18px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.appointment-dialog-body { flex: 1 1 auto; min-height: 0; padding: 16px 18px 20px; overflow-y: auto; overscroll-behavior: contain; }
 .appointment-cell.is-occupied:disabled { color: var(--text-muted); background: var(--bg-grey); }
 .appointment-other input { font-size: 16px; }
 .appointment-other-confirm { margin-top: 12px; }
