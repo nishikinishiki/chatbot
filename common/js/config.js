@@ -108,7 +108,7 @@ const BANNER_CAMPAIGN = {
 
 // ステップ型フォーム：STEP2以降（後半フローを含む）のバナー
 const BANNER_STEP_DEFAULT = [
-    '/common/images/test2.jpg',
+    '/common/images/form_bn.webp',
 ];
 const BANNER_STEP_CAMPAIGN = {
 };
