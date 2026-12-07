@@ -145,7 +145,7 @@ body {
     line-height: 1;
     font-weight: 700;
     color: var(--text-muted);
-    background-color: var(--bg-grey);
+    background-color: var(--bg-white);
     border: 2px solid var(--border-color);
     transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
@@ -227,7 +227,6 @@ body {
 .choice-btn-group {
     display: grid;
     gap: 8px;
-    margin-top: 8px;
 }
 
 .choice-btn-group.row-2,
@@ -283,6 +282,10 @@ body {
     border-color: var(--primary-color);
     background-color: var(--primary-color);
     color: var(--bg-white);
+}
+
+.choice-btn.is-selected .choice-icon-image {
+    filter: brightness(0) invert(1);
 }
 
 input[type="text"],
@@ -375,6 +378,34 @@ input.is-error,
 
 #btn-next {
     flex: 1;
+}
+
+/* 文字は中央のまま、戻る・次への矢印のみ左右端に配置する。 */
+#btn-prev,
+#step-nav:not(.is-submit) #btn-next {
+    position: relative;
+    padding-inline: 26px;
+}
+
+#btn-prev::before,
+#step-nav:not(.is-submit) #btn-next::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+}
+
+#btn-prev::before {
+    left: 14px;
+    transform: translateY(-50%) rotate(135deg);
+}
+
+#step-nav:not(.is-submit) #btn-next::after {
+    right: 14px;
+    transform: translateY(-50%) rotate(-45deg);
 }
 
 .btn {
@@ -471,8 +502,7 @@ input.is-error,
 .phase-message.initial-complete p { color: var(--text-muted); font-size: 14px; }
 
 /* 面談希望日時 */
-.appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 6px; }
-.appointment-instruction { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+.appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 14px; }
 .appointment-subtitle { display: block; font-size: 15px; font-weight: 700; margin-bottom: 10px; }
 .appointment-calendar { margin-bottom: 16px; }
 .appointment-other { margin: 16px 0; }
@@ -496,7 +526,7 @@ input.is-error,
 .appointment-cell:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
 .appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
 .appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
-.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; margin-bottom: 16px; }
+.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; }
 .appointment-summary-row { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 0; min-height: 44px; font-family: inherit; font-size: 14px; color: var(--text-dark); background: transparent; border: 0; cursor: pointer; text-align: left; }
 .appointment-summary-row:hover { color: var(--primary-color); }
 .appointment-summary-row:not(.is-filled) .appointment-summary-value { color: var(--primary-color); }
@@ -509,8 +539,8 @@ input.is-error,
 .form-group { scroll-margin-top: 64px; }
 .appointment-error { margin-top: 10px; }
 
-.form-page.appointment-phase { background: var(--bg-white); border-top: 1px solid var(--border-color); margin: 0 calc(-1 * var(--form-inline-padding)) -40px; padding: 24px var(--form-inline-padding); }
-.appointment-consultation { text-align: center; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); }
+.appointment-phase .step-nav-btns { margin-bottom: 0; }
+.appointment-consultation { text-align: center; margin-bottom: 24px; }
 .consultation-title { font-size: 21px; margin-bottom: 14px; }
 .appointment-consultation-image { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto 14px; }
 .consultation-description { font-size: 14px; line-height: 1.8; text-align: left; }
@@ -570,7 +600,9 @@ body.appointment-dialog-open { overflow: hidden; }
 .thanks-hero h2 { font-size: clamp(21px, 5.4vw, 26px); margin-bottom: 10px; line-height: 1.5; }
 .thanks-hero p, .thanks-section p { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
 
-.thanks-section {
+/* 前半Thanksの相談ブロックも最終Thanksと同じ外観にする。 */
+.thanks-section,
+.appointment-phase #investment-form {
     background: var(--bg-white); border: 1px solid var(--border-color);
     border-radius: var(--radius-btn); padding: 20px; margin-bottom: 16px;
 }
@@ -876,11 +908,15 @@ body.modal-open {
     }
 
     .form-wrapper.without-banner { padding-top: 22px; }
-    .thanks-section { padding: 16px; }
+    .thanks-section,
+    .appointment-phase #investment-form { padding: 16px; }
 
-    .form-page.appointment-phase { margin: 0 calc(-1 * var(--form-inline-padding)) -20px; padding: 20px var(--form-inline-padding); }
+    #btn-prev,
+    #step-nav:not(.is-submit) #btn-next { padding-inline: 22px; }
+    #btn-prev::before { left: 10px; }
+    #step-nav:not(.is-submit) #btn-next::after { right: 10px; }
 
-    .appointment-consultation { padding-bottom: 20px; margin-bottom: 20px; }
+    .appointment-consultation { margin-bottom: 20px; }
     .thanks-phone { font-size: clamp(17px, 5.6vw, 24px); gap: 6px; white-space: nowrap; }
     .thanks-phone-icon { width: 34px; height: 22px; }
     .thanks-footer-content { padding-top: 30px; padding-bottom: 20px; }

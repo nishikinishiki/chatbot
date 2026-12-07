@@ -522,9 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
         image.alt = info.imageAlt;
         consultation.append(node('h2', 'consultation-title', info.title), image,
             node('p', 'consultation-description', info.description));
-        group.append(consultation,
-            node('h2', 'appointment-title', config.title),
-            node('p', 'appointment-instruction', config.instruction));
+        group.append(consultation, node('h2', 'appointment-title', config.title));
 
         const summary = node('div', 'appointment-summary');
         const error = node('p', 'error-text-message appointment-error');
@@ -888,6 +886,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function scrollThanksToTop(heading) {
+        cancelQuestionScroll();
+        cancelButtonScroll();
+        if (heading) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
     function renderStep(scroll = true) {
         cancelQuestionScroll();
         cancelButtonScroll();
@@ -915,7 +923,7 @@ document.addEventListener('DOMContentLoaded', () => {
         next.classList.toggle('btn-red', red);
         next.classList.toggle('btn-raised', red);
         next.classList.toggle('btn-blue', !red);
-        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ >';
+        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ';
         prev.hidden = currentIndex === 0;
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
         nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
@@ -925,7 +933,9 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePhaseMessage();
         updateStepIndicator();
         refreshButton();
-        if (scroll) {
+        if (!initial && currentIndex === 0) {
+            scrollThanksToTop(phaseMessage.querySelector('.phase-heading'));
+        } else if (scroll) {
             if (!prefersReducedMotion() && panel.animate) panel.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
             const bounds = panel.getBoundingClientRect();
             const header = document.querySelector('.site-header');
@@ -1382,6 +1392,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showThanks() {
+        cancelQuestionScroll();
         cancelButtonScroll();
         updatePhaseMessage(true);
         updateStepIndicator(true);
@@ -1390,7 +1401,7 @@ document.addEventListener('DOMContentLoaded', () => {
         byId('page-thanks').classList.add('active');
         byId('step-footer').hidden = false;
         renderBanner();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        scrollThanksToTop(byId('page-thanks').querySelector('.thanks-hero h2'));
     }
 
     next.addEventListener('click', advance);
