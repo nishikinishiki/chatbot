@@ -554,11 +554,6 @@ input.is-error,
     margin-bottom: 8px;
 }
 
-.appointment-table-legend + .appointment-week-nav {
-    margin-top: 8px;
-    margin-bottom: 0;
-}
-
 .button--week {
     width: auto;
     min-height: 30px;
@@ -806,9 +801,11 @@ body.modal-open {
     --modal-inset: 24px;
     --modal-radius: 10px;
     --modal-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
-    top: calc(var(--appointment-viewport-top, 0px) + var(--appointment-viewport-height, 100dvh) / 2);
-    max-height: calc(var(--appointment-viewport-height, 100dvh) - var(--modal-inset));
-    transform: translate(-50%, -50%);
+    --modal-top-gap: 12px;
+    --modal-bottom-gap: 12px;
+    top: calc(var(--appointment-viewport-top, 0px) + var(--modal-top-gap));
+    max-height: calc(var(--appointment-viewport-height, 100dvh) - var(--modal-top-gap) - var(--modal-bottom-gap));
+    transform: translateX(-50%);
 }
 
 .modal--appointment .modal-body {
@@ -1206,6 +1203,8 @@ body.modal-open {
 
     .modal--appointment {
         --modal-inset: 16px;
+        --modal-top-gap: 4px;
+        --modal-bottom-gap: 10px;
     }
 
     .modal--appointment .modal-body {

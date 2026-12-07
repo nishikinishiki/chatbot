@@ -1027,29 +1027,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         bindModal(dialog, close, closeCalendar);
 
-        function weekNav() {
-            const nav = node('div', 'appointment-week-nav');
-            const back = button('button button--secondary button--week', '‹ 前の一週間');
-            const forward = button('button button--secondary button--week', '次の一週間 ›');
-            function changeWeek(delta) {
-                if (busy || appointmentWeek + delta < 0) return;
-                appointmentWeek += delta;
-                renderCalendar();
-                (delta < 0 && !back.disabled ? back : forward).focus({ preventScroll: true });
-            }
-            back.onclick = () => changeWeek(-1);
-            forward.onclick = () => changeWeek(1);
-            nav.append(back, forward);
-            return { nav, back };
+        const weekNav = node('div', 'appointment-week-nav');
+        const back = button('button button--secondary button--week', '‹ 前の一週間');
+        const forward = button('button button--secondary button--week', '次の一週間 ›');
+        function changeWeek(delta) {
+            if (busy || appointmentWeek + delta < 0) return;
+            appointmentWeek += delta;
+            renderCalendar();
+            (delta < 0 && !back.disabled ? back : forward).focus({ preventScroll: true });
         }
-
-        const topNav = weekNav();
-        const bottomNav = weekNav();
-        calendar.append(topNav.nav, scroller, node('p', 'appointment-table-legend', appointment.legend), bottomNav.nav);
+        back.onclick = () => changeWeek(-1);
+        forward.onclick = () => changeWeek(1);
+        weekNav.append(back, forward);
+        calendar.append(weekNav, scroller, node('p', 'appointment-table-legend', appointment.legend));
 
         // 週の変更時は日時表のみ再生成する。
         function renderCalendar() {
-            topNav.back.disabled = bottomNav.back.disabled = appointmentWeek === 0;
+            back.disabled = appointmentWeek === 0;
             cells = [];
             const start = appointmentToday();
             start.setDate(start.getDate() + appointmentWeek * 7);
