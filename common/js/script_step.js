@@ -117,6 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const phaseMessage = byId('phase-message');
     const thanksPage = byId('page-thanks');
     const reported = new Map();
+    const completedQuestions = new Set();
     let currentIndex = 0;
     let busy = false;
     let controls = new Map();
@@ -133,6 +134,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     getUtmParameters(new URLSearchParams(window.location.search));
     state.currentSessionId = generateSessionId();
+
+    // EFO計測：既存の回答確定・広告CV計測とは独立させる。
+    function track(event, { question_id = null, button_id = null, link_id = null } = {}) {
+        if (STEP_PREVIEW_ENABLED || !window.dataLayer) return;
+        window.dataLayer.push({
+            event,
+            form_variant: window.location.pathname,
+            form_step: state.screen === 'initial' ? 'step' + (currentIndex + 1) : state.screen,
+            // GTMのデータレイヤーに前イベントの識別値を残さない。
+            question_id, button_id, link_id
+        });
+    }
+
+    function trackComplete(id) {
+        if (completedQuestions.has(id)) return;
+        completedQuestions.add(id);
+        track('question_complete', { question_id: id });
+    }
+
+    function trackButton(id, questionId = null) {
+        track('button_click', { button_id: id, question_id: questionId });
+    }
+
+    function trackLink(id) {
+        track('link_click', { link_id: id });
+    }
 
     // DOM生成
     function node(tag, cls, text) {
@@ -300,6 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 回答更新
     function setAnswer(q, answer) {
         state.answers.set(q.id, answer);
+        if (valid(q)) trackComplete(q.id);
         setError(q, false);
         refreshButton(true);
     }
@@ -386,6 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buttons.push({ el, opt });
             el.onclick = () => {
                 if (busy) return;
+                trackButton('answer', q.id);
                 const wasValid = valid(q);
                 setAnswer(q, opt);
                 update();
@@ -401,7 +430,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const q = STEP_CONSENT;
         const consent = node('p', 'form-note step-submit-lead');
         const link = button('button-link', q.privacy_policy_link_text);
-        link.onclick = () => openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
+        link.onclick = () => {
+            trackLink('privacy_policy');
+            return openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
+        };
         const terms = button('button-link', '進呈条件の詳細');
         terms.onclick = openGiftTermsModal;
         consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
@@ -633,9 +665,13 @@ document.addEventListener('DOMContentLoaded', () => {
         trigger?.focus({ preventScroll: true });
     }
 
-    function bindModal(dialog, closeButton, onClose) {
+    function bindModal(dialog, closeButton, onClose, questionId = () => null) {
         closeButton.setAttribute('aria-label', '閉じる');
-        closeButton.onclick = onClose;
+        closeButton.onclick = () => {
+            if (!dialog.open) return;
+            trackButton('close_modal', questionId());
+            onClose();
+        };
         dialog.addEventListener('cancel', e => {
             e.preventDefault();
             onClose();
@@ -670,6 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openGiftTermsModal() {
+        trackLink('gift_terms');
         return openDocumentModal(termsUrl(), GIFT_TERMS_CONFIG);
     }
 
@@ -693,6 +730,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.href = url;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
+            link.onclick = () => trackLink(config === GIFT_TERMS_CONFIG ? 'gift_terms_fallback' : 'privacy_policy_fallback');
             body.replaceChildren(node('p', '', config.error_text), link);
         }
         modal.setAttribute('aria-label', config.dialog_label);
@@ -737,6 +775,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function createEbookButton() {
         const a = node('a', 'button button--primary button--external');
         setExternalLink(a, STEP_EBOOK.url + window.location.search);
+        a.onclick = () => trackLink('ebook');
         a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.append(
             decorativeIcon('button-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>'),
@@ -939,6 +978,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function openCalendar(index) {
             if (busy || dialog.open) return;
+            trackButton('open_calendar', prefs[index].key);
             cancelButtonScroll();
             cancelQuestionScroll();
             preferredIndex = index;
@@ -989,6 +1029,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             state.appointments[preferredIndex] = { date, time, other };
+            trackComplete(prefs[preferredIndex].key);
             if (time !== appointment.other.value) reported.delete(prefs[preferredIndex].key + '_time_other');
             showError(submitError);
             updateSummary();
@@ -998,6 +1039,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function selectSlot(el, date, slot) {
             if (busy || el.disabled || preferredIndex === null) return;
+            trackButton('answer', prefs[preferredIndex].key);
             if (slot.value !== appointment.other.value) {
                 saveSelection(date, slot.value);
                 return;
@@ -1022,7 +1064,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setOtherError();
         });
         confirm.onclick = () => {
-            if (preferredIndex === null || !pendingOtherDate) return;
+            if (preferredIndex === null || !pendingOtherDate || confirm.disabled || busy) return;
+            trackButton('confirm_other_time', prefs[preferredIndex].key);
             const value = otherInput.value.trim();
             if (!value) return;
             if (duplicateAppointment({ date: pendingOtherDate, time: appointment.other.value, other: value },
@@ -1038,13 +1081,14 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             if (!confirm.disabled) confirm.onclick();
         });
-        bindModal(dialog, close, closeCalendar);
+        bindModal(dialog, close, closeCalendar, () => prefs[preferredIndex]?.key);
 
         const weekNav = node('div', 'appointment-week-nav');
         const back = button('button button--secondary button--week', '‹ 前の一週間');
         const forward = button('button button--secondary button--week', '次の一週間 ›');
         function changeWeek(delta) {
-            if (busy || appointmentWeek + delta < 0) return;
+            if (busy || appointmentWeek + delta < 0 || preferredIndex === null) return;
+            trackButton(delta < 0 ? 'previous_week' : 'next_week', prefs[preferredIndex].key);
             appointmentWeek += delta;
             renderCalendar();
             (delta < 0 && !back.disabled ? back : forward).focus({ preventScroll: true });
@@ -1379,6 +1423,7 @@ document.addEventListener('DOMContentLoaded', () => {
         phoneIcon.setAttribute('aria-hidden', 'true');
         phone.append(phoneIcon, node('span', '', config.contact.phone));
         setExternalLink(phone, 'tel:' + config.contact.phone.replace(/[^0-9+]/g, ''));
+        phone.onclick = () => trackLink('contact_phone');
         const hours = node('p', 'thanks-hours');
         config.contact.hours.forEach(line => hours.append(node('span', '', line)));
         contact.append(phone, hours);
@@ -1454,9 +1499,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // イベント登録・初期実行
     bindModal(modal, byId('ok-gift-terms-modal'), closeGiftTermsModal);
 
-    next.addEventListener('click', advance);
+    next.addEventListener('click', () => {
+        if (busy || next.disabled || nav.hidden || state.screen === 'thanks') return;
+        trackButton(state.screen === 'appointment' ? 'request_appointment'
+            : currentIndex === STEPS.length - 1 ? 'request_material' : 'next');
+        return advance();
+    });
     prev.addEventListener('click', () => {
-        if (!busy && currentIndex > 0) { currentIndex--; renderStep(); }
+        if (!busy && currentIndex > 0 && state.screen === 'initial') {
+            trackButton('back');
+            currentIndex--;
+            renderStep();
+        }
     });
     form.addEventListener('submit', e => { e.preventDefault(); });
     form.addEventListener('keydown', e => {
@@ -1480,4 +1534,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (state.screen === 'initial' && currentIndex === 0) prepareBanner('later');
     renderStep(false);
+    track('form_view');
 });
