@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 q.answer_method === 'time-table' ? STEP_VALIDATION.appointment : STEP_VALIDATION.fallback);
         ctl.error.textContent = invalid ? message : '';
         ctl.error.style.display = invalid ? 'block' : 'none';
-        ctl.group.querySelectorAll('input, .choice-btn-group').forEach(el => el.classList.toggle('is-error', invalid));
+        ctl.group.querySelectorAll('input, .answer-grid').forEach(el => el.classList.toggle('is-error', invalid));
         ctl.group.setAttribute('aria-invalid', String(invalid));
     }
 
@@ -344,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 前半フォームの描画
-    function makeInput(q, conf, group, i = null) {
+    function makeInput(q, conf, i = null) {
         const id = 'answer-' + q.id + (i === null ? '' : '-' + i);
         const input = node('input');
         input.id = id;
@@ -390,16 +390,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
-        group.append(input);
+        return input;
     }
 
-    function drawChoices(q, group) {
+    function drawChoices(q, grid) {
         const options = visibleOptions(q);
         const card = q.choiceStyle === 'card';
-        const twoColumns = q.columns === 2 || (q.columns !== 1 && options.length > 3);
-        const wrap = node('div', 'choice-btn-group' + (twoColumns || card ? ' cols-2' : ''));
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', q.item || q.id);
+        grid.setAttribute('role', 'group');
+        grid.setAttribute('aria-label', q.item || q.id);
         // 複数のラベルが同一の送信値を持つ職業等でも、選んだボタンだけを着色する。
         const selectionKey = draftKey(q) + ':label';
         let selectedLabel = drafts.get(selectionKey) || options.find(o => o.value === read(q))?.label;
@@ -410,14 +408,14 @@ document.addEventListener('DOMContentLoaded', () => {
             el.setAttribute('aria-pressed', String(selected));
         });
         options.forEach(opt => {
-            const el = button('choice-btn' + (card ? ' choice-btn--card' : ''), '');
+            const el = button(card ? 'choice choice--card' : 'choice', '');
             if (opt.iconImage) {
-                const image = node('img', 'choice-icon-image');
+                const image = node('img', 'choice-icon');
                 image.src = opt.iconImage;
                 image.alt = '';
                 el.append(image);
             }
-            el.append(node('span', 'choice-text', opt.label));
+            el.append(document.createTextNode(opt.label));
             buttons.push({ el, opt });
             el.onclick = () => {
                 if (busy) return;
@@ -430,18 +428,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentIndex === 0 && currentGroup.length === 1 && valid(q)) advance();
                 else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
-            wrap.append(el);
+            grid.append(el);
         });
         update();
-        group.append(wrap);
     }
 
     function drawConsent(group) {
         const q = STEP_CONSENT;
-        const consent = node('p', 'page-lead step-submit-lead');
-        const link = button('inline-link-btn', q.privacy_policy_link_text);
+        const consent = node('p', 'form-note step-submit-lead');
+        const link = button('button-link', q.privacy_policy_link_text);
         link.onclick = () => openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
-        const terms = button('inline-link-btn', '進呈条件の詳細');
+        const terms = button('button-link', '進呈条件の詳細');
         terms.onclick = openGiftTermsModal;
         consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
             document.createTextNode('をご確認のうえ、「' + q.submit_button_text + '」を押してください。'));
@@ -450,20 +447,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function drawQuestion(q) {
         const type = q.answer_method;
-        const cls = 'form-group' + (type === 'text-pair' ? ' name-group' : type === 'text' ? ' contact-field' : q.id === 'digital_gift_choice' ? ' gift-group' : '');
-        const group = node('div', cls);
+        const group = node('div', 'question');
         group.dataset.questionId = q.id;
-        if (q.question) group.append(node('h2', 'question-title', q.question));
-        if (type === 'single-choice') drawChoices(q, group);
-        else if (type === 'text-pair') {
-            const row = node('div', 'form-row');
-            q.inputs.forEach((conf, i) => {
-                const col = node('div', 'form-group');
-                makeInput(q, conf, col, i); row.append(col);
-            });
-            group.append(row);
-        } else if (type === 'text') makeInput(q, q, group);
-        else throw new Error('未対応の回答形式: ' + type);
+        if (q.question) {
+            group.append(node('h2', q.titleAlign === 'left' ? 'question-title align-left' : 'question-title', q.question));
+        }
+        if (type === 'text') {
+            group.append(makeInput(q, q));
+        } else {
+            const grid = node('div', q.columns === 2 ? 'answer-grid cols-2' : 'answer-grid');
+            if (type === 'single-choice') drawChoices(q, grid);
+            else if (type === 'text-pair') q.inputs.forEach((conf, i) => grid.append(makeInput(q, conf, i)));
+            else throw new Error('未対応の回答形式: ' + type);
+            group.append(grid);
+        }
         const error = node('div', 'error-text-message');
         error.id = 'error-' + q.id;
         error.setAttribute('role', 'alert');
@@ -513,20 +510,19 @@ document.addEventListener('DOMContentLoaded', () => {
         currentGroup = groups[currentIndex].items;
         controls = new Map();
         fields.replaceChildren();
-        const panel = node('div', 'form-step');
-        panel.dataset.step = String(currentIndex + 1);
+        fields.dataset.step = String(currentIndex + 1);
         const initial = state.currentFlow === 'initial';
         const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
         byId('page-input').classList.toggle('appointment-phase', appointment);
         if (appointment) {
-            drawAppointmentPicker(panel);
+            drawAppointmentPicker(fields);
             const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
-            currentGroup.filter(q => !appointmentIds.includes(q.id)).forEach(q => panel.append(drawQuestion(q)));
-        } else currentGroup.forEach(q => panel.append(drawQuestion(q)));
+            currentGroup.filter(q => !appointmentIds.includes(q.id)).forEach(q => fields.append(drawQuestion(q)));
+        } else currentGroup.forEach(q => fields.append(drawQuestion(q)));
         const last = currentIndex === groups.length - 1;
-        if (initial && last) drawConsent(panel);
-        fields.append(panel);
+        if (initial && last) drawConsent(fields);
         nav.classList.toggle('is-submit', last);
+        next.classList.toggle('button--next', !last);
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ';
         prev.hidden = currentIndex === 0;
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
@@ -547,8 +543,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!initial && currentIndex === 0) {
             scrollThanksToTop(phaseMessage.querySelector('.phase-heading'));
         } else if (scroll) {
-            if (!prefersReducedMotion() && panel.animate) panel.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-            const bounds = panel.getBoundingClientRect();
+            if (!prefersReducedMotion() && fields.animate) fields.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+            const bounds = fields.getBoundingClientRect();
             const header = document.querySelector('.site-header');
             if (window.scrollY > 0 && (bounds.top < (header?.getBoundingClientRect().bottom || 0) || bounds.top > window.innerHeight - 60)) {
                 window.scrollTo({ top: 0, behavior: 'instant' });
@@ -588,8 +584,8 @@ document.addEventListener('DOMContentLoaded', () => {
             layer.append(el);
         });
         if (firstStep) {
-            const terms = node('p', 'page-lead banner-terms');
-            const link = button('inline-link-btn', GIFT_TERMS_CONFIG.link_text_clickable);
+            const terms = node('p', 'form-note banner-terms');
+            const link = button('button-link', GIFT_TERMS_CONFIG.link_text_clickable);
             link.onclick = openGiftTermsModal;
             terms.append(document.createTextNode(GIFT_TERMS_CONFIG.link_text_prefix), link);
             layer.append(terms);
@@ -735,19 +731,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function decorativeIcon(cls, paths) {
-        const icon = node('span', cls);
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('class', cls);
         icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', 'currentColor');
+        icon.setAttribute('stroke-width', '1.8');
+        icon.setAttribute('stroke-linecap', 'round');
+        icon.setAttribute('stroke-linejoin', 'round');
+        icon.innerHTML = paths;
         return icon;
     }
 
     function createEbookButton() {
-        const a = node('a', 'btn btn-red ebook-link');
+        const a = node('a', 'button button--primary button--external');
         setExternalLink(a, STEP_EBOOK.url + window.location.search);
         a.target = '_blank'; a.rel = 'noopener noreferrer';
-        const documentIcon = decorativeIcon('ebook-document-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>');
-        const externalIcon = decorativeIcon('ebook-external-icon', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>');
-        a.append(documentIcon, node('span', 'ebook-label', STEP_EBOOK.buttonText), externalIcon);
+        a.append(
+            decorativeIcon('button-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>'),
+            document.createTextNode(STEP_EBOOK.buttonText),
+            decorativeIcon('button-icon button-icon--end', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>')
+        );
         return a;
     }
 
@@ -838,7 +843,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const header = node('div', 'appointment-dialog-header');
         const title = node('h2', 'appointment-dialog-title', config.title);
         title.id = 'appointment-dialog-title';
-        const close = button('modal-ok-btn', '');
+        const close = button('modal-close', '');
         close.setAttribute('aria-label', config.closeDialogLabel);
         header.append(title);
         const surface = node('div', 'appointment-dialog-surface');
@@ -855,7 +860,7 @@ document.addEventListener('DOMContentLoaded', () => {
         otherError.id = 'appointment-other-error';
         otherError.setAttribute('role', 'alert');
         otherInput.setAttribute('aria-describedby', otherError.id);
-        const confirm = button('btn btn-red appointment-other-confirm', config.confirmOtherLabel);
+        const confirm = button('button button--primary appointment-other-confirm', config.confirmOtherLabel);
         otherField.append(otherLabel, otherInput, otherError, confirm);
         otherField.hidden = true;
         body.append(calendar, otherField);
@@ -1071,17 +1076,16 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const end = dates[6];
             const calendarHeader = node('div', 'appointment-calendar-header');
-            const back = button('btn btn-outline appointment-week-nav', '‹');
-            const forward = button('btn btn-outline appointment-week-nav', '›');
+            const back = button('button button--secondary button--small', '‹');
+            const forward = button('button button--secondary button--small', '›');
             back.setAttribute('aria-label', STEP_APPOINTMENT.previousWeekLabel);
             forward.setAttribute('aria-label', STEP_APPOINTMENT.nextWeekLabel);
             back.disabled = appointmentWeek === 0;
             function changeWeek(delta) {
                 if (busy || appointmentWeek + delta < 0) return;
                 appointmentWeek += delta;
-                renderCalendar();
-                const navs = calendar.querySelectorAll('.appointment-week-nav');
-                (delta < 0 && !navs[0].disabled ? navs[0] : navs[1]).focus({ preventScroll: true });
+                const [previous, nextWeek] = renderCalendar();
+                (delta < 0 && !previous.disabled ? previous : nextWeek).focus({ preventScroll: true });
             }
             back.onclick = () => changeWeek(-1);
             forward.onclick = () => changeWeek(1);
@@ -1124,6 +1128,7 @@ document.addEventListener('DOMContentLoaded', () => {
             calendar.append(scroller, node('p', 'appointment-table-legend', STEP_APPOINTMENT.legend));
 
             updateSelectedCells();
+            return [back, forward];
         }
 
         updateSummary();

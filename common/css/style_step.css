@@ -5,9 +5,9 @@
 :root {
     --primary-color: #0465b9;
     --primary-hover-color: #034e90;
-    --next-btn-color: #d9101d;
-    --next-btn-hover-color: #b80c17;
-    --next-btn-shadow-color: #960811;
+    --button-primary-color: #d9101d;
+    --button-primary-hover-color: #b80c17;
+    --button-primary-shadow-color: #960811;
     --text-dark: #222222;
     --text-muted: #666666;
     --bg-light: #eaf3fc;
@@ -192,35 +192,22 @@ body {
     margin-bottom: 16px;
 }
 
-.form-group {
+.question {
     margin-bottom: 26px;
     scroll-margin-top: 64px;
 }
 
-.form-group.name-group .form-row .form-group {
-    margin-bottom: 0;
-}
-
-.form-row {
-    display: flex;
-    gap: 9px;
-}
-
-.form-row .form-group {
-    flex: 1;
-    min-width: 0;
-}
-
-.choice-btn-group {
+.answer-grid {
     display: grid;
     gap: 9px;
+    grid-template-columns: minmax(0, 1fr);
 }
 
-.choice-btn-group.cols-2 {
+.answer-grid.cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.choice-btn {
+.choice {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -233,6 +220,7 @@ body {
     line-height: 1.35;
     color: var(--text-dark);
     text-align: center;
+    overflow-wrap: anywhere;
     background-color: var(--bg-white);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
@@ -240,14 +228,16 @@ body {
     cursor: pointer;
 }
 
-.choice-btn--card {
+.choice--card {
     flex-direction: column;
     min-height: 140px;
     aspect-ratio: 1.5;
     padding: 18px 10px;
+    line-height: 1.45;
+    white-space: pre-line;
 }
 
-.choice-btn--card .choice-icon-image {
+.choice--card .choice-icon {
     display: block;
     object-fit: contain;
     flex-shrink: 0;
@@ -255,18 +245,18 @@ body {
     height: 58px;
 }
 
-.choice-btn:hover {
+.choice:hover {
     border-color: var(--primary-color);
     background-color: var(--bg-light);
 }
 
-.choice-btn.is-selected {
+.choice.is-selected {
     color: var(--bg-white);
     border-color: var(--primary-color);
     background-color: var(--primary-color);
 }
 
-.choice-btn.is-selected .choice-icon-image {
+.choice.is-selected .choice-icon {
     filter: brightness(0) invert(1);
 }
 
@@ -302,7 +292,7 @@ input:focus {
 }
 
 input.is-error,
-.choice-btn-group.is-error .choice-btn:not(.is-selected) {
+.answer-grid.is-error .choice:not(.is-selected) {
     border-color: var(--error-color);
     background-color: var(--error-bg);
 }
@@ -315,9 +305,7 @@ input.is-error,
     text-align: center;
 }
 
-.contact-field .question-title,
-.name-group .question-title,
-.gift-group .question-title {
+.question-title.align-left {
     text-align: left;
 }
 
@@ -325,34 +313,23 @@ input.is-error,
     margin: 12px 0;
 }
 
-.choice-btn--card .choice-text {
-    line-height: 1.45;
-    white-space: pre-line;
-}
-
-.gift-group .choice-btn {
-    overflow-wrap: anywhere;
-}
-
 /* ボタン・ナビゲーション */
 
-.page-lead {
+.form-note {
     font-size: 9px;
     color: var(--text-muted);
 }
 
-.page-lead a,
-.inline-link-btn {
+.button-link {
     color: var(--text-dark);
     text-decoration: underline;
 }
 
-.page-lead a:hover,
-.inline-link-btn:hover {
+.button-link:hover {
     text-decoration: none;
 }
 
-.inline-link-btn {
+.button-link {
     display: inline;
     padding: 0;
     font: inherit;
@@ -361,35 +338,35 @@ input.is-error,
     cursor: pointer;
 }
 
-.step-nav-btns {
+.form-nav {
     display: flex;
     gap: 10px;
     margin-top: 16px;
     margin-bottom: 16px;
 }
 
-#step-nav:not(.is-submit) {
+.form-nav:not(.is-submit) {
     margin-top: 36px;
 }
 
-.step-nav-btns .btn-prev {
+.button--back {
     flex: 0 0 30%;
 }
 
-#btn-next {
+.form-nav > .button--primary {
     flex: 1;
 }
 
 /* 文字は中央のまま、戻る・次への矢印のみ左右端に配置する。 */
 
-#btn-prev,
-#step-nav:not(.is-submit) #btn-next {
+.button--back,
+.button--next {
     position: relative;
     padding-inline: 26px;
 }
 
-#btn-prev::before,
-#step-nav:not(.is-submit) #btn-next::after {
+.button--back::before,
+.button--next::after {
     position: absolute;
     top: 50%;
     width: 8px;
@@ -399,17 +376,17 @@ input.is-error,
     border-width: 0 2px 2px 0;
 }
 
-#btn-prev::before {
+.button--back::before {
     left: 14px;
     transform: translateY(-50%) rotate(135deg);
 }
 
-#step-nav:not(.is-submit) #btn-next::after {
+.button--next::after {
     right: 14px;
     transform: translateY(-50%) rotate(-45deg);
 }
 
-.btn {
+.button {
     display: block;
     width: 100%;
     padding: 18px;
@@ -423,25 +400,25 @@ input.is-error,
     cursor: pointer;
 }
 
-.btn-red {
+.button--primary {
     color: var(--bg-white);
-    background-color: var(--next-btn-color);
+    background-color: var(--button-primary-color);
 }
 
-.btn-red:hover:not(:disabled) {
-    background-color: var(--next-btn-hover-color);
+.button--primary:hover:not(:disabled) {
+    background-color: var(--button-primary-hover-color);
 }
 
-.btn-raised {
-    box-shadow: 0 4px 0 var(--next-btn-shadow-color);
+.button--raised {
+    box-shadow: 0 4px 0 var(--button-primary-shadow-color);
 }
 
-.btn-raised:hover:not(:disabled) {
-    box-shadow: 0 2px 0 var(--next-btn-shadow-color);
+.button--raised:hover:not(:disabled) {
+    box-shadow: 0 2px 0 var(--button-primary-shadow-color);
     transform: translateY(2px);
 }
 
-.btn-red:disabled {
+.button--primary:disabled {
     color: var(--disabled);
     background-color: var(--bg-grey);
     border: 1px solid var(--border-color);
@@ -450,17 +427,17 @@ input.is-error,
     cursor: not-allowed;
 }
 
-.btn-outline {
+.button--secondary {
     color: var(--text-dark);
     background-color: var(--bg-white);
     border: 1px solid var(--border-color);
 }
 
-.btn-outline:hover:not(:disabled) {
+.button--secondary:hover:not(:disabled) {
     background-color: var(--bg-light);
 }
 
-.ebook-link {
+.button--external {
     position: relative;
     display: flex;
     align-items: center;
@@ -470,40 +447,39 @@ input.is-error,
     margin: 12px auto 0;
     padding-inline: 38px;
     text-decoration: none;
-    border: 1px solid var(--next-btn-color);
+    border: 1px solid transparent;
 }
 
-.ebook-link:hover {
-    border-color: var(--next-btn-hover-color);
-}
-
-.ebook-document-icon,
-.ebook-external-icon {
-    display: flex;
-    align-items: center;
+.button-icon {
     flex-shrink: 0;
-}
-
-.ebook-document-icon svg {
     width: 21px;
     height: 21px;
 }
 
-.ebook-external-icon {
+.button-icon--end {
     position: absolute;
     right: 16px;
     top: 50%;
+    width: 18px;
+    height: 18px;
     transform: translateY(-50%);
 }
 
-.ebook-external-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.step-nav-btns .btn-prev:disabled {
+.button--secondary:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+.button--small {
+    width: 40px;
+    min-height: 40px;
+    padding: 4px;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.button--small:disabled {
+    opacity: 0.4;
 }
 
 /* バナー */
@@ -591,19 +567,6 @@ input.is-error,
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 10px;
-}
-
-.appointment-week-nav {
-    width: 40px;
-    min-height: 40px;
-    padding: 4px;
-    font-size: 22px;
-    line-height: 1;
-}
-
-.appointment-week-nav:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
 }
 
 .appointment-week-range {
@@ -743,15 +706,10 @@ input.is-error,
 }
 
 .appointment-summary-icon {
-    display: flex;
-    align-items: center;
     flex-shrink: 0;
-    color: var(--primary-color);
-}
-
-.appointment-summary-icon svg {
     width: 19px;
     height: 19px;
+    color: var(--primary-color);
 }
 
 .appointment-summary-row + .appointment-summary-row {
@@ -774,7 +732,7 @@ input.is-error,
     margin-top: 10px;
 }
 
-.appointment-phase .step-nav-btns {
+.appointment-phase .form-nav {
     margin-bottom: 0;
 }
 
@@ -941,10 +899,6 @@ body.appointment-dialog-open {
 .thanks-library,
 .thanks-contact {
     text-align: center;
-}
-
-.thanks-library .ebook-link {
-    margin-bottom: 0;
 }
 
 .thanks-phone {
@@ -1165,7 +1119,7 @@ body.modal-open {
     margin-top: 0;
 }
 
-.modal-ok-btn {
+.modal-close {
     position: relative;
     align-self: flex-end;
     flex: 0 0 44px;
@@ -1177,8 +1131,8 @@ body.modal-open {
     cursor: pointer;
 }
 
-.modal-ok-btn::before,
-.modal-ok-btn::after {
+.modal-close::before,
+.modal-close::after {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -1189,15 +1143,15 @@ body.modal-open {
     transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.modal-ok-btn::after {
+.modal-close::after {
     transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-.modal-ok-btn:hover {
+.modal-close:hover {
     opacity: 0.75;
 }
 
-.modal-ok-btn:focus-visible {
+.modal-close:focus-visible {
     outline: 2px solid #fff;
     outline-offset: -3px;
 }
@@ -1216,18 +1170,18 @@ body.modal-open {
     border: 0;
 }
 
-.btn.is-sending:disabled {
+.button.is-sending:disabled {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     color: var(--bg-white);
-    background: var(--next-btn-hover-color);
+    background: var(--button-primary-hover-color);
     border: 0;
     cursor: wait;
 }
 
-.btn.is-sending::before {
+.button.is-sending::before {
     flex: 0 0 auto;
     width: 17px;
     height: 17px;
@@ -1293,39 +1247,35 @@ body.modal-open {
         font-size: 10px;
     }
 
-    .form-row,
-    .step-nav-btns {
+    .answer-grid,
+    .form-nav {
         gap: 8px;
     }
 
-    .choice-btn-group {
-        gap: 7px;
-    }
-
-    .choice-btn:not(.choice-btn--card) {
+    .choice:not(.choice--card) {
         min-height: 50px;
         padding: 12px 8px;
     }
 
-    .step-nav-btns .btn {
+    .form-nav .button {
         padding: 16px 8px;
         font-size: 14px;
     }
 
-    .step-nav-btns .btn-prev {
+    .button--back {
         flex: 0 0 28%;
     }
 
-    #btn-prev,
-    #step-nav:not(.is-submit) #btn-next {
+    .form-nav .button--back,
+    .form-nav .button--next {
         padding-inline: 22px;
     }
 
-    #btn-prev::before {
+    .button--back::before {
         left: 10px;
     }
 
-    #step-nav:not(.is-submit) #btn-next::after {
+    .button--next::after {
         right: 10px;
     }
 
@@ -1465,7 +1415,7 @@ body.modal-open {
         scroll-behavior: auto !important;
     }
 
-    .btn.is-sending::before {
+    .button.is-sending::before {
         animation: none !important;
     }
 }

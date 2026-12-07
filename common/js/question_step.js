@@ -75,6 +75,7 @@ const initialQuestions = [
         item: "年収",
         question: "ご年収は？",
         answer_method: "single-choice",
+        columns: 2,
         options: [
             {
                 label: "500万円未満",
@@ -115,6 +116,7 @@ const initialQuestions = [
         item: "職業",
         question: "ご職業は？",
         answer_method: "single-choice",
+        columns: 2,
         options: [
             { label: "会社員 (上場企業)", value: "会社員（上場企業）" },
             { label: "会社員 (その他)", value: "会社員（その他）" },
@@ -136,6 +138,7 @@ const initialQuestions = [
         item: "年齢",
         question: "ご年齢は？",
         answer_method: "single-choice",
+        columns: 2,
         options: [
             {
                 label: "20歳未満",
@@ -167,7 +170,9 @@ const initialQuestions = [
         id: "name_kanji",
         item: "お名前",
         answer_method: "text-pair",
+        columns: 2,
         question: "お名前",
+        titleAlign: "left",
         inputs: [
             { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
             { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
@@ -179,6 +184,7 @@ const initialQuestions = [
         id: "email_address",
         item: "メールアドレス",
         question: "メールアドレス",
+        titleAlign: "left",
         placeholder: "user@example.com",
         answer_method: "text",
         type: "email",
@@ -195,6 +201,7 @@ const initialQuestions = [
         id: "phone_number",
         item: "電話番号",
         question: "電話番号",
+        titleAlign: "left",
         placeholder: "09012345678",
         answer_method: "text",
         type: "tel",
@@ -211,6 +218,7 @@ const initialQuestions = [
         id: "digital_gift_choice",
         item: "希望デジタルギフト",
         question: "ご希望のデジタルギフトの種類",
+        titleAlign: "left",
         answer_method: "single-choice",
         columns: 2,
         options: [

@@ -43,9 +43,9 @@
             <form id="investment-form" novalidate>
                 <div id="step-fields"></div>
                 <p id="submit-error" class="error-text-message" role="alert"></p>
-                <div class="step-nav-btns" id="step-nav">
-                    <button type="button" class="btn btn-outline btn-prev" id="btn-prev">戻る</button>
-                    <button type="button" class="btn btn-red btn-raised" id="btn-next">次へ</button>
+                <div class="form-nav" id="step-nav">
+                    <button type="button" class="button button--secondary button--back" id="btn-prev">戻る</button>
+                    <button type="button" class="button button--primary button--raised button--next" id="btn-next">次へ</button>
                 </div>
             </form>
         </section>
@@ -56,7 +56,7 @@
     <!-- 規約共通モーダル -->
     <div id="gift-terms-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="modal-shell">
-            <button type="button" id="ok-gift-terms-modal" class="modal-ok-btn"></button>
+            <button type="button" id="ok-gift-terms-modal" class="modal-close"></button>
             <div class="modal-dialog">
                 <div id="gift-terms-body" class="modal-body"></div>
             </div>
