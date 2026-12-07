@@ -462,18 +462,6 @@ input.is-error,
     cursor: not-allowed;
 }
 
-.button--small {
-    width: 40px;
-    min-height: 40px;
-    padding: 4px;
-    font-size: 22px;
-    line-height: 1;
-}
-
-.button--small:disabled {
-    opacity: 0.4;
-}
-
 /* バナー */
 
 .banner-wrapper {
@@ -559,18 +547,24 @@ input.is-error,
     margin: 16px 0;
 }
 
-.appointment-calendar-header {
+.appointment-week-nav {
     display: flex;
-    align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
-.appointment-week-range {
-    font-size: 13px;
-    font-weight: 700;
-    text-align: center;
+.appointment-table-legend + .appointment-week-nav {
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+
+.button--week {
+    width: auto;
+    min-height: 30px;
+    padding: 5px 12px;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .appointment-table-scroll {
@@ -598,14 +592,22 @@ input.is-error,
     background: var(--bg-grey);
 }
 
+.appointment-time-column {
+    width: 68px;
+}
+
 .appointment-table th.appointment-time-heading {
-    width: 52px;
     white-space: nowrap;
     background: var(--bg-white);
 }
 
 .appointment-table thead th {
     background: var(--bg-white);
+}
+
+.appointment-month {
+    font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .appointment-table .sunday {
@@ -814,17 +816,6 @@ body.modal-open {
     top: calc(var(--appointment-viewport-top, 0px) + var(--appointment-viewport-height, 100dvh) / 2);
     max-height: calc(var(--appointment-viewport-height, 100dvh) - var(--modal-inset));
     transform: translate(-50%, -50%);
-}
-
-.appointment-dialog-header {
-    flex-shrink: 0;
-    padding: 14px 18px;
-    text-align: center;
-}
-
-.appointment-dialog-title {
-    font-size: 17px;
-    font-weight: 700;
 }
 
 .modal--appointment .modal-body {
@@ -1235,20 +1226,12 @@ body.modal-open {
         --modal-inset: 16px;
     }
 
-    .appointment-dialog-header {
-        padding: 8px 12px;
-    }
-
-    .appointment-dialog-title {
-        font-size: 14px;
-    }
-
     .modal--appointment .modal-body {
         padding: 12px 10px 16px;
     }
 
-    .appointment-table th.appointment-time-heading {
-        width: 46px;
+    .appointment-time-column {
+        width: 60px;
     }
 
     .appointment-cell {

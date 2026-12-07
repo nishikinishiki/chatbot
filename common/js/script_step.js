@@ -8,7 +8,7 @@ const state = {
     currentSessionId: '',
     screen: 'initial',
     userResponses: {},
-    additionalUserResponses: {},
+    appointments: STEP_APPOINTMENT.preferences.map(() => ({ date: '', time: '', other: '' })),
     utmParameters: {},
     gaStepCounter: 0
 };
@@ -132,21 +132,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let bannerRevision = 0;
     let buttonScrollTimer = null;
     let questionScrollTimer = null;
-    let appointmentWeek = 0;
     const termsCache = new Map();
-    const questionMap = new Map([...initialQuestions, ...additionalQuestions].map(q => [q.id, q]));
-    const appointmentPrefs = STEP_APPOINTMENT.preferences.map(pref => ({
-        ...pref,
-        dateQuestion: questionMap.get(pref.dateId),
-        otherQuestion: questionMap.get(pref.otherId)
-    }));
-    // 質問追加時の設定漏れ・重複を検出する。
-    for (const [flow, list] of Object.entries({ initial: initialQuestions, additional: additionalQuestions })) {
-        const ids = STEP_GROUPS[flow].flat();
-        if (ids.length !== list.length || new Set(ids).size !== ids.length || list.some(q => !ids.includes(q.id))) {
-            throw new Error('STEP_GROUPSの質問IDが一致しません: ' + flow);
-        }
+    const questionMap = new Map(initialQuestions.map(q => [q.id, q]));
+    const ids = STEP_GROUPS.initial.flat();
+    if (ids.length !== initialQuestions.length || new Set(ids).size !== ids.length ||
+        initialQuestions.some(q => !ids.includes(q.id))) {
+        throw new Error('STEP_GROUPSの質問IDが一致しません');
     }
+    const appointment = STEP_APPOINTMENT;
+    const timeSlots = [...appointment.timeSlots, appointment.other];
     let termsRevision = 0;
     let documentTrigger = null;
 
@@ -169,24 +163,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 回答データ管理
-    function currentFlow() { return state.screen === 'initial' ? 'initial' : 'additional'; }
+    function draftKey(q) { return 'initial:' + q.id; }
 
-    function responses() {
-        return state.screen === 'initial' ? state.userResponses : state.additionalUserResponses;
-    }
-
-    function questions() {
-        return state.screen === 'initial' ? initialQuestions : additionalQuestions;
-    }
-
-    function draftKey(q) { return currentFlow() + ':' + q.id; }
-    function activeQuestion(q, values) {
-        return !q.condition || values[q.condition.key] === q.condition.value;
-    }
-
-    function stored(q, values = responses()) {
+    function stored(q, values = state.userResponses) {
         if (q.answer_method === 'text-pair') return q.inputs.map(input => values[input.key] || '');
-        if (q.answer_method === 'time-table') return { date: values[q.keys.date] || '', time: values[q.keys.time] || '' };
         return values[q.key] ?? '';
     }
 
@@ -194,28 +174,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return drafts.has(draftKey(q)) ? drafts.get(draftKey(q)) : stored(q);
     }
 
-    function writeValue(q, value, target) {
+    function writeValue(q, value, target = state.userResponses) {
         if (q.answer_method === 'text-pair') q.inputs.forEach((input, i) => { target[input.key] = value[i]; });
-        else if (q.answer_method === 'time-table') {
-            target[q.keys.date] = value.date;
-            target[q.keys.time] = value.time;
-        } else if (q.key) target[q.key] = value;
-    }
-
-    function removeValue(q, target) {
-        if (q.answer_method === 'text-pair') q.inputs.forEach(input => delete target[input.key]);
-        else if (q.answer_method === 'time-table') { delete target[q.keys.date]; delete target[q.keys.time]; }
-        else if (q.key) delete target[q.key];
-    }
-
-    // 選択した日時など、まだ「次へ」を押していない入力も分岐の判定に利用する。
-    function effectiveResponses() {
-        const result = { ...responses() };
-        questions().forEach(q => {
-            if (!activeQuestion(q, result)) removeValue(q, result);
-            else if (drafts.has(draftKey(q))) writeValue(q, read(q), result);
-        });
-        return result;
+        else if (q.key) target[q.key] = value;
     }
 
     function visibleOptions(q) {
@@ -225,10 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function getGroups() {
-        const values = effectiveResponses();
-        return STEP_GROUPS[currentFlow()]
-            .map(ids => ({ items: ids.map(id => questionMap.get(id)).filter(q => activeQuestion(q, values)) }))
-            .filter(group => group.items.length);
+        return STEP_GROUPS.initial.map(ids => ({ items: ids.map(id => questionMap.get(id)) }));
     }
 
     // 入力値の整形・バリデーション
@@ -243,12 +201,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function valid(q) {
         const v = normalValue(q, read(q));
         if (q.answer_method === 'text-pair') return !!q.combinedValidation(...v);
-        if (q.answer_method === 'time-table') {
-            if (!v.date || !q.timeSlots.some(slot => slot.value === v.time)) return false;
-            const date = parseAppointmentDate(v.date);
-            if (!date || !availableTime(date, v.time)) return false;
-            return !duplicateAppointment(q, v);
-        }
         if (q.answer_method === 'single-choice') return visibleOptions(q).some(o => o.value === v);
         return typeof q.validation === 'function' ? !!q.validation(v) : !!v;
     }
@@ -270,8 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!ctl) return;
         const invalid = show && !valid(q);
         const message = q.combinedErrorMessage || q.errorMessage ||
-            (q.answer_method === 'single-choice' ? STEP_VALIDATION.singleChoice :
-                q.answer_method === 'time-table' ? STEP_VALIDATION.appointment : STEP_VALIDATION.fallback);
+            (q.answer_method === 'single-choice' ? STEP_VALIDATION.singleChoice : STEP_VALIDATION.fallback);
         showError(ctl.error, invalid ? message : '');
         ctl.group.querySelectorAll('input, .answer-grid').forEach(el => el.classList.toggle('is-error', invalid));
         ctl.group.setAttribute('aria-invalid', String(invalid));
@@ -313,9 +264,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 120);
     }
 
+    function canAdvance() {
+        return state.screen === 'appointment' ? validAppointments() : currentGroup.every(valid);
+    }
+
     function refreshButton(autoScroll = false) {
         const wasDisabled = next.disabled;
-        next.disabled = busy || !currentGroup.every(valid);
+        next.disabled = busy || !canAdvance();
         prev.disabled = busy;
         if (next.disabled || busy || nav.hidden) {
             cancelButtonScroll();
@@ -327,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buttonScrollTimer = setTimeout(() => {
                 buttonScrollTimer = null;
                 if (busy || nav.hidden || next.disabled || document.activeElement?.tagName === 'INPUT' ||
-                    byId('appointment-dialog')?.open || modal.open || !currentGroup.every(valid) ||
+                    byId('appointment-dialog')?.open || modal.open || !canAdvance() ||
                     inputPage.hidden) return;
                 const rect = next.getBoundingClientRect();
                 const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
@@ -344,15 +299,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // 回答更新
     function setDraft(q, value) {
         drafts.set(draftKey(q), value);
-        // 分岐が消えた場合、回答済みの自由入力等も削除する。
-        const values = effectiveResponses();
-        questions().forEach(item => {
-            if (!activeQuestion(item, values)) {
-                removeValue(item, responses());
-                drafts.delete(draftKey(item));
-                reported.delete(draftKey(item));
-            }
-        });
         setError(q, false);
         refreshButton(true);
     }
@@ -520,7 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
         thanksPage.hidden = !thanks;
         form.classList.toggle('panel', appointment);
         form.classList.toggle('appointment-form', appointment);
-        phaseMessage.hidden = !appointment || currentIndex !== 0;
+        phaseMessage.hidden = !appointment;
         if (!phaseMessage.hidden && !phaseMessage.children.length) {
             renderThanksHeading(phaseMessage, STEP_INITIAL_THANKS, true);
         }
@@ -532,25 +478,20 @@ document.addEventListener('DOMContentLoaded', () => {
         termsRevision++;
         cancelQuestionScroll();
         cancelButtonScroll();
+        const initial = state.screen === 'initial';
         const groups = getGroups();
-        if (!groups.length) { finishFlow(); return; }
-        currentIndex = Math.max(0, Math.min(currentIndex, groups.length - 1));
-        currentGroup = groups[currentIndex].items;
+        currentIndex = initial ? Math.max(0, Math.min(currentIndex, groups.length - 1)) : 0;
+        currentGroup = initial ? groups[currentIndex].items : [];
         controls = new Map();
         fields.replaceChildren();
         fields.dataset.step = String(currentIndex + 1);
-        const initial = state.screen === 'initial';
-        const appointment = state.screen === 'appointment';
-        if (appointment) {
-            drawAppointmentPicker(fields);
-            const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
-            currentGroup.filter(q => !appointmentIds.includes(q.id)).forEach(q => fields.append(drawQuestion(q)));
-        } else currentGroup.forEach(q => fields.append(drawQuestion(q)));
-        const last = currentIndex === groups.length - 1;
+        if (initial) currentGroup.forEach(q => fields.append(drawQuestion(q)));
+        else drawAppointmentPicker(fields);
+        const last = !initial || currentIndex === groups.length - 1;
         if (initial && last) drawConsent(fields);
         nav.classList.toggle('is-submit', last);
         next.classList.toggle('button--next', !last);
-        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ';
+        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment.submitButtonText) : '次へ';
         prev.hidden = currentIndex === 0;
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
         nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
@@ -568,7 +509,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (initial && animate && !prefersReducedMotion() && fields.animate) {
             fields.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
         }
-        scrollPageToTop(appointment ? phaseMessage.querySelector('h2') : fields.querySelector('h2'));
+        scrollPageToTop(initial ? fields.querySelector('h2') : phaseMessage.querySelector('h2'));
     }
 
     // バナー表示・モーション設定
@@ -842,42 +783,57 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function availableTime(date, time) {
         const today = appointmentToday();
-        if (date < today) return false;
-        if (date > today || time === OTHER_TIME) return true;
+        if (!date || date < today) return false;
+        if (date > today || time === appointment.other.value) return true;
         const hour = parseInt(time, 10);
         return Number.isFinite(hour) && new Date().getHours() < hour;
     }
 
     // 前半・最終Thanks共通の日時表記
-    function formatAppointment(pref, value, otherTime, includeYear = false) {
+    function formatAppointment(value, includeYear = false) {
         const date = parseAppointmentDate(value.date);
-        if (!date) return STEP_APPOINTMENT.unselected;
+        if (!date) return appointment.unselected;
         const day = (includeYear ? date.getFullYear() + '年' : '') + shortDate(date) +
             '（' + weekdays[date.getDay()] + '）';
-        if (!value.time) return day + ' ' + STEP_APPOINTMENT.unselected;
-        const slot = pref.dateQuestion.timeSlots.find(item => item.value === value.time);
-        const time = value.time === OTHER_TIME
-            ? (includeYear ? otherTime || '' : String(otherTime || '').trim() || STEP_APPOINTMENT.missingTime)
+        if (!value.time) return day + ' ' + appointment.unselected;
+        const slot = timeSlots.find(item => item.value === value.time);
+        const time = value.time === appointment.other.value
+            ? (includeYear ? value.other : value.other.trim() || appointment.missingTime)
             : slot?.label || value.time;
         return day + (includeYear ? '' : ' ') + time;
     }
 
-    function duplicateAppointment(q, value) {
-        const prefs = appointmentPrefs;
-        const current = prefs.find(pref => pref.dateId === q.id);
-        const other = prefs.find(pref => pref.dateId !== q.id);
-        if (!current || !other || !value.date || !value.time) return false;
-        const otherValue = read(other.dateQuestion);
-        if (value.date !== otherValue.date || value.time !== otherValue.time) return false;
-        if (value.time !== OTHER_TIME) return true;
-        const a = String(read(current.otherQuestion) || '').trim().normalize('NFKC');
-        const b = String(read(other.otherQuestion) || '').trim().normalize('NFKC');
-        return !!a && !!b && a === b;
+    function duplicateAppointment(a, b) {
+        if (!a.date || !a.time || a.date !== b.date || a.time !== b.time) return false;
+        if (a.time !== appointment.other.value) return true;
+        return !!a.other.trim() && !!b.other.trim() &&
+            a.other.trim().normalize('NFKC') === b.other.trim().normalize('NFKC');
+    }
+
+    function validAppointments() {
+        return state.appointments.every(value =>
+            timeSlots.some(slot => slot.value === value.time) &&
+            availableTime(parseAppointmentDate(value.date), value.time) &&
+            (value.time !== appointment.other.value || !!value.other.trim())) &&
+            !duplicateAppointment(...state.appointments);
+    }
+
+    // 送信時だけ既存GASのキーに変換する。
+    function appointmentPayload() {
+        const payload = {};
+        appointment.preferences.forEach(({ key }, i) => {
+            const { date, time, other } = state.appointments[i];
+            payload[key + '_date'] = date;
+            payload[key + '_time'] = time;
+            if (time === appointment.other.value) payload[key + '_time_other'] = other;
+        });
+        return payload;
     }
 
     function drawAppointmentPicker(panel) {
-        const prefs = appointmentPrefs;
-        const config = STEP_APPOINTMENT;
+        const prefs = appointment.preferences;
+        const config = appointment;
+        let appointmentWeek = 0;
         let preferredIndex = null;
         let pendingOtherDate = '';
         let cells = [];
@@ -897,31 +853,28 @@ document.addEventListener('DOMContentLoaded', () => {
         // ネイティブdialogで背景操作・フォーカス移動をブラウザに任せる。
         const dialog = node('dialog', 'modal modal--appointment');
         dialog.id = 'appointment-dialog';
-        dialog.setAttribute('aria-labelledby', 'appointment-dialog-title');
-        const header = node('div', 'appointment-dialog-header');
-        const title = node('h2', 'appointment-dialog-title', config.title);
-        title.id = 'appointment-dialog-title';
+        dialog.setAttribute('aria-label', config.title);
         const close = button('modal-close', '');
-        close.setAttribute('aria-label', config.closeDialogLabel);
-        header.append(title);
+        close.setAttribute('aria-label', '閉じる');
         const surface = node('div', 'modal-surface');
         const body = node('div', 'modal-body');
         const calendar = node('div', 'appointment-calendar');
         const otherField = node('div', 'appointment-other');
-        const otherLabel = node('label', 'appointment-subtitle', config.otherTimeLabel);
+        const otherLabel = node('label', 'appointment-subtitle', config.other.title);
         otherLabel.htmlFor = 'appointment-other-input';
         const otherInput = node('input');
         otherInput.id = 'appointment-other-input';
         otherInput.type = 'text';
         otherInput.autocomplete = 'off';
+        otherInput.placeholder = config.other.placeholder;
         const otherError = createError();
         otherError.id = 'appointment-other-error';
         otherInput.setAttribute('aria-describedby', otherError.id);
-        const confirm = button('button button--primary appointment-other-confirm', config.confirmOtherLabel);
+        const confirm = button('button button--primary appointment-other-confirm', config.other.confirm);
         otherField.append(otherLabel, otherInput, otherError, confirm);
         otherField.hidden = true;
         body.append(calendar, otherField);
-        surface.append(header, body);
+        surface.append(body);
         dialog.append(close, surface);
         group.append(summary, error, dialog);
         panel.append(group);
@@ -939,24 +892,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         function updateSummary() {
-            prefs.forEach((pref, index) => {
+            state.appointments.forEach((selected, index) => {
                 const { row, value } = summaryRows[index];
-                const selected = read(pref.dateQuestion);
-                value.textContent = formatAppointment(pref, selected, read(pref.otherQuestion));
+                value.textContent = formatAppointment(selected);
                 row.classList.toggle('is-filled', !!selected.date && !!selected.time);
             });
-            const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
+            const duplicate = duplicateAppointment(...state.appointments);
             showError(error, duplicate ? config.duplicateMessage : '');
         }
 
         function updateSelectedCells() {
-            const selections = prefs.map(pref => read(pref.dateQuestion));
+            const selections = state.appointments;
             cells.forEach(({ el, day, date, slot }) => {
                 const index = selections.findIndex(value => value.date === date && value.time === slot.value);
                 const ownSelection = index === preferredIndex;
                 const selected = ownSelection && !pendingOtherDate;
                 const occupied = index >= 0 && !ownSelection;
-                const pending = !occupied && pendingOtherDate === date && slot.value === OTHER_TIME;
+                const pending = !occupied && pendingOtherDate === date && slot.value === appointment.other.value;
                 const blocked = !availableTime(day, slot.value);
                 const mark = selected || occupied ? String(index + 1) : pending ? String(preferredIndex + 1) : blocked ? '―' : '○';
                 el.textContent = mark;
@@ -965,8 +917,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.disabled = occupied || blocked;
                 el.setAttribute('aria-pressed', String(selected || pending));
                 el.setAttribute('aria-label', date + ' ' + slot.label +
-                    (selected || occupied ? '（' + prefs[index].label + '・' + config.cancelLabel + '）'
-                        : blocked ? '（' + config.unavailableLabel + '）' : ''));
+                    (selected || occupied ? '（' + prefs[index].label + '・選択済み）'
+                        : blocked ? '（選択不可）' : ''));
             });
         }
 
@@ -1000,7 +952,7 @@ document.addEventListener('DOMContentLoaded', () => {
             otherField.hidden = true;
             otherInput.value = '';
             setOtherError();
-            const selected = read(prefs[index].dateQuestion);
+            const selected = state.appointments[index];
             const date = parseAppointmentDate(selected.date);
             const today = appointmentToday();
             const days = date ? (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
@@ -1038,15 +990,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function saveSelection(date, time, other = '') {
             if (preferredIndex === null || busy) return;
-            const pref = prefs[preferredIndex];
-            if (time && !availableTime(parseAppointmentDate(date), time)) {
+            if (!availableTime(parseAppointmentDate(date), time)) {
                 updateSelectedCells();
                 return;
             }
-            // 別の日時を確定したときだけ既存の自由入力を変更する。
-            setDraft(pref.dateQuestion, { date, time });
-            if (time === OTHER_TIME) setDraft(pref.otherQuestion, other);
-            currentGroup = getGroups()[currentIndex].items;
+            state.appointments[preferredIndex] = { date, time, other };
+            if (time !== config.other.value) reported.delete(prefs[preferredIndex].key + '_time_other');
+            showError(submitError);
             updateSummary();
             closeCalendar();
             refreshButton();
@@ -1054,18 +1004,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function selectSlot(el, date, slot) {
             if (busy || el.disabled || preferredIndex === null) return;
-            if (slot.value !== OTHER_TIME) {
+            if (slot.value !== appointment.other.value) {
                 saveSelection(date, slot.value);
                 return;
             }
-            const pref = prefs[preferredIndex];
-            const selected = read(pref.dateQuestion);
+            const selected = state.appointments[preferredIndex];
             if (pendingOtherDate !== date) {
-                otherInput.value = selected.date === date && selected.time === OTHER_TIME
-                    ? read(pref.otherQuestion) : '';
+                otherInput.value = selected.date === date && selected.time === appointment.other.value
+                    ? selected.other : '';
             }
             pendingOtherDate = date;
-            otherInput.placeholder = pref.otherQuestion.placeholder;
             setOtherError();
             otherField.hidden = false;
             confirm.disabled = !otherInput.value.trim();
@@ -1081,17 +1029,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         confirm.onclick = () => {
             if (preferredIndex === null || !pendingOtherDate) return;
-            const pref = prefs[preferredIndex];
-            const value = normalValue(pref.otherQuestion, otherInput.value);
-            if (!pref.otherQuestion.validation(value)) return;
-            const other = prefs[1 - preferredIndex];
-            const otherValue = read(other.dateQuestion);
-            if (otherValue.date === pendingOtherDate && otherValue.time === OTHER_TIME &&
-                value.normalize('NFKC') === String(read(other.otherQuestion)).trim().normalize('NFKC')) {
+            const value = otherInput.value.trim();
+            if (!value) return;
+            if (duplicateAppointment({ date: pendingOtherDate, time: config.other.value, other: value },
+                state.appointments[1 - preferredIndex])) {
                 setOtherError(config.duplicateMessage);
                 return;
             }
-            saveSelection(pendingOtherDate, OTHER_TIME, value);
+            saveSelection(pendingOtherDate, appointment.other.value, value);
         };
         otherInput.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
@@ -1105,7 +1050,6 @@ document.addEventListener('DOMContentLoaded', () => {
         function renderCalendar() {
             calendar.replaceChildren();
             cells = [];
-            const q = prefs[preferredIndex].dateQuestion;
             const start = appointmentToday();
             start.setDate(start.getDate() + appointmentWeek * 7);
             const dates = Array.from({ length: 7 }, (_, i) => {
@@ -1113,41 +1057,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 d.setDate(start.getDate() + i);
                 return d;
             });
-            const end = dates[6];
-            const calendarHeader = node('div', 'appointment-calendar-header');
-            const back = button('button button--secondary button--small', '‹');
-            const forward = button('button button--secondary button--small', '›');
-            back.setAttribute('aria-label', STEP_APPOINTMENT.previousWeekLabel);
-            forward.setAttribute('aria-label', STEP_APPOINTMENT.nextWeekLabel);
-            back.disabled = appointmentWeek === 0;
-            function changeWeek(delta) {
-                if (busy || appointmentWeek + delta < 0) return;
-                appointmentWeek += delta;
-                const [previous, nextWeek] = renderCalendar();
-                (delta < 0 && !previous.disabled ? previous : nextWeek).focus({ preventScroll: true });
+            function weekNav(position) {
+                const nav = node('div', 'appointment-week-nav');
+                const back = button('button button--secondary button--week', '‹ 前の一週間');
+                const forward = button('button button--secondary button--week', '次の一週間 ›');
+                back.disabled = appointmentWeek === 0;
+                function changeWeek(delta) {
+                    if (busy || appointmentWeek + delta < 0) return;
+                    appointmentWeek += delta;
+                    const [previous, nextWeek] = renderCalendar()[position];
+                    (delta < 0 && !previous.disabled ? previous : nextWeek).focus({ preventScroll: true });
+                }
+                back.onclick = () => changeWeek(-1);
+                forward.onclick = () => changeWeek(1);
+                nav.append(back, forward);
+                calendar.append(nav);
+                return [back, forward];
             }
-            back.onclick = () => changeWeek(-1);
-            forward.onclick = () => changeWeek(1);
-            const range = start.getFullYear() + '年' + shortDate(start) + '〜' +
-                (start.getFullYear() !== end.getFullYear() ? end.getFullYear() + '年' : '') + shortDate(end);
-            calendarHeader.append(back, node('span', 'appointment-week-range', range), forward);
-            calendar.append(calendarHeader);
+            const topNav = weekNav(0);
             const scroller = node('div', 'appointment-table-scroll');
             const table = node('table', 'appointment-table');
-            table.setAttribute('aria-label', STEP_APPOINTMENT.tableLabel);
-            const head = table.createTHead().insertRow();
-            const corner = node('th', 'appointment-time-heading', STEP_APPOINTMENT.timeLabel);
+            table.setAttribute('aria-label', 'ご相談希望日時');
+            const columns = node('colgroup');
+            columns.append(node('col', 'appointment-time-column'));
+            const dayColumns = node('col');
+            dayColumns.span = 7;
+            columns.append(dayColumns);
+            table.append(columns);
+            const thead = table.createTHead();
+            const monthRow = thead.insertRow();
+            const corner = node('th', 'appointment-time-heading', '時間');
+            corner.rowSpan = 2;
             corner.scope = 'col';
-            head.append(corner);
+            monthRow.append(corner);
+            // 月・年をまたぐ週は、対応する日付の列数で月見出しを分割する。
+            dates.forEach(day => {
+                const month = day.getFullYear() + '年' + (day.getMonth() + 1) + '月';
+                const previous = monthRow.lastElementChild;
+                if (previous?.textContent === month) previous.colSpan++;
+                else {
+                    const th = node('th', 'appointment-month', month);
+                    th.colSpan = 1;
+                    monthRow.append(th);
+                }
+            });
+            const head = thead.insertRow();
             dates.forEach(day => {
                 const th = node('th', day.getDay() === 0 ? 'sunday' : day.getDay() === 6 ? 'saturday' : '');
                 th.scope = 'col';
-                th.append(node('span', 'appointment-date-number', (day.getMonth() + 1) + '/' + day.getDate()),
-                    node('span', 'appointment-date-weekday', weekdays[day.getDay()]));
+                th.append(node('span', 'appointment-date-number', String(day.getDate())),
+                    node('span', 'appointment-date-weekday', '(' + weekdays[day.getDay()] + ')'));
                 head.append(th);
             });
             const body = table.createTBody();
-            q.timeSlots.forEach(slot => {
+            timeSlots.forEach(slot => {
                 const row = body.insertRow();
                 const time = node('th', 'appointment-time-heading', slot.label);
                 time.scope = 'row';
@@ -1166,8 +1129,9 @@ document.addEventListener('DOMContentLoaded', () => {
             scroller.append(table);
             calendar.append(scroller, node('p', 'appointment-table-legend', STEP_APPOINTMENT.legend));
 
+            const bottomNav = weekNav(1);
             updateSelectedCells();
-            return [back, forward];
+            return [topNav, bottomNav];
         }
 
         updateSummary();
@@ -1175,15 +1139,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 回答確定・計測・画面遷移
-    function report(q, value) {
+    function reportEvent(q, value, gaValue) {
         const signature = JSON.stringify(value);
-        if (reported.get(draftKey(q)) === signature) return;
-        let gaValue = value;
-        if (q.answer_method === 'text-pair' || ['tel','email'].includes(q.type || q.answer_method)) gaValue = '[REDACTED]';
-        else if (q.answer_method === 'time-table') gaValue = undefined;
-        else if (q.id === STEP_CONSENT.id) gaValue = 'true';
+        if (reported.get(q.id) === signature) return;
         sendGaEvent(q, gaValue);
-        reported.set(draftKey(q), signature);
+        reported.set(q.id, signature);
+    }
+
+    function report(q, value) {
+        const gaValue = q.answer_method === 'text-pair' || ['tel','email'].includes(q.type || q.answer_method)
+            ? '[REDACTED]' : q.id === STEP_CONSENT.id ? 'true' : value;
+        reportEvent(q, value, gaValue);
+    }
+
+    function reportAppointments() {
+        appointment.preferences.forEach(({ key, label }, i) => {
+            const { date, time, other } = state.appointments[i];
+            reportEvent({ id: key + '_date', item: '面談希望日時（' + label + '）' }, { date, time }, undefined);
+            const id = key + '_time_other';
+            if (time === appointment.other.value) {
+                reportEvent({ id, item: '面談希望時間（' + label + 'その他）' }, other, other);
+            } else reported.delete(id);
+        });
     }
 
     function commitGroup() {
@@ -1196,7 +1173,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentGroup.forEach(q => {
             const v = normalValue(q, read(q));
             drafts.set(draftKey(q), v);
-            writeValue(q, v, responses());
+            writeValue(q, v);
             report(q, v);
         });
         return true;
@@ -1214,16 +1191,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function advance() {
         if (busy || state.screen === 'thanks' || (state.screen === 'initial' ? initialSent : additionalSent)) return;
+        if (state.screen === 'appointment') {
+            if (!validAppointments()) {
+                showError(submitError, duplicateAppointment(...state.appointments)
+                    ? appointment.duplicateMessage : STEP_VALIDATION.appointment);
+                refreshButton();
+                return;
+            }
+            reportAppointments();
+            await finishFlow();
+            return;
+        }
         if (!commitGroup()) return;
         if (currentIndex === getGroups().length - 1) {
             if (!validateAll()) return;
-            if (state.screen === 'initial') {
-                state.userResponses[STEP_CONSENT.key] = true;
-                report(STEP_CONSENT, true);
-            }
+            state.userResponses[STEP_CONSENT.key] = true;
+            report(STEP_CONSENT, true);
             await finishFlow();
         } else {
-            if (state.screen === 'initial' && currentIndex === 0) {
+            if (currentIndex === 0) {
                 // 先読みが間に合わない場合も、短時間だけ次のバナーの準備を待つ。
                 const layer = prepareBanner('later');
                 if (!layer.ready) {
@@ -1245,7 +1231,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // GAS送信・送信中表示
     function buildPayload(isAdditional) {
-        const payload = { ...(isAdditional ? state.additionalUserResponses : state.userResponses), 'Session ID': state.currentSessionId };
+        const payload = { ...(isAdditional ? appointmentPayload() : state.userResponses), 'Session ID': state.currentSessionId };
         const sourceMatch = window.location.pathname.match(/^\/tob\/(casm|cyberace|google|salesforce|docusign|quanz|cybozu)(?:\/|$)/);
         if (sourceMatch) payload.utm_source = sourceMatch[1];
         if (isAdditional) payload.isAdditionalData = true;
@@ -1289,11 +1275,6 @@ document.addEventListener('DOMContentLoaded', () => {
     async function finishFlow() {
         const isAdditional = state.screen === 'appointment';
         if (busy || state.screen === 'thanks' || (isAdditional ? additionalSent : initialSent)) return;
-        if (isAdditional && !questions().some(q => activeQuestion(q, effectiveResponses()))) {
-            additionalSent = true;
-            showThanks();
-            return;
-        }
         busy = true;
         const originalText = next.textContent;
         next.textContent = STEP_SENDING.text;
@@ -1333,8 +1314,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try { reportConversion(); } catch (error) { console.error('計測エラー:', error); }
             state.screen = 'appointment';
             currentIndex = 0;
-            if (getGroups().length) renderStep();
-            else showThanks();
+            renderStep();
         }
     }
 
@@ -1381,17 +1361,12 @@ document.addEventListener('DOMContentLoaded', () => {
             row.append(node('dt', '', label), node('dd', '', String(value)));
             list.append(row);
         };
-        const appointments = [];
-        appointmentPrefs.forEach(pref => {
-            const value = stored(pref.dateQuestion, state.additionalUserResponses);
-            const date = parseAppointmentDate(value.date);
-            if (!date || !value.time) return;
-            appointments.push([config.answers.appointmentLabelPrefix + ' ' + pref.label,
-                formatAppointment(pref, value, state.additionalUserResponses[pref.otherQuestion.key], true)]);
-        });
+        const appointments = state.appointments.map((value, index) => [
+            config.answers.appointmentLabelPrefix + ' ' + appointment.preferences[index].label,
+            formatAppointment(value, true)
+        ]);
         const details = node('dl', 'thanks-answer-list');
         initialQuestions.forEach(q => {
-            if (!activeQuestion(q, state.userResponses)) return;
             const value = stored(q, state.userResponses);
             let display = value;
             if (q.answer_method === 'text-pair') display = value.filter(Boolean).join(' ');
@@ -1467,7 +1442,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : q.type === 'tel' ? '09012345678' : 'テスト');
         } else return;
         drafts.set(draftKey(q), value);
-        writeValue(q, value, responses());
+        writeValue(q, value);
     }
 
     function initializePreview() {
@@ -1492,14 +1467,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (target !== 'thanks') return false;
 
         // 最終Thanksには、現在の日付を基準とした未来の希望日時を表示する。
-        appointmentPrefs.forEach((pref, index) => {
+        state.appointments = appointment.preferences.map((_, index) => {
             const date = appointmentToday();
             date.setDate(date.getDate() + index + 1);
-            const slot = pref.dateQuestion.timeSlots.find(item => item.value !== OTHER_TIME);
-            if (!slot) return;
-            const value = { date: dayString(date), time: slot.value };
-            drafts.set(draftKey(pref.dateQuestion), value);
-            writeValue(pref.dateQuestion, value, state.additionalUserResponses);
+            return { date: dayString(date), time: appointment.timeSlots[0].value, other: '' };
         });
         additionalSent = true;
         showThanks();

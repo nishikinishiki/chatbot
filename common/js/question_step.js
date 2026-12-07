@@ -27,7 +27,6 @@ const UTM_RULES = {
 const STEP_VALIDATION = {
     singleChoice: "選択してください。",
     appointment: "ご希望の日時を選択してください。",
-    otherTime: "希望時間を入力してください。",
     fallback: "入力内容をご確認ください。"
 };
 
@@ -257,13 +256,6 @@ const STEP_INITIAL_THANKS = {
 // ============================================================================
 // 面談希望日時：無料相談・希望番号・時間帯・質問
 // ============================================================================
-const APPOINTMENT_PREFERENCES = [
-    { label: "第一希望", dateId: "first_choice_date", timeKey: "first_choice_time", otherId: "first_choice_time_other" },
-    { label: "第二希望", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
-];
-
-const OTHER_TIME = "上記以外の時間";
-
 const STEP_APPOINTMENT = {
     consultation: {
         title: "コンサルタントに無料相談",
@@ -272,60 +264,36 @@ const STEP_APPOINTMENT = {
         description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報をご説明いたします。"
     },
     title: "ご希望の日時をお選びください",
+    preferences: [
+        { label: "第一希望", key: "first_choice" },
+        { label: "第二希望", key: "second_choice" }
+    ],
+    timeSlots: [
+        { label: "10:00", value: "10：00～11：00" },
+        { label: "11:00", value: "11：00～12：00" },
+        { label: "12:00", value: "12：00～13：00" },
+        { label: "13:00", value: "13：00～14：00" },
+        { label: "14:00", value: "14：00～15：00" },
+        { label: "15:00", value: "15：00～16：00" },
+        { label: "16:00", value: "16：00～17：00" },
+        { label: "17:00", value: "17：00～18：00" },
+        { label: "18:00", value: "18：00～19：00" },
+        { label: "19:00", value: "19：00～20：00" },
+        { label: "20:00", value: "20：00 以降" }
+    ],
+    other: {
+        label: "その他",
+        value: "上記以外の時間",
+        title: "ご希望時間をご入力ください",
+        placeholder: "例）平日21時以降ならいつでも可",
+        confirm: "この日時を選択する"
+    },
     legend: "○：選択可能　1：第一希望　2：第二希望　―：選択不可",
     unselected: "日時を選択",
-    closeDialogLabel: "閉じる",
-    confirmOtherLabel: "この日時を選択する",
     missingTime: "希望時間を入力してください",
     duplicateMessage: "第一希望と第二希望は異なる日時をお選びください。",
-    otherTimeLabel: "ご希望時間をご入力ください",
-    tableLabel: "ご相談希望日時",
-    timeLabel: "時間",
-    previousWeekLabel: "前の7日間",
-    nextWeekLabel: "次の7日間",
-    unavailableLabel: "選択不可",
-    cancelLabel: "選択済み",
-
-    submitButtonText: "面談を申し込む",
-    preferences: APPOINTMENT_PREFERENCES
+    submitButtonText: "面談を申し込む"
 };
-
-const TIME_SLOTS = [
-    { label: "10:00", value: "10：00～11：00" },
-    { label: "11:00", value: "11：00～12：00" },
-    { label: "12:00", value: "12：00～13：00" },
-    { label: "13:00", value: "13：00～14：00" },
-    { label: "14:00", value: "14：00～15：00" },
-    { label: "15:00", value: "15：00～16：00" },
-    { label: "16:00", value: "16：00～17：00" },
-    { label: "17:00", value: "17：00～18：00" },
-    { label: "18:00", value: "18：00～19：00" },
-    { label: "19:00", value: "19：00～20：00" },
-    { label: "20:00", value: "20：00 以降" },
-    { label: "その他", value: OTHER_TIME }
-];
-// 第一・第二希望の共通質問定義
-
-const additionalQuestions = APPOINTMENT_PREFERENCES.flatMap(pref => [
-    {
-        id: pref.dateId,
-        item: "面談希望日時（" + pref.label + "）",
-        answer_method: "time-table",
-        keys: { date: pref.dateId, time: pref.timeKey },
-        timeSlots: TIME_SLOTS
-    },
-    {
-        id: pref.otherId,
-        item: "面談希望時間（" + pref.label + "その他）",
-        placeholder: "例）平日21時以降ならいつでも可",
-        answer_method: "text",
-        type: "text",
-        key: pref.otherId,
-        condition: { key: pref.timeKey, value: OTHER_TIME },
-        validation: v => v.trim().length > 0,
-        errorMessage: STEP_VALIDATION.otherTime
-    }
-]);
 
 // ============================================================================
 // 最終Thanks
@@ -377,8 +345,7 @@ const STEP_GROUPS = {
         ["assets", "occupation"],
         ["age_group"],
         ["name_kanji", "email_address", "phone_number", "digital_gift_choice"]
-    ],
-    additional: [APPOINTMENT_PREFERENCES.flatMap(pref => [pref.dateId, pref.otherId])]
+    ]
 };
 
 const STEP_AUTO_ADVANCE_FIRST = true;
