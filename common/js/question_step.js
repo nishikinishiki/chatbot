@@ -42,12 +42,8 @@ const STEPS = [
     // STEP1：投資経験
     [
         {
-            id: "has_investment",
-            item: "現在の投資状況",
-            question: "現在、投資は行っていますか？",
-            answer_method: "single-choice",
-            columns: 2,
-            choiceStyle: "card",
+            id: "has_investment", item: "現在の投資状況", question: "現在、投資は行っていますか？",
+            answer_method: "single-choice", columns: 2, choiceStyle: "card",
             options: [
                 { label: "まだ投資を\nしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.svg" },
                 { label: "もうすでに\n投資をしている", value: "もうすでに投資をしている", iconImage: "/common/images/investment_experienced.svg" }
@@ -57,17 +53,10 @@ const STEPS = [
     // STEP2：年収
     [
         {
-            id: "annual_income",
-            item: "年収",
-            question: "ご年収は？",
-            answer_method: "single-choice",
-            columns: 2,
+            id: "annual_income", item: "年収", question: "ご年収は？",
+            answer_method: "single-choice", columns: 2,
             options: [
-                {
-                    label: "500万円未満",
-                    value: "0～399万",
-                    hideFor: "hideKeywords"
-                },
+                { label: "500万円未満", value: "0～399万", hideFor: "hideKeywords"},
                 { label: "500万円～", value: "500～599万" },
                 { label: "700万円～", value: "700～799万" },
                 { label: "800万円～", value: "800～899万" },
@@ -83,11 +72,8 @@ const STEPS = [
     // STEP3：保有金融資産・職業
     [
         {
-            id: "assets",
-            item: "保有金融資産",
-            question: "ご保有金融資産は？",
-            answer_method: "single-choice",
-            columns: 2,
+            id: "assets", item: "保有金融資産", question: "ご保有金融資産は？",
+            answer_method: "single-choice", columns: 2,
             options: [
                 { label: "100万円未満", value: "0～99万" },
                 { label: "100万円～", value: "100～499万" },
@@ -98,11 +84,8 @@ const STEPS = [
             ]
         },
         {
-            id: "occupation",
-            item: "職業",
-            question: "ご職業は？",
-            answer_method: "single-choice",
-            columns: 2,
+            id: "occupation", item: "職業", question: "ご職業は？",
+            answer_method: "single-choice", columns: 2,
             options: [
                 { label: "会社員 (上場企業)", value: "会社員（上場企業）" },
                 { label: "会社員 (その他)", value: "会社員（その他）" },
@@ -110,30 +93,18 @@ const STEPS = [
                 { label: "経営者、役員", value: "経営者" },
                 { label: "医師", value: "士業（医師、看護師、弁護士、税護士など）" },
                 { label: "士業 (弁護士、税理士等)", value: "士業（医師、看護師、弁護士、税護士など）" },
-                {
-                    label: "その他",
-                    hideFor: "hideKeywords"
-                }
+                { label: "その他", hideFor: "hideKeywords" }
             ]
         }
     ],
     // STEP4：年齢
     [
         {
-            id: "age_group",
-            item: "年齢",
-            question: "ご年齢は？",
-            answer_method: "single-choice",
-            columns: 2,
+            id: "age_group", item: "年齢", question: "ご年齢は？",
+            answer_method: "single-choice", columns: 2,
             options: [
-                {
-                    label: "20歳未満",
-                    hideFor: "hideKeywords"
-                },
-                {
-                    label: "20～24歳",
-                    hideFor: "hideKeywords"
-                },
+                { label: "20歳未満", hideFor: "hideKeywords" },
+                { label: "20～24歳", hideFor: "hideKeywords" },
                 { label: "25～29歳" },
                 { label: "30～34歳" },
                 { label: "35～39歳" },
@@ -141,23 +112,15 @@ const STEPS = [
                 { label: "45～49歳" },
                 { label: "50～54歳" },
                 { label: "55～59歳" },
-                {
-                    label: "60歳～",
-                    value: "60～64歳",
-                    hideFor: "hideAgeKeywords_60"
-                }
+                { label: "60歳～", value: "60～64歳", hideFor: "hideAgeKeywords_60" }
             ]
         }
     ],
     // STEP5：個人情報・ギフト
     [
         {
-            id: "name_kanji",
-            item: "お名前",
-            answer_method: "text-pair",
-            columns: 2,
-            question: "お名前",
-            titleAlign: "left",
+            id: "name_kanji", item: "お名前", question: "お名前",
+            answer_method: "text-pair", titleAlign: "left", columns: 2, 
             inputs: [
                 { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
                 { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
@@ -165,14 +128,9 @@ const STEPS = [
             errorMessage: "姓と名の両方を入力してください。"
         },
         {
-            id: "email_address",
-            item: "メールアドレス",
-            question: "メールアドレス",
-            titleAlign: "left",
-            placeholder: "user@example.com",
-            answer_method: "text",
-            type: "email",
-            autocomplete: "email",
+            id: "email_address", item: "メールアドレス", question: "メールアドレス",
+            answer_method: "text", titleAlign: "left",
+            placeholder: "user@example.com", type: "email", autocomplete: "email",
             validation: (v) => {
                 const email = v.trim();
                 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*(?:\.[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)*\.[a-zA-Z]{2,}$/;
@@ -181,14 +139,9 @@ const STEPS = [
             errorMessage: "有効なメールアドレスを入力してください。"
         },
         {
-            id: "phone_number",
-            item: "電話番号",
-            question: "電話番号",
-            titleAlign: "left",
-            placeholder: "09012345678",
-            answer_method: "text",
-            type: "tel",
-            autocomplete: "tel",
+            id: "phone_number", item: "電話番号", question: "電話番号",
+            answer_method: "text", titleAlign: "left",
+            placeholder: "09012345678", type: "tel", autocomplete: "tel",
             validation: (v) => {
                 const isValidLength = /^0\d{9,10}$/.test(v);
                 const isNotRepeated = !/^(.)\1+$/.test(v);
@@ -197,12 +150,8 @@ const STEPS = [
             errorMessage: "有効な電話番号を入力してください。"
         },
         {
-            id: "digital_gift_choice",
-            item: "希望デジタルギフト",
-            question: "ご希望のデジタルギフトの種類",
-            titleAlign: "left",
-            answer_method: "single-choice",
-            columns: 2,
+            id: "digital_gift_choice", item: "希望デジタルギフト", question: "ご希望のデジタルギフトの種類",
+            answer_method: "single-choice", titleAlign: "left", columns: 2,
             options: [
                 { label: "Amazonギフトカード" },
                 { label: "PayPayマネーライト" },
@@ -219,8 +168,7 @@ const PRIVACY_MODAL_CONFIG = {
 };
 
 const STEP_CONSENT = {
-    id: "final_consent",
-    item: "最終確認",
+    id: "final_consent", item: "最終確認",
     key: "final_consent_given",
     privacy_policy_link_text: "個人情報のお取り扱い",
     privacy_policy_url: "/privacypolicy.html",
@@ -232,7 +180,7 @@ const STEP_CONSENT = {
 // ============================================================================
 const STEP_INITIAL_THANKS = {
     title: "資料請求が完了しました",
-    introduction: "お申込みありがとうございます。<br>ご請求いただいた資料は<br>こちらからご覧いただけます。"
+    introduction: "お申込みありがとうございます。<br>以下のリンクから資料をご覧いただけます。"
 };
 
 // ============================================================================
