@@ -605,12 +605,13 @@ body.appointment-dialog-open { overflow: hidden; }
 .thanks-library, .thanks-contact { text-align: center; }
 .thanks-library .ebook-link { margin-bottom: 0; }
 .thanks-phone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 26px; font-weight: 700; color: var(--primary-color); text-decoration: none; margin-bottom: 5px; }
-.thanks-answer-list { margin: 0; }
+.thanks-answer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; margin: 0; }
 .thanks-answers h3 { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 2px; }
-.thanks-answer-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
-.thanks-answer-row:last-child { border-bottom: 0; }
-.thanks-answer-row dt { color: var(--text-muted); }
-.thanks-answer-row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.thanks-answer-row { min-width: 0; display: grid; align-content: start; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+.thanks-answer-wide { grid-column: 1 / -1; }
+.thanks-answer-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.thanks-answer-row dt { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
+.thanks-answer-row dd { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 .thanks-phone-icon { display: block; flex: 0 0 auto; width: 44px; height: 28px; object-fit: contain; }
 
 /* フッター */

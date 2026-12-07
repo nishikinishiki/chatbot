@@ -234,7 +234,7 @@ const APPOINTMENT_PREFERENCES = [
     { label: "第二希望", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
 ];
 
-const OTHER_TIME = "その他の時間";
+const OTHER_TIME = "上記以外の時間";
 
 const STEP_APPOINTMENT = {
     consultation: {
@@ -251,7 +251,7 @@ const STEP_APPOINTMENT = {
     confirmOtherLabel: "この日時を選択する",
     missingTime: "希望時間を入力してください",
     duplicateMessage: "第一希望と第二希望は異なる日時をお選びください。",
-    otherTimeLabel: "のご希望時間",
+    otherTimeLabel: "ご希望時間をご入力ください",
     tableLabel: "ご相談希望日時",
     timeLabel: "時間",
     previousWeekLabel: "前の7日間",
@@ -277,7 +277,7 @@ const TIME_SLOTS = [
   { label: "20:00", value: "20：00 以降" },
   { label: "その他", value: OTHER_TIME }
 ];
-// 第1・第二希望の共通質問定義
+// 第一・第二希望の共通質問定義
 
 const additionalQuestions = APPOINTMENT_PREFERENCES.flatMap(pref => [
     {

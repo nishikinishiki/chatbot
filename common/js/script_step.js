@@ -339,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setDraft(q, value) {
         drafts.set(draftKey(q), value);
-        // 分岐が消えた場合、回答済みの「その他の時間」等も削除する。
+        // 分岐が消えた場合、回答済みの自由入力等も削除する。
         const values = effectiveResponses();
         questions().forEach(item => {
             if (!activeQuestion(item, values)) {
@@ -459,11 +459,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function dayString(d) {
-        return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
     function parseAppointmentDate(value) {
-        const parts = String(value || '').split('/').map(Number);
+        const parts = String(value || '').split('-').map(Number);
         if (parts.length !== 3 || parts.some(n => !Number.isInteger(n))) return null;
         const date = new Date(parts[0], parts[1] - 1, parts[2]);
         return dayString(date) === value ? date : null;
@@ -492,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const time = value.time === OTHER_TIME
             ? (includeYear ? otherTime || '' : String(otherTime || '').trim() || STEP_APPOINTMENT.missingTime)
             : slot?.label || value.time;
-        return day + ' ' + time;
+        return day + (includeYear ? '' : ' ') + time;
     }
 
     function duplicateAppointment(q, value) {
@@ -541,7 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = node('div', 'appointment-dialog-body');
         const calendar = node('div', 'appointment-calendar');
         const otherField = node('div', 'appointment-other');
-        const otherLabel = node('label', 'appointment-subtitle');
+        const otherLabel = node('label', 'appointment-subtitle', config.otherTimeLabel);
         otherLabel.htmlFor = 'appointment-other-input';
         const otherInput = node('input');
         otherInput.id = 'appointment-other-input';
@@ -701,7 +701,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? read(pref.otherQuestion) : '';
             }
             pendingOtherDate = date;
-            otherLabel.textContent = shortDate(parseAppointmentDate(date)) + ' ' + pref.label + config.otherTimeLabel;
             otherInput.placeholder = pref.otherQuestion.placeholder;
             otherError.textContent = '';
             otherError.style.display = 'none';
@@ -1359,8 +1358,8 @@ document.addEventListener('DOMContentLoaded', () => {
         flow.append(node('p', '', config.flow.description), image, callout);
 
         const answers = section(config.answers.title, 'thanks-answers');
-        const addRow = (list, label, value) => {
-            const row = node('div', 'thanks-answer-row');
+        const addRow = (list, label, value, wide = false) => {
+            const row = node('div', 'thanks-answer-row' + (wide ? ' thanks-answer-wide' : ''));
             row.append(node('dt', '', label), node('dd', '', String(value)));
             list.append(row);
         };
@@ -1380,12 +1379,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (q.answer_method === 'text-pair') display = value.filter(Boolean).join(' ');
             else if (q.answer_method === 'single-choice') {
                 const label = drafts.get('initial:' + q.id + ':label');
-                display = label || (q.options || []).find(option => option.value === value)?.label || value;
+                // 選択肢のレイアウト用改行は回答一覧では詰めて表示する。
+                display = String(label || (q.options || []).find(option => option.value === value)?.label || value)
+                    .replace(/ *[\r\n]+ */g, '');
             }
             if (display === '' || display == null) return;
-            addRow(details, q.item, display);
+            addRow(details, q.item, display, q.id === 'email_address');
         });
-        appointments.forEach(([label, value]) => addRow(details, label, value));
+        appointments.forEach(([label, value]) => addRow(details, label, value, true));
         answers.append(details);
 
         const library = section(config.library.title, 'thanks-library');
