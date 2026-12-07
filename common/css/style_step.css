@@ -565,7 +565,6 @@ body.appointment-dialog-open { overflow: hidden; }
     justify-content: space-between;
     gap: 8px;
     padding: 14px 18px;
-    border-bottom: 1px solid var(--border-color);
 }
 .appointment-dialog-title { font-size: 17px; font-weight: 700; }
 .appointment-dialog-close {
@@ -597,8 +596,8 @@ body.appointment-dialog-open { overflow: hidden; }
     border-radius: var(--radius-btn); padding: 20px; margin-bottom: 16px;
 }
 
-.thanks-section h3 { font-size: 17px; text-align: center; margin-bottom: 14px; }
-.thanks-flow-image { display: block; width: 100%; height: auto; margin: 0 auto 16px; }
+.thanks-section h3 { font-size: 17px; text-align: center; margin-bottom: 8px; }
+.thanks-flow-image { display: block; width: 100%; height: auto; margin: 16px auto; }
 .thanks-callout { background: #fffbed; padding: 14px 12px; border-radius: var(--radius-md); }
 .thanks-callout h4 { font-size: 15px; margin-bottom: 8px; text-align: center; }
 .thanks-callout p { color: var(--text-dark); }
@@ -813,7 +812,8 @@ body.modal-open {
 /* レスポンシブ設定・モーション軽減 */
 @media (max-width: 560px) {
     .appointment-dialog { width: calc(100% - 16px); max-height: calc(var(--appointment-viewport-height, 100dvh) - 16px); }
-    .appointment-dialog-header { padding: 10px 12px; }
+    .appointment-dialog-header { padding: 8px 12px; }
+    .appointment-dialog-title { font-size: 14px; }
     .appointment-dialog-body { padding: 12px 10px 16px; }
     .appointment-table th.appointment-time-heading { width: 46px; }
     .appointment-cell { min-height: 44px; }
