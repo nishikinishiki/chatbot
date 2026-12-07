@@ -6,7 +6,7 @@ const STEP_PREVIEW_TARGET = STEP_PREVIEW_PARAMS.get('preview') || 'step1';
 
 const state = {
     currentSessionId: '',
-    currentFlow: 'initial',
+    screen: 'initial',
     userResponses: {},
     additionalUserResponses: {},
     utmParameters: {},
@@ -115,6 +115,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitError = byId('submit-error');
     const modal = byId('gift-terms-modal');
     const phaseMessage = byId('phase-message');
+    const inputPage = byId('page-input');
+    const thanksPage = byId('page-thanks');
     const drafts = new Map();
     const reported = new Map();
     let currentIndex = 0;
@@ -123,10 +125,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let initialSent = false;
     let completedInitialGroups = [];
     let additionalSent = false;
-    let lastFocused = null;
     let controls = new Map();
     let bannerMode = null;
-    let initialThanksVisible = false;
     const bannerLayers = new Map();
     let bannerAnimation = null;
     let bannerRevision = 0;
@@ -148,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     let termsRevision = 0;
+    let documentTrigger = null;
 
     getUtmParameters(new URLSearchParams(window.location.search));
     Object.assign(state.userResponses, state.utmParameters);
@@ -168,15 +169,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 回答データ管理
+    function currentFlow() { return state.screen === 'initial' ? 'initial' : 'additional'; }
+
     function responses() {
-        return state.currentFlow === 'initial' ? state.userResponses : state.additionalUserResponses;
+        return state.screen === 'initial' ? state.userResponses : state.additionalUserResponses;
     }
 
     function questions() {
-        return state.currentFlow === 'initial' ? initialQuestions : additionalQuestions;
+        return state.screen === 'initial' ? initialQuestions : additionalQuestions;
     }
 
-    function draftKey(q) { return state.currentFlow + ':' + q.id; }
+    function draftKey(q) { return currentFlow() + ':' + q.id; }
     function activeQuestion(q, values) {
         return !q.condition || values[q.condition.key] === q.condition.value;
     }
@@ -223,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getGroups() {
         const values = effectiveResponses();
-        return STEP_GROUPS[state.currentFlow]
+        return STEP_GROUPS[currentFlow()]
             .map(ids => ({ items: ids.map(id => questionMap.get(id)).filter(q => activeQuestion(q, values)) }))
             .filter(group => group.items.length);
     }
@@ -250,6 +253,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return typeof q.validation === 'function' ? !!q.validation(v) : !!v;
     }
 
+    function showError(element, message = '') {
+        element.textContent = message;
+        element.hidden = !message;
+    }
+
+    function createError(cls = 'error-text-message') {
+        const error = node('p', cls);
+        error.setAttribute('role', 'alert');
+        error.hidden = true;
+        return error;
+    }
+
     function setError(q, show) {
         const ctl = controls.get(q.id);
         if (!ctl) return;
@@ -257,8 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const message = q.combinedErrorMessage || q.errorMessage ||
             (q.answer_method === 'single-choice' ? STEP_VALIDATION.singleChoice :
                 q.answer_method === 'time-table' ? STEP_VALIDATION.appointment : STEP_VALIDATION.fallback);
-        ctl.error.textContent = invalid ? message : '';
-        ctl.error.style.display = invalid ? 'block' : 'none';
+        showError(ctl.error, invalid ? message : '');
         ctl.group.querySelectorAll('input, .answer-grid').forEach(el => el.classList.toggle('is-error', invalid));
         ctl.group.setAttribute('aria-invalid', String(invalid));
     }
@@ -281,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 選択式は回答直後、文字入力は確定（blur/Enter）後に未回答の質問へ移動する。
     function scrollToUnanswered(q) {
-        if (state.currentFlow !== 'initial' || currentGroup.length < 2 || !valid(q)) return;
+        if (state.screen !== 'initial' || currentGroup.length < 2 || !valid(q)) return;
         const index = currentGroup.indexOf(q);
         if (index < 0) return;
         const target = [...currentGroup.slice(index + 1), ...currentGroup.slice(0, index)].find(item => !valid(item));
@@ -291,8 +305,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentStep = currentIndex;
         questionScrollTimer = setTimeout(() => {
             questionScrollTimer = null;
-            if (busy || currentStep !== currentIndex || state.currentFlow !== 'initial' ||
-                modal.classList.contains('is-open') || valid(target)) return;
+            if (busy || currentStep !== currentIndex || state.screen !== 'initial' ||
+                modal.open || valid(target)) return;
             // 別の入力欄をユーザーが既に操作している場合は、強制スクロールしない。
             if (document.activeElement?.tagName === 'INPUT') return;
             scrollToElement(controls.get(target.id)?.group);
@@ -313,8 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
             buttonScrollTimer = setTimeout(() => {
                 buttonScrollTimer = null;
                 if (busy || nav.hidden || next.disabled || document.activeElement?.tagName === 'INPUT' ||
-                    byId('appointment-dialog')?.open || modal.classList.contains('is-open') || !currentGroup.every(valid) ||
-                    !byId('page-input').classList.contains('active')) return;
+                    byId('appointment-dialog')?.open || modal.open || !currentGroup.every(valid) ||
+                    inputPage.hidden) return;
                 const rect = next.getBoundingClientRect();
                 const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
                 const viewportBottom = window.visualViewport
@@ -385,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     buttonScrollTimer = setTimeout(() => {
                         buttonScrollTimer = null;
                         if (!busy && !next.disabled && document.activeElement?.tagName !== 'INPUT' &&
-                            !modal.classList.contains('is-open')) scrollToElement(next, 'center');
+                            !modal.open) scrollToElement(next, 'center');
                     }, 400);
                 }
             }
@@ -424,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 drafts.set(selectionKey, selectedLabel);
                 setDraft(q, opt.value);
                 update();
-                if (STEP_AUTO_ADVANCE_FIRST && state.currentFlow === 'initial' &&
+                if (STEP_AUTO_ADVANCE_FIRST && state.screen === 'initial' &&
                     currentIndex === 0 && currentGroup.length === 1 && valid(q)) advance();
                 else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
@@ -461,19 +475,18 @@ document.addEventListener('DOMContentLoaded', () => {
             else throw new Error('未対応の回答形式: ' + type);
             group.append(grid);
         }
-        const error = node('div', 'error-text-message');
+        const error = createError();
         error.id = 'error-' + q.id;
-        error.setAttribute('role', 'alert');
         group.append(error);
         controls.set(q.id, { group, error });
         return group;
     }
 
     // ステップ表示・画面描画
-    function updateStepIndicator(hide = false) {
-        const initial = state.currentFlow === 'initial';
-        const completedScreen = !initial && initialSent && currentIndex === 0;
-        bar.hidden = hide || (!initial && !completedScreen);
+    function updateStepIndicator() {
+        const initial = state.screen === 'initial';
+        const completedScreen = state.screen === 'appointment' && currentIndex === 0;
+        bar.hidden = !initial && !completedScreen;
         bar.replaceChildren();
         if (bar.hidden) return;
         const groups = completedScreen ? completedInitialGroups : getGroups();
@@ -490,7 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function scrollThanksToTop(heading) {
+    function scrollPageToTop(heading) {
         cancelQuestionScroll();
         cancelButtonScroll();
         if (heading) {
@@ -500,7 +513,22 @@ document.addEventListener('DOMContentLoaded', () => {
         window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    function renderStep(scroll = true) {
+    function updateScreen() {
+        const appointment = state.screen === 'appointment';
+        const thanks = state.screen === 'thanks';
+        inputPage.hidden = thanks;
+        thanksPage.hidden = !thanks;
+        form.classList.toggle('panel', appointment);
+        form.classList.toggle('appointment-form', appointment);
+        phaseMessage.hidden = !appointment || currentIndex !== 0;
+        if (!phaseMessage.hidden && !phaseMessage.children.length) {
+            renderThanksHeading(phaseMessage, STEP_INITIAL_THANKS, true);
+        }
+        renderFooter(state.screen !== 'initial');
+        updateStepIndicator();
+    }
+
+    function renderStep(animate = true) {
         termsRevision++;
         cancelQuestionScroll();
         cancelButtonScroll();
@@ -511,9 +539,8 @@ document.addEventListener('DOMContentLoaded', () => {
         controls = new Map();
         fields.replaceChildren();
         fields.dataset.step = String(currentIndex + 1);
-        const initial = state.currentFlow === 'initial';
-        const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
-        byId('page-input').classList.toggle('appointment-phase', appointment);
+        const initial = state.screen === 'initial';
+        const appointment = state.screen === 'appointment';
         if (appointment) {
             drawAppointmentPicker(fields);
             const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
@@ -528,28 +555,20 @@ document.addEventListener('DOMContentLoaded', () => {
         // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
         nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
             currentGroup.length === 1 && currentGroup[0].answer_method === 'single-choice';
-        submitError.style.display = 'none';
+        showError(submitError);
         renderBanner();
-        updatePhaseMessage();
-        renderFooter(!initial);
+        updateScreen();
         // リンクを表示する時点で規約を先読みする。
         if (initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
         if (initial && last) {
             loadTerms(termsUrl()).catch(() => {});
             loadTerms(STEP_CONSENT.privacy_policy_url).catch(() => {});
         }
-        updateStepIndicator();
         refreshButton();
-        if (!initial && currentIndex === 0) {
-            scrollThanksToTop(phaseMessage.querySelector('.phase-heading'));
-        } else if (scroll) {
-            if (!prefersReducedMotion() && fields.animate) fields.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-            const bounds = fields.getBoundingClientRect();
-            const header = document.querySelector('.site-header');
-            if (window.scrollY > 0 && (bounds.top < (header?.getBoundingClientRect().bottom || 0) || bounds.top > window.innerHeight - 60)) {
-                window.scrollTo({ top: 0, behavior: 'instant' });
-            }
+        if (initial && animate && !prefersReducedMotion() && fields.animate) {
+            fields.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
         }
+        scrollPageToTop(appointment ? phaseMessage.querySelector('h2') : fields.querySelector('h2'));
     }
 
     // バナー表示・モーション設定
@@ -597,7 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderBanner() {
-        const mode = state.currentFlow !== 'initial' || currentIndex >= 2
+        const mode = state.screen !== 'initial' || currentIndex >= 2
             ? 'none' : currentIndex === 0 ? 'first' : 'later';
         if (bannerMode === mode) return;
         const wrap = byId('step-banner');
@@ -661,6 +680,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // 共通モーダル
+    function openModal(dialog, closeButton) {
+        document.body.classList.add('modal-open');
+        dialog.showModal();
+        closeButton.focus({ preventScroll: true });
+    }
+
+    function closeModal(dialog, trigger) {
+        if (!dialog.open) return;
+        dialog.close();
+        document.body.classList.remove('modal-open');
+        trigger?.focus({ preventScroll: true });
+    }
+
+    function bindModal(dialog, closeButton, onClose) {
+        closeButton.onclick = onClose;
+        dialog.addEventListener('cancel', e => {
+            e.preventDefault();
+            onClose();
+        });
+        dialog.addEventListener('click', e => {
+            if (e.target === dialog) onClose();
+        });
+    }
+
     // 規約モーダル
     function termsUrl() {
         return getDynamicAssetUrl(GIFT_TERMS_URL_DEFAULT, GIFT_TERMS_URL_CAMPAIGN);
@@ -690,16 +734,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function openDocumentModal(url, config) {
-        if (busy) return;
+        if (busy || modal.open) return;
         cancelQuestionScroll();
         cancelButtonScroll();
         const trigger = document.activeElement;
         const revision = ++termsRevision;
         const step = currentIndex;
-        const flow = state.currentFlow;
+        const screen = state.screen;
         const body = byId('gift-terms-body');
         const stillCurrent = () => revision === termsRevision && step === currentIndex &&
-            flow === state.currentFlow && !busy && byId('page-input').classList.contains('active');
+            screen === state.screen && !busy && !inputPage.hidden && !modal.open;
         // 本文を取得してから開き、読み込み表示によるちらつきを防ぐ。
         try {
             const html = await loadTerms(url);
@@ -714,38 +758,27 @@ document.addEventListener('DOMContentLoaded', () => {
             link.rel = 'noopener noreferrer';
             body.replaceChildren(node('p', '', config.error_text), link);
         }
-        lastFocused = trigger;
         modal.setAttribute('aria-label', config.dialog_label);
-        byId('ok-gift-terms-modal').setAttribute('aria-label', config.close_text);
+        const closeButton = byId('ok-gift-terms-modal');
+        closeButton.setAttribute('aria-label', config.close_text);
         body.scrollTop = 0;
-        modal.classList.add('is-open');
-        modal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('modal-open');
-        byId('ok-gift-terms-modal').focus({ preventScroll: true });
+        documentTrigger = trigger;
+        openModal(modal, closeButton);
     }
+
     function closeGiftTermsModal() {
-        if (!modal.classList.contains('is-open')) return;
         termsRevision++;
-        modal.classList.remove('is-open');
-        modal.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('modal-open');
-        lastFocused?.focus();
-        lastFocused = null;
+        closeModal(modal, documentTrigger);
+        documentTrigger = null;
     }
-    // 前半Thanks・共通電子書籍ボタン
-    function updatePhaseMessage(completed = false) {
-        const visible = !completed && state.currentFlow === 'additional' && currentIndex === 0;
-        if (initialThanksVisible === visible) return;
-        initialThanksVisible = visible;
-        phaseMessage.classList.toggle('initial-complete', visible);
-        if (!visible) {
-            phaseMessage.replaceChildren();
-            return;
-        }
+    // Thanks共通見出し・電子書籍ボタン
+    function renderThanksHeading(element, config, ebook = false) {
         const intro = node('p');
         // 信頼済みの設定文言のみHTMLとして扱う。
-        intro.innerHTML = STEP_INITIAL_THANKS.introduction || '';
-        phaseMessage.replaceChildren(node('h2', 'phase-heading', STEP_INITIAL_THANKS.title), intro, createEbookButton());
+        intro.innerHTML = config.introduction || '';
+        element.replaceChildren(node('h2', '', config.title), intro);
+        if (ebook) element.append(createEbookButton());
+        return element;
     }
 
     function setExternalLink(el, url) {
@@ -859,11 +892,10 @@ document.addEventListener('DOMContentLoaded', () => {
         group.append(consultation, node('h2', 'appointment-title', config.title));
 
         const summary = node('div', 'appointment-summary');
-        const error = node('p', 'error-text-message appointment-error');
-        error.setAttribute('role', 'alert');
+        const error = createError('error-text-message appointment-error');
 
         // ネイティブdialogで背景操作・フォーカス移動をブラウザに任せる。
-        const dialog = node('dialog', 'appointment-dialog');
+        const dialog = node('dialog', 'modal modal--appointment');
         dialog.id = 'appointment-dialog';
         dialog.setAttribute('aria-labelledby', 'appointment-dialog-title');
         const header = node('div', 'appointment-dialog-header');
@@ -872,8 +904,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const close = button('modal-close', '');
         close.setAttribute('aria-label', config.closeDialogLabel);
         header.append(title);
-        const surface = node('div', 'appointment-dialog-surface');
-        const body = node('div', 'appointment-dialog-body');
+        const surface = node('div', 'modal-surface');
+        const body = node('div', 'modal-body');
         const calendar = node('div', 'appointment-calendar');
         const otherField = node('div', 'appointment-other');
         const otherLabel = node('label', 'appointment-subtitle', config.otherTimeLabel);
@@ -882,9 +914,8 @@ document.addEventListener('DOMContentLoaded', () => {
         otherInput.id = 'appointment-other-input';
         otherInput.type = 'text';
         otherInput.autocomplete = 'off';
-        const otherError = node('p', 'error-text-message');
+        const otherError = createError();
         otherError.id = 'appointment-other-error';
-        otherError.setAttribute('role', 'alert');
         otherInput.setAttribute('aria-describedby', otherError.id);
         const confirm = button('button button--primary appointment-other-confirm', config.confirmOtherLabel);
         otherField.append(otherLabel, otherInput, otherError, confirm);
@@ -915,8 +946,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 row.classList.toggle('is-filled', !!selected.date && !!selected.time);
             });
             const duplicate = prefs.some(pref => duplicateAppointment(pref.dateQuestion, read(pref.dateQuestion)));
-            error.textContent = duplicate ? config.duplicateMessage : '';
-            error.style.display = error.textContent ? 'block' : 'none';
+            showError(error, duplicate ? config.duplicateMessage : '');
         }
 
         function updateSelectedCells() {
@@ -956,6 +986,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        function setOtherError(message = '') {
+            showError(otherError, message);
+            otherInput.classList.toggle('is-error', !!message);
+        }
+
         function openCalendar(index) {
             if (busy || dialog.open) return;
             cancelButtonScroll();
@@ -964,9 +999,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pendingOtherDate = '';
             otherField.hidden = true;
             otherInput.value = '';
-            otherError.textContent = '';
-            otherError.style.display = 'none';
-            otherInput.classList.remove('is-error');
+            setOtherError();
             const selected = read(prefs[index].dateQuestion);
             const date = parseAppointmentDate(selected.date);
             const today = appointmentToday();
@@ -974,13 +1007,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000 : 0;
             appointmentWeek = Math.max(0, Math.floor(days / 7));
             renderCalendar();
-            document.body.classList.add('appointment-dialog-open');
-            dialog.showModal();
+            openModal(dialog, close);
             viewport?.addEventListener('resize', updateViewport);
             viewport?.addEventListener('scroll', updateViewport);
             body.scrollTop = 0;
             updateViewport();
-            close.focus({ preventScroll: true });
             // 開いた時点で選択済みの枠が見える位置に合わせる。
             const selectedCell = cells.find(({ el }) => el.classList.contains('is-selected'))?.el;
             if (selectedCell) {
@@ -999,12 +1030,10 @@ document.addEventListener('DOMContentLoaded', () => {
             pendingOtherDate = '';
             viewport?.removeEventListener('resize', updateViewport);
             viewport?.removeEventListener('scroll', updateViewport);
-            dialog.close();
+            closeModal(dialog, summaryRows[index]?.row);
             dialog.style.removeProperty('--appointment-viewport-height');
             dialog.style.removeProperty('--appointment-viewport-top');
-            document.body.classList.remove('appointment-dialog-open');
             cancelButtonScroll();
-            summaryRows[index]?.row.focus({ preventScroll: true });
         }
 
         function saveSelection(date, time, other = '') {
@@ -1037,9 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             pendingOtherDate = date;
             otherInput.placeholder = pref.otherQuestion.placeholder;
-            otherError.textContent = '';
-            otherError.style.display = 'none';
-            otherInput.classList.remove('is-error');
+            setOtherError();
             otherField.hidden = false;
             confirm.disabled = !otherInput.value.trim();
             updateSelectedCells();
@@ -1050,9 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         otherInput.addEventListener('input', () => {
             confirm.disabled = !otherInput.value.trim();
-            otherError.textContent = '';
-            otherError.style.display = 'none';
-            otherInput.classList.remove('is-error');
+            setOtherError();
         });
         confirm.onclick = () => {
             if (preferredIndex === null || !pendingOtherDate) return;
@@ -1063,9 +1088,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const otherValue = read(other.dateQuestion);
             if (otherValue.date === pendingOtherDate && otherValue.time === OTHER_TIME &&
                 value.normalize('NFKC') === String(read(other.otherQuestion)).trim().normalize('NFKC')) {
-                otherError.textContent = config.duplicateMessage;
-                otherError.style.display = 'block';
-                otherInput.classList.add('is-error');
+                setOtherError(config.duplicateMessage);
                 return;
             }
             saveSelection(pendingOtherDate, OTHER_TIME, value);
@@ -1076,17 +1099,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             if (!confirm.disabled) confirm.onclick();
         });
-        close.onclick = closeCalendar;
-        dialog.addEventListener('cancel', e => {
-            e.preventDefault();
-            closeCalendar();
-        });
-        dialog.addEventListener('click', e => {
-            if (e.target !== dialog) return;
-            const bounds = dialog.getBoundingClientRect();
-            if (e.clientX < bounds.left || e.clientX > bounds.right ||
-                e.clientY < bounds.top || e.clientY > bounds.bottom) closeCalendar();
-        });
+        bindModal(dialog, close, closeCalendar);
 
         // 週の変更時だけテーブルを作り直す。
         function renderCalendar() {
@@ -1200,17 +1213,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function advance() {
-        if (busy || initialSent && state.currentFlow === 'initial' || additionalSent && state.currentFlow === 'additional') return;
+        if (busy || state.screen === 'thanks' || (state.screen === 'initial' ? initialSent : additionalSent)) return;
         if (!commitGroup()) return;
         if (currentIndex === getGroups().length - 1) {
             if (!validateAll()) return;
-            if (state.currentFlow === 'initial') {
+            if (state.screen === 'initial') {
                 state.userResponses[STEP_CONSENT.key] = true;
                 report(STEP_CONSENT, true);
             }
             await finishFlow();
         } else {
-            if (state.currentFlow === 'initial' && currentIndex === 0) {
+            if (state.screen === 'initial' && currentIndex === 0) {
                 // 先読みが間に合わない場合も、短時間だけ次のバナーの準備を待つ。
                 const layer = prepareBanner('later');
                 if (!layer.ready) {
@@ -1274,8 +1287,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function finishFlow() {
-        const isAdditional = state.currentFlow === 'additional';
-        if (busy || (isAdditional ? additionalSent : initialSent)) return;
+        const isAdditional = state.screen === 'appointment';
+        if (busy || state.screen === 'thanks' || (isAdditional ? additionalSent : initialSent)) return;
         if (isAdditional && !questions().some(q => activeQuestion(q, effectiveResponses()))) {
             additionalSent = true;
             showThanks();
@@ -1286,7 +1299,7 @@ document.addEventListener('DOMContentLoaded', () => {
         next.textContent = STEP_SENDING.text;
         refreshButton();
         setSending(true);
-        submitError.style.display = 'none';
+        showError(submitError);
         try {
             if (!STEP_PREVIEW_ENABLED) {
                 const url = getDynamicAssetUrl(GAS_WEB_APP_URL_DEFAULT, GAS_WEB_APP_URL_CAMPAIGN);
@@ -1302,15 +1315,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             console.error('フォームの通信エラー:', error);
-            submitError.textContent = STEP_SEND_ERROR;
-            submitError.style.display = 'block';
+            showError(submitError, STEP_SEND_ERROR);
             return;
         } finally {
             busy = false;
             setSending(false);
             next.textContent = originalText;
             refreshButton();
-            if (submitError.style.display === 'block') next.focus({ preventScroll: true });
+            if (!submitError.hidden) next.focus({ preventScroll: true });
         }
         if (isAdditional) {
             additionalSent = true;
@@ -1319,7 +1331,7 @@ document.addEventListener('DOMContentLoaded', () => {
             completedInitialGroups = getGroups();
             initialSent = true;
             try { reportConversion(); } catch (error) { console.error('計測エラー:', error); }
-            state.currentFlow = 'additional';
+            state.screen = 'appointment';
             currentIndex = 0;
             if (getGroups().length) renderStep();
             else showThanks();
@@ -1334,7 +1346,7 @@ document.addEventListener('DOMContentLoaded', () => {
         footer.hidden = !visible;
         if (!visible || footer.children.length) return;
         const config = STEP_THANKS.footer;
-        const footerContent = node('div', 'thanks-footer-content');
+        const footerContent = node('div', 'container thanks-footer-content');
         const address = node('address', 'thanks-address');
         config.address.forEach(line => address.append(node('span', '', line)));
         const licenses = node('p', 'thanks-licenses');
@@ -1345,18 +1357,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderThanks() {
-        const page = byId('page-thanks');
+        const page = thanksPage;
         const config = STEP_THANKS;
         const section = (title, cls = '') => {
-            const el = node('section', 'thanks-section' + (cls ? ' ' + cls : ''));
+            const el = node('section', 'panel' + (cls ? ' ' + cls : ''));
             el.append(node('h3', '', title));
             return el;
         };
-        const hero = node('div', 'thanks-hero');
-        const intro = node('p');
-        // 信頼済みの設定文言のみHTMLとして扱う。
-        intro.innerHTML = config.introduction || '';
-        hero.append(node('h2', '', config.title), intro);
+        const hero = renderThanksHeading(node('div', 'thanks-heading'), config);
 
         const flow = section(config.flow.title);
         const image = node('img', 'thanks-flow-image');
@@ -1421,16 +1429,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function showThanks() {
         termsRevision++;
-        cancelQuestionScroll();
-        cancelButtonScroll();
-        updatePhaseMessage(true);
-        updateStepIndicator(true);
-        byId('page-input').classList.remove('active');
+        state.screen = 'thanks';
         renderThanks();
-        byId('page-thanks').classList.add('active');
-        renderFooter(true);
+        updateScreen();
         renderBanner();
-        scrollThanksToTop(byId('page-thanks').querySelector('.thanks-hero h2'));
+        scrollPageToTop(thanksPage.querySelector('.thanks-heading h2'));
     }
 
     // 開発用プレビュー
@@ -1484,7 +1487,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.userResponses[STEP_CONSENT.key] = true;
         completedInitialGroups = getGroups();
         initialSent = true;
-        state.currentFlow = 'additional';
+        state.screen = 'appointment';
         currentIndex = 0;
         if (target !== 'thanks') return false;
 
@@ -1504,20 +1507,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // イベント登録・初期実行
-    modal.setAttribute('aria-label', GIFT_TERMS_CONFIG.dialog_label);
-    byId('ok-gift-terms-modal').setAttribute('aria-label', GIFT_TERMS_CONFIG.close_text);
-    byId('ok-gift-terms-modal').onclick = closeGiftTermsModal;
-    modal.addEventListener('click', e => { if (e.target === modal) closeGiftTermsModal(); });
-    document.addEventListener('keydown', e => {
-        if (!modal.classList.contains('is-open')) return;
-        if (e.key === 'Escape') { e.preventDefault(); closeGiftTermsModal(); }
-        if (e.key === 'Tab') {
-            const items = Array.from(modal.querySelectorAll('a[href],button:not(:disabled),[tabindex="0"]'));
-            if (!items.length) return;
-            if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items[items.length-1].focus(); }
-            else if (!e.shiftKey && document.activeElement === items[items.length-1]) { e.preventDefault(); items[0].focus(); }
-        }
-    });
+    bindModal(modal, byId('ok-gift-terms-modal'), closeGiftTermsModal);
 
     next.addEventListener('click', advance);
     prev.addEventListener('click', () => {
@@ -1543,6 +1533,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // 本番画面と同じデザインを確認できるよう、表示用のバッジ等は追加しない。
         if (initializePreview()) return;
     }
-    if (state.currentFlow === 'initial' && currentIndex === 0) prepareBanner('later');
+    if (state.screen === 'initial' && currentIndex === 0) prepareBanner('later');
     renderStep(false);
 });

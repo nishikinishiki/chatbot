@@ -20,6 +20,9 @@
     --error-bg: #fff5f5;
     --form-inline-padding: 34px;
     --banner-empty-gap: 28px;
+    --content-width: 640px;
+    --step-circle-size: 28px;
+    --step-line-gap: 2px;
     --font-base: "Noto Sans JP", sans-serif;
     --radius-md: 5px;
     --radius-btn: 6px;
@@ -61,12 +64,16 @@ body {
     background-color: var(--bg-white);
 }
 
+.container {
+    width: 100%;
+    max-width: var(--content-width);
+    margin-inline: auto;
+}
+
 .header-container {
     display: flex;
     align-items: center;
     justify-content: center;
-    max-width: 640px;
-    margin: 0 auto;
 }
 
 .brand-logo {
@@ -78,21 +85,10 @@ body {
 .form-wrapper {
     flex: 1;
     overflow-anchor: none;
-    max-width: 640px;
-    width: 100%;
-    margin: 0 auto;
     padding: 0 var(--form-inline-padding) 40px;
     background-color: var(--bg-white);
     border-radius: var(--radius-md);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.form-page {
-    display: none;
-}
-
-.form-page.active {
-    display: block;
 }
 
 /* ステップ表示 */
@@ -119,10 +115,10 @@ body {
 
 .step-item:not(:last-child)::after {
     position: absolute;
-    bottom: 13px;
-    left: calc(50% + 16px);
+    bottom: calc(var(--step-circle-size) / 2 - 1px);
+    left: calc(50% + var(--step-circle-size) / 2 + var(--step-line-gap));
     z-index: 0;
-    width: calc(100% - 32px);
+    width: calc(100% - var(--step-circle-size) - 2 * var(--step-line-gap));
     height: 2px;
     content: "";
     background-color: var(--border-color);
@@ -139,8 +135,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--step-circle-size);
+    height: var(--step-circle-size);
     font-size: 0;
     line-height: 1;
     font-weight: 700;
@@ -281,7 +277,6 @@ input:focus {
 }
 
 .error-text-message {
-    display: none;
     margin-top: 8px;
     font-size: 13px;
     font-weight: 700;
@@ -506,36 +501,38 @@ input.is-error,
     overflow: hidden;
 }
 
-/* 前半Thanks */
+/* Thanks共通見出し */
 
-.phase-message:empty {
-    display: none;
-}
-
-.phase-message {
-    margin-bottom: 20px;
+.thanks-heading {
+    padding: 8px 0 24px;
     text-align: center;
 }
 
-.phase-message p {
-    margin-bottom: 12px;
-}
-
-.phase-heading {
-    margin: 0 0 14px;
-    font-size: clamp(22px, 5.4vw, 27px);
-    font-weight: 700;
+.thanks-heading h2 {
+    margin-bottom: 10px;
+    font-size: clamp(21px, 5.4vw, 26px);
     line-height: 1.5;
 }
 
-.phase-message.initial-complete {
-    margin: 0;
-    padding: 0 0 24px;
-}
-
-.phase-message.initial-complete p {
+.thanks-heading p {
     color: var(--text-muted);
     font-size: 14px;
+    line-height: 1.8;
+}
+
+.thanks-heading--initial {
+    padding-top: 0;
+}
+
+.thanks-heading--initial h2 {
+    margin-bottom: 14px;
+    font-size: clamp(22px, 5.4vw, 27px);
+    font-weight: 700;
+}
+
+.thanks-heading--initial p {
+    margin-bottom: 12px;
+    line-height: inherit;
 }
 
 /* 面談希望日時 */
@@ -733,7 +730,7 @@ input.is-error,
     margin-top: 10px;
 }
 
-.appointment-phase .form-nav {
+.appointment-form .form-nav {
     margin-bottom: 0;
 }
 
@@ -761,35 +758,36 @@ input.is-error,
     text-align: left;
 }
 
-/* 面談日時のポップアップ：PCは中央、モバイルは可視領域を最大限使う */
+/* 共通モーダル */
 
-body.appointment-dialog-open {
+body.modal-open {
     overflow: hidden;
 }
 
-.appointment-dialog {
+.modal {
     position: fixed;
     inset: auto;
     left: 50%;
-    top: calc(var(--appointment-viewport-top, 0px) + var(--appointment-viewport-height, 100dvh) / 2);
     overflow: visible;
-    width: min(600px, calc(100% - 24px));
+    width: min(var(--modal-width), calc(100% - var(--modal-inset)));
     max-width: none;
-    max-height: calc(var(--appointment-viewport-height, 100dvh) - 24px);
     margin: 0;
     padding: 0;
     color: var(--text-dark);
     background: transparent;
     border: 0;
-    transform: translate(-50%, -50%);
 }
 
-.appointment-dialog[open] {
+.modal[open] {
     display: flex;
     flex-direction: column;
 }
 
-.appointment-dialog-surface {
+.modal::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.modal-surface {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -797,12 +795,25 @@ body.appointment-dialog-open {
     min-height: 0;
     width: 100%;
     background: var(--bg-white);
-    border-radius: 10px;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+    border-radius: var(--modal-radius);
+    box-shadow: var(--modal-shadow);
 }
 
-.appointment-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.55);
+.modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+}
+
+.modal--appointment {
+    --modal-width: 600px;
+    --modal-inset: 24px;
+    --modal-radius: 10px;
+    --modal-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+    top: calc(var(--appointment-viewport-top, 0px) + var(--appointment-viewport-height, 100dvh) / 2);
+    max-height: calc(var(--appointment-viewport-height, 100dvh) - var(--modal-inset));
+    transform: translate(-50%, -50%);
 }
 
 .appointment-dialog-header {
@@ -816,11 +827,7 @@ body.appointment-dialog-open {
     font-weight: 700;
 }
 
-.appointment-dialog-body {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    min-height: 0;
+.modal--appointment .modal-body {
     padding: 16px 18px 20px;
 }
 
@@ -839,19 +846,7 @@ body.appointment-dialog-open {
 
 /* 最終Thanks */
 
-.thanks-hero {
-    padding: 8px 0 24px;
-    text-align: center;
-}
-
-.thanks-hero h2 {
-    margin-bottom: 10px;
-    font-size: clamp(21px, 5.4vw, 26px);
-    line-height: 1.5;
-}
-
-.thanks-hero p,
-.thanks-section p {
+.panel:where(section) p {
     color: var(--text-muted);
     font-size: 14px;
     line-height: 1.8;
@@ -859,8 +854,7 @@ body.appointment-dialog-open {
 
 /* 前半Thanksの相談ブロックも最終Thanksと同じ外観にする。 */
 
-.thanks-section,
-.appointment-phase #investment-form {
+.panel {
     padding: 20px;
     margin-bottom: 16px;
     background: var(--bg-white);
@@ -868,7 +862,7 @@ body.appointment-dialog-open {
     border-radius: var(--radius-btn);
 }
 
-.thanks-section h3 {
+.panel h3 {
     margin-bottom: 8px;
     font-size: 17px;
     text-align: center;
@@ -984,8 +978,6 @@ body.appointment-dialog-open {
 }
 
 .thanks-footer-content {
-    max-width: 640px;
-    margin: 0 auto;
     padding: 36px var(--form-inline-padding) 20px;
 }
 
@@ -1022,52 +1014,19 @@ body.appointment-dialog-open {
 
 /* 規約モーダル */
 
-body.modal-open {
-    overflow: hidden;
-}
-
-.modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    display: none;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 12px 20px;
-    background-color: rgba(0, 0, 0, 0.55);
-}
-
-.modal-backdrop.is-open {
-    display: flex;
-}
-
-.modal-shell {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 560px;
+.modal--document {
+    --modal-width: 560px;
+    --modal-inset: 40px;
+    --modal-radius: var(--radius-btn);
+    --modal-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    top: 12px;
     max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
+    transform: translateX(-50%);
 }
 
-.modal-dialog {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    width: 100%;
-    min-height: 0;
-    background-color: var(--bg-white);
-    border-radius: var(--radius-btn);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
-}
-
-.modal-body {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+.modal--document .modal-body {
     overflow-wrap: anywhere;
-    min-height: 0;
     padding: 20px;
     font-family: sans-serif;
     font-size: 13px;
@@ -1076,47 +1035,47 @@ body.modal-open {
     white-space: normal;
 }
 
-.modal-body h1 {
+.modal--document .modal-body h1 {
     padding-bottom: 10px;
     margin: 0 0 0.67em;
     font-size: 1.5em;
     border-bottom: 2px solid #333;
 }
 
-.modal-body h2 {
+.modal--document .modal-body h2 {
     margin: 30px 0 0.83em;
     font-size: 1.3em;
 }
 
-.modal-body h3 {
+.modal--document .modal-body h3 {
     margin: 20px 0 1em;
     font-size: 1.1em;
 }
 
-.modal-body h4 {
+.modal--document .modal-body h4 {
     margin: 1.33em 0;
     font-size: 1em;
 }
 
-.modal-body p {
+.modal--document .modal-body p {
     margin: 1em 0;
 }
 
-.modal-body ul,
-.modal-body ol {
+.modal--document .modal-body ul,
+.modal--document .modal-body ol {
     margin: 1em 0 20px;
     padding-inline-start: 20px;
 }
 
-.modal-body li {
+.modal--document .modal-body li {
     margin-bottom: 8px;
 }
 
-.modal-body .note {
+.modal--document .modal-body .note {
     font-size: 0.8em;
 }
 
-.modal-body > :first-child {
+.modal--document .modal-body > :first-child {
     margin-top: 0;
 }
 
@@ -1205,6 +1164,7 @@ body.modal-open {
     :root {
         --form-inline-padding: clamp(28px, 8.2vw, 32px);
         --banner-empty-gap: 18px;
+        --step-circle-size: 24px;
     }
 
     .site-header {
@@ -1226,19 +1186,8 @@ body.modal-open {
         margin-bottom: 22px;
     }
 
-    .step-circle {
-        width: 24px;
-        height: 24px;
-    }
-
     .step-item.completed .step-circle {
         font-size: 12px;
-    }
-
-    .step-item:not(:last-child)::after {
-        bottom: 11px;
-        left: calc(50% + 14px);
-        width: calc(100% - 28px);
     }
 
     .step-label {
@@ -1282,9 +1231,8 @@ body.modal-open {
         margin: 0 calc(-1 * var(--form-inline-padding)) 18px;
     }
 
-    .appointment-dialog {
-        width: calc(100% - 16px);
-        max-height: calc(var(--appointment-viewport-height, 100dvh) - 16px);
+    .modal--appointment {
+        --modal-inset: 16px;
     }
 
     .appointment-dialog-header {
@@ -1295,7 +1243,7 @@ body.modal-open {
         font-size: 14px;
     }
 
-    .appointment-dialog-body {
+    .modal--appointment .modal-body {
         padding: 12px 10px 16px;
     }
 
@@ -1311,8 +1259,7 @@ body.modal-open {
         margin-bottom: 20px;
     }
 
-    .thanks-section,
-    .appointment-phase #investment-form {
+    .panel {
         padding: 16px;
     }
 
@@ -1340,51 +1287,49 @@ body.modal-open {
         font-size: 14px;
     }
 
-    .modal-backdrop {
-        padding: 4px 10px 10px;
-    }
-
-    .modal-shell {
+    .modal--document {
+        --modal-inset: 20px;
+        top: 4px;
         max-height: calc(100vh - 14px);
         max-height: calc(100dvh - 14px);
     }
 
-    .modal-body {
+    .modal--document .modal-body {
         padding: 18px;
     }
 
-    .modal-body h1 {
+    .modal--document .modal-body h1 {
         margin-bottom: 8px;
         padding-bottom: 6px;
     }
 
-    .modal-body h2 {
+    .modal--document .modal-body h2 {
         margin: 16px 0 6px;
     }
 
-    .modal-body h3 {
+    .modal--document .modal-body h3 {
         margin: 12px 0 5px;
     }
 
-    .modal-body h4 {
+    .modal--document .modal-body h4 {
         margin: 10px 0 5px;
     }
 
-    .modal-body p {
+    .modal--document .modal-body p {
         margin: 0.6em 0;
     }
 
-    .modal-body ul,
-    .modal-body ol {
+    .modal--document .modal-body ul,
+    .modal--document .modal-body ol {
         margin: 6px 0 10px;
         padding-inline-start: 17px;
     }
 
-    .modal-body li {
+    .modal--document .modal-body li {
         margin-bottom: 4px;
     }
 
-    .modal-body > :first-child {
+    .modal--document .modal-body > :first-child {
         margin-top: 0;
     }
 }
