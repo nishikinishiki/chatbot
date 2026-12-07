@@ -103,13 +103,12 @@ const initialQuestions = [
   {
     id: 'occupation', item: "職業", question: "ご職業は？", answer_method: "single-choice",
     options: [
-      { label: "会社員 (日経上場)", value: "会社員（日経上場）" },
-      { label: "会社員 (外資上場)", value: "会社員（外資上場）" },
+      { label: "会社員 (上場企業)", value: "会社員（上場企業）" },
       { label: "会社員 (その他)", value: "会社員（その他）" },
       { label: "公務員", value: "公務員" },
       { label: "経営者、役員", value: "経営者" },
-      { label: "医師", value: "医師" },
-      { label: "士業 (弁護士、税理士等)", value: "士業（弁護士、税理士等）" },
+      { label: "医師", value: "士業（医師、看護師、弁護士、税護士など）" },
+      { label: "士業 (弁護士、税理士等)", value: "士業（医師、看護師、弁護士、税護士など）" },
       {
         label: "その他", value: "その他",
         hideFor: "hideKeywords"
