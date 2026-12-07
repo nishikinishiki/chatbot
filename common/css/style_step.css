@@ -253,7 +253,7 @@ input[type="email"],
 input[type="tel"] {
     width: 100%;
     padding: 16px;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--text-dark);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
