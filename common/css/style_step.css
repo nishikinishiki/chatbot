@@ -333,6 +333,20 @@ input.is-error,
     margin-top: 36px;
 }
 
+.button {
+    display: block;
+    width: 100%;
+    padding: 18px;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    font-family: inherit;
+    border: none;
+    border-radius: var(--radius-btn);
+    transition: var(--transition-fast);
+    cursor: pointer;
+}
+
 .button--back {
     flex: 0 0 30%;
 }
@@ -368,20 +382,6 @@ input.is-error,
 .button--next::after {
     right: 14px;
     transform: translateY(-50%) rotate(-45deg);
-}
-
-.button {
-    display: block;
-    width: 100%;
-    padding: 18px;
-    font-size: 16px;
-    font-weight: 700;
-    text-align: center;
-    font-family: inherit;
-    border: none;
-    border-radius: var(--radius-btn);
-    transition: var(--transition-fast);
-    cursor: pointer;
 }
 
 .button--primary {
@@ -733,7 +733,7 @@ input.is-error,
     margin-top: 10px;
 }
 
-.appointment-form .form-nav {
+form.panel .form-nav {
     margin-bottom: 0;
 }
 
@@ -790,23 +790,15 @@ body.modal-open {
     background: rgba(0, 0, 0, 0.55);
 }
 
-.modal-surface {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    overflow: hidden;
-    min-height: 0;
-    width: 100%;
-    background: var(--bg-white);
-    border-radius: var(--modal-radius);
-    box-shadow: var(--modal-shadow);
-}
-
 .modal-body {
     flex: 1 1 auto;
     overflow-y: auto;
     overscroll-behavior: contain;
     min-height: 0;
+    width: 100%;
+    background: var(--bg-white);
+    border-radius: var(--modal-radius);
+    box-shadow: var(--modal-shadow);
 }
 
 .modal--appointment {

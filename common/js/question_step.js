@@ -242,7 +242,6 @@ const STEP_APPOINTMENT = {
     consultation: {
         title: "コンサルタントとの無料面談",
         image: "/common/images/step_consultation.gif",
-        imageAlt: "コンサルタントとの無料面談",
         description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報をご説明いたします。"
     },
     title: "ご希望の日時をお選びください",
@@ -318,7 +317,7 @@ const STEP_THANKS = {
     },
     footer: {
         company: "J.P.RETURNS株式会社",
-        address: ["東京都千代田区丸の内2-6-1 丸の内パークビルディング23階"],
+        address: "東京都千代田区丸の内2-6-1 丸の内パークビルディング23階",
         licenses: ["宅地建物取引業 国土交通大臣(1)第10826号", "賃貸住宅管理業者 国土交通大臣(02)第000889号"],
         copyright: "©J.P.RETURNS. All rights reserved."
     }
