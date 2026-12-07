@@ -265,8 +265,8 @@ const STEP_APPOINTMENT = {
     },
     title: "ご希望の日時をお選びください",
     preferences: [
-        { label: "第一希望", key: "first_choice" },
-        { label: "第二希望", key: "second_choice" }
+        { label: "第一希望日時", key: "first_choice" },
+        { label: "第二希望日時", key: "second_choice" }
     ],
     timeSlots: [
         { label: "10:00", value: "10：00～11：00" },
@@ -284,9 +284,9 @@ const STEP_APPOINTMENT = {
     other: {
         label: "その他",
         value: "上記以外の時間",
-        title: "ご希望時間をご入力ください",
+        title: "ご希望のお時間をご入力ください",
         placeholder: "例）平日21時以降ならいつでも可",
-        confirm: "この日時を選択する"
+        confirm: "入力を完了する"
     },
     legend: "○：選択可能　1：第一希望　2：第二希望　―：選択不可",
     unselected: "日時を選択",

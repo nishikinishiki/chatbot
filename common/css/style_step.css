@@ -576,7 +576,7 @@ input.is-error,
     border-collapse: collapse;
     width: 100%;
     min-width: 280px;
-    font-size: 13px;
+    font-size: 14px;
     text-align: center;
     background: var(--bg-white);
 }
@@ -587,7 +587,7 @@ input.is-error,
 }
 
 .appointment-table th {
-    padding: 5px 2px;
+    padding: 2px;
     font-weight: 500;
     background: var(--bg-grey);
 }
@@ -907,12 +907,6 @@ body.modal-open {
     margin: 0;
 }
 
-.thanks-answers h3 {
-    padding-bottom: 12px;
-    margin-bottom: 2px;
-    border-bottom: 1px solid var(--border-color);
-}
-
 .thanks-answer-row {
     display: grid;
     align-content: start;
@@ -924,11 +918,6 @@ body.modal-open {
 
 .thanks-answer-wide {
     grid-column: 1 / -1;
-}
-
-.thanks-answer-row:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
 }
 
 .thanks-answer-row dt {
