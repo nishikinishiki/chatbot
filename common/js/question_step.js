@@ -258,9 +258,9 @@ const STEP_INITIAL_THANKS = {
 // ============================================================================
 const STEP_APPOINTMENT = {
     consultation: {
-        title: "コンサルタントに無料相談",
+        title: "コンサルタントとの無料面談",
         image: "/common/images/step_consultation.gif",
-        imageAlt: "コンサルタントに無料相談",
+        imageAlt: "コンサルタントとの無料面談",
         description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報をご説明いたします。"
     },
     title: "ご希望の日時をお選びください",
@@ -315,7 +315,7 @@ const STEP_THANKS = {
     },
     answers: {
         title: "お申し込み情報",
-        appointmentLabelPrefix: "面談希望日"
+        appointmentLabelPrefix: "面談"
     },
     library: {
         title: "電子書籍のご案内",
