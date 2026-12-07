@@ -46,7 +46,7 @@ const STEP_SEND_ERROR = "エラーが発生し、データを送信できませ�
 // 前半フォーム：進呈条件・質問・同意
 // ============================================================================
 const GIFT_TERMS_CONFIG = {
-    link_text_prefix: "※進呈条件の詳細は",
+    link_text_prefix: "進呈条件の詳細は",
     link_text_clickable: "こちら",
     dialog_label: "進呈条件の詳細",
     close_text: "閉じる",
