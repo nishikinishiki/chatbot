@@ -262,6 +262,10 @@ input[type="tel"] {
     transition: border-color 0.2s, background-color 0.2s;
 }
 
+input.is-filled:not(.is-error) {
+    background-color: #edf5ff;
+}
+
 input:focus {
     border-color: var(--primary-color);
 }

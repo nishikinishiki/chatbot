@@ -316,6 +316,12 @@ document.addEventListener('DOMContentLoaded', () => {
         input.setAttribute('aria-label', conf.label || q.item || q.id);
         input.setAttribute('aria-describedby', 'error-' + q.id);
         input.value = i === null ? read(q) : read(q)[i];
+        const updateFilled = () => {
+            const value = formatInputValue(input.value, input.type, answerKey(conf)).trim();
+            const complete = i === null ? valid(q, value) : !!value;
+            input.classList.toggle('is-filled', complete);
+        };
+        updateFilled();
         let composing = false;
         let validAtFocus = valid(q);
         input.addEventListener('focus', () => { validAtFocus = valid(q); cancelQuestionScroll(); cancelButtonScroll(); });
@@ -328,6 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 values[i] = value;
                 setAnswer(q, values);
             }
+            updateFilled();
         };
         input.addEventListener('compositionstart', () => { composing = true; });
         input.addEventListener('compositionend', () => { composing = false; update(); });
