@@ -315,6 +315,13 @@ const STEP_THANKS = {
     },
     answers: {
         title: "お申し込み情報",
+        rows: [
+            ["name_kanji"],
+            ["phone_number", "email_address"],
+            ["age_group", "occupation"],
+            ["annual_income", "assets"],
+            ["has_investment", "digital_gift_choice"]
+        ],
         appointmentLabelPrefix: "面談"
     },
     library: {

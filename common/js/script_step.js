@@ -1366,18 +1366,21 @@ document.addEventListener('DOMContentLoaded', () => {
             formatAppointment(value, true)
         ]);
         const details = node('dl', 'thanks-answer-list');
-        initialQuestions.forEach(q => {
-            const value = stored(q, state.userResponses);
-            let display = value;
-            if (q.answer_method === 'text-pair') display = value.filter(Boolean).join(' ');
-            else if (q.answer_method === 'single-choice') {
-                const label = drafts.get('initial:' + q.id + ':label');
-                // 選択肢のレイアウト用改行は回答一覧では詰めて表示する。
-                display = String(label || (q.options || []).find(option => option.value === value)?.label || value)
-                    .replace(/ *[\r\n]+ */g, '');
-            }
-            if (display === '' || display == null) return;
-            addRow(details, q.item, display, q.id === 'email_address');
+        config.answers.rows.forEach(row => {
+            row.forEach(id => {
+                const q = questionMap.get(id);
+                const value = stored(q, state.userResponses);
+                let display = value;
+                if (q.answer_method === 'text-pair') display = value.filter(Boolean).join(' ');
+                else if (q.answer_method === 'single-choice') {
+                    const label = drafts.get('initial:' + q.id + ':label');
+                    // 選択肢のレイアウト用改行は回答一覧では詰めて表示する。
+                    display = String(label || (q.options || []).find(option => option.value === value)?.label || value)
+                        .replace(/ *[\r\n]+ */g, '');
+                }
+                if (display === '' || display == null) return;
+                addRow(details, q.item, display, row.length === 1);
+            });
         });
         appointments.forEach(([label, value]) => addRow(details, label, value, true));
         answers.append(details);
