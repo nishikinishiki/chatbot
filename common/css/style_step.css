@@ -584,7 +584,6 @@ body.appointment-dialog-open { overflow: hidden; }
 .appointment-cell.is-occupied:disabled { color: var(--text-muted); background: var(--bg-grey); }
 .appointment-other input { font-size: 16px; }
 .appointment-other-confirm { margin-top: 12px; }
-.appointment-clear-btn { display: block; margin: 8px auto 0; padding: 8px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--text-muted); text-decoration: underline; cursor: pointer; }
 
 /* 最終Thanks */
 .thanks-hero { text-align: center; padding: 8px 0 24px; }
@@ -666,8 +665,8 @@ body.modal-open {
     inset: 0;
     z-index: 200;
     background-color: rgba(0, 0, 0, 0.55);
-    padding: 20px;
-    align-items: center;
+    padding: 12px 20px;
+    align-items: flex-start;
     justify-content: center;
 }
 
@@ -678,8 +677,8 @@ body.modal-open {
 .modal-shell {
     width: 100%;
     max-width: 560px;
-    max-height: 85vh;
-    max-height: 85dvh;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     display: flex;
     flex-direction: column;
 }
@@ -817,8 +816,8 @@ body.modal-open {
     .appointment-dialog-body { padding: 12px 10px 16px; }
     .appointment-table th.appointment-time-heading { width: 46px; }
     .appointment-cell { min-height: 44px; }
-    .modal-backdrop { padding: 10px; }
-    .modal-shell { max-height: 92vh; max-height: 92dvh; }
+    .modal-backdrop { padding: 4px 10px 10px; }
+    .modal-shell { max-height: calc(100vh - 14px); max-height: calc(100dvh - 14px); }
     .modal-body { padding: 16px; }
     .modal-body h1 { margin-bottom: 8px; padding-bottom: 6px; }
     .modal-body h2 { margin: 16px 0 6px; }

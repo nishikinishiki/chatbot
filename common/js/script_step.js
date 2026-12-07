@@ -540,7 +540,6 @@ document.addEventListener('DOMContentLoaded', () => {
         header.append(title, close);
         const body = node('div', 'appointment-dialog-body');
         const calendar = node('div', 'appointment-calendar');
-        const clear = button('appointment-clear-btn', config.clearSelectionLabel);
         const otherField = node('div', 'appointment-other');
         const otherLabel = node('label', 'appointment-subtitle');
         otherLabel.htmlFor = 'appointment-other-input';
@@ -555,7 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const confirm = button('btn btn-red appointment-other-confirm', config.confirmOtherLabel);
         otherField.append(otherLabel, otherInput, otherError, confirm);
         otherField.hidden = true;
-        body.append(calendar, otherField, clear);
+        body.append(calendar, otherField);
         dialog.append(header, body);
         group.append(summary, error, dialog);
         panel.append(group);
@@ -639,7 +638,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const days = date ? (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
                 Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000 : 0;
             appointmentWeek = Math.max(0, Math.floor(days / 7));
-            clear.hidden = !selected.date || !selected.time;
             renderCalendar();
             document.body.classList.add('appointment-dialog-open');
             dialog.showModal();
@@ -745,7 +743,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!confirm.disabled) confirm.onclick();
         });
         close.onclick = closeCalendar;
-        clear.onclick = () => saveSelection('', '');
         dialog.addEventListener('cancel', e => {
             e.preventDefault();
             closeCalendar();
@@ -897,6 +894,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStep(scroll = true) {
+        termsRevision++;
         cancelQuestionScroll();
         cancelButtonScroll();
         const groups = getGroups();
@@ -931,6 +929,13 @@ document.addEventListener('DOMContentLoaded', () => {
         submitError.style.display = 'none';
         renderBanner();
         updatePhaseMessage();
+        renderFooter(!initial);
+        // リンクを表示する時点で規約を先読みする。
+        if (initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
+        if (initial && last) {
+            loadTerms(termsUrl()).catch(() => {});
+            loadTerms(STEP_CONSENT.privacy_policy_url).catch(() => {});
+        }
         updateStepIndicator();
         refreshButton();
         if (!initial && currentIndex === 0) {
@@ -1041,25 +1046,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function openDocumentModal(url, config) {
+        if (busy) return;
         cancelQuestionScroll();
         cancelButtonScroll();
-        lastFocused = document.activeElement;
-        const body = byId('gift-terms-body');
-        modal.setAttribute('aria-label', config.dialog_label);
-        byId('ok-gift-terms-modal').setAttribute('aria-label', config.close_text);
+        const trigger = document.activeElement;
         const revision = ++termsRevision;
-        body.replaceChildren(node('p', '', config.loading_text));
-        body.scrollTop = 0;
-        modal.classList.add('is-open');
-        modal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('modal-open');
-        byId('ok-gift-terms-modal').focus();
+        const step = currentIndex;
+        const flow = state.currentFlow;
+        const body = byId('gift-terms-body');
+        const stillCurrent = () => revision === termsRevision && step === currentIndex &&
+            flow === state.currentFlow && !busy && byId('page-input').classList.contains('active');
+        // 本文を取得してから開き、読み込み表示によるちらつきを防ぐ。
         try {
             const html = await loadTerms(url);
-            if (revision !== termsRevision || !modal.classList.contains('is-open')) return;
+            if (!stillCurrent()) return;
             body.innerHTML = html;
         } catch (error) {
-            if (revision !== termsRevision || !modal.classList.contains('is-open')) return;
+            if (!stillCurrent()) return;
             console.error('規約の読み込みエラー:', error);
             const link = node('a', '', config.fallback_link_text);
             link.href = url;
@@ -1067,6 +1070,14 @@ document.addEventListener('DOMContentLoaded', () => {
             link.rel = 'noopener noreferrer';
             body.replaceChildren(node('p', '', config.error_text), link);
         }
+        lastFocused = trigger;
+        modal.setAttribute('aria-label', config.dialog_label);
+        byId('ok-gift-terms-modal').setAttribute('aria-label', config.close_text);
+        body.scrollTop = 0;
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        byId('ok-gift-terms-modal').focus({ preventScroll: true });
     }
     function closeGiftTermsModal() {
         if (!modal.classList.contains('is-open')) return;
@@ -1136,7 +1147,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderBanner() {
-        const mode = state.currentFlow !== 'initial' ? 'none' : currentIndex === 0 ? 'first' : 'later';
+        const mode = state.currentFlow !== 'initial' || currentIndex >= 2
+            ? 'none' : currentIndex === 0 ? 'first' : 'later';
         if (bannerMode === mode) return;
         const wrap = byId('step-banner');
         const previous = bannerMode;
@@ -1149,10 +1161,8 @@ document.addEventListener('DOMContentLoaded', () => {
         bannerMode = mode;
         wrap.replaceChildren();
         wrap.hidden = mode === 'none';
-        if (wrap.hidden) {
-            document.querySelector('.form-wrapper')?.classList.add('without-banner');
-            return;
-        }
+        document.querySelector('.form-wrapper')?.classList.toggle('without-banner', wrap.hidden);
+        if (wrap.hidden) return;
         const entry = prepareBanner(mode);
         wrap.append(entry.layer);
         entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
@@ -1310,6 +1320,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 送信済み回答だけから確認用表示を生成する。個人情報はDOMのtextContentで扱う。
+    // 前半・最終Thanks共通フッター
+    function renderFooter(visible) {
+        const footer = byId('step-footer');
+        footer.hidden = !visible;
+        if (!visible || footer.children.length) return;
+        const config = STEP_THANKS.footer;
+        const footerContent = node('div', 'thanks-footer-content');
+        const address = node('address', 'thanks-address');
+        config.address.forEach(line => address.append(node('span', '', line)));
+        const licenses = node('p', 'thanks-licenses');
+        config.licenses.forEach(line => licenses.append(node('span', '', line)));
+        footerContent.append(node('p', 'thanks-company', config.company), address, licenses,
+            node('small', 'thanks-copyright', config.copyright));
+        footer.replaceChildren(footerContent);
+    }
+
     function renderThanks() {
         const page = byId('page-thanks');
         const config = STEP_THANKS;
@@ -1379,19 +1405,11 @@ document.addEventListener('DOMContentLoaded', () => {
         config.contact.hours.forEach(line => hours.append(node('span', '', line)));
         contact.append(phone, hours);
 
-        const footer = byId('step-footer');
-        const footerContent = node('div', 'thanks-footer-content');
-        const address = node('address', 'thanks-address');
-        config.footer.address.forEach(line => address.append(node('span', '', line)));
-        const licenses = node('p', 'thanks-licenses');
-        config.footer.licenses.forEach(line => licenses.append(node('span', '', line)));
-        footerContent.append(node('p', 'thanks-company', config.footer.company), address, licenses,
-            node('small', 'thanks-copyright', config.footer.copyright));
-        footer.replaceChildren(footerContent);
         page.replaceChildren(hero, answers, flow, library, contact);
     }
 
     function showThanks() {
+        termsRevision++;
         cancelQuestionScroll();
         cancelButtonScroll();
         updatePhaseMessage(true);
@@ -1399,7 +1417,7 @@ document.addEventListener('DOMContentLoaded', () => {
         byId('page-input').classList.remove('active');
         renderThanks();
         byId('page-thanks').classList.add('active');
-        byId('step-footer').hidden = false;
+        renderFooter(true);
         renderBanner();
         scrollThanksToTop(byId('page-thanks').querySelector('.thanks-hero h2'));
     }
@@ -1496,6 +1514,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // 本番画面と同じデザインを確認できるよう、表示用のバッジ等は追加しない。
         if (initializePreview()) return;
     }
-    if (state.currentFlow === 'initial') prepareBanner('later');
+    if (state.currentFlow === 'initial' && currentIndex === 0) prepareBanner('later');
     renderStep(false);
 });

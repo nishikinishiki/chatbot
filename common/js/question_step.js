@@ -50,7 +50,6 @@ const GIFT_TERMS_CONFIG = {
     link_text_clickable: "こちら",
     dialog_label: "進呈条件の詳細",
     close_text: "閉じる",
-    loading_text: "進呈条件を読み込み中です…",
     error_text: "進呈条件を読み込めませんでした。以下のリンクからご確認ください。",
     fallback_link_text: "進呈条件を別ページで開く"
 };
@@ -206,7 +205,6 @@ const initialQuestions = [
 const PRIVACY_MODAL_CONFIG = {
     dialog_label: "個人情報のお取り扱い",
     close_text: "閉じる",
-    loading_text: "個人情報保護方針を読み込み中です…",
     error_text: "個人情報保護方針を読み込めませんでした。以下のリンクからご確認ください。",
     fallback_link_text: "個人情報保護方針を別ページで開く"
 };
@@ -250,7 +248,6 @@ const STEP_APPOINTMENT = {
     unselected: "日時を選択",
     dialogTitle: "の日時を選択",
     closeDialogLabel: "閉じる",
-    clearSelectionLabel: "選択を解除する",
     confirmOtherLabel: "この日時を選択する",
     missingTime: "希望時間を入力してください",
     duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
