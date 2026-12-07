@@ -2,26 +2,26 @@
 // 共通設定
 // ============================================================================
 const UTM_RULES = {
-  //共通
-  hideKeywords: [
-    'ALA_gift_',
-    'BKR_gift_',
-    'GMO_gift_',
-    'CRS_gift_',
-    'fbtrg_',
-    'google',
-    'yahoo'
-  ],
-  //60歳
-  hideAgeKeywords_60: [
-    'ALA_gift_',
-    'BKR_gift_',
-    'GMO_gift_',
-    'CRS_gift_',
-    'fbtrg_anax',
-    'google',
-    'yahoo'
-  ]
+    // 共通
+    hideKeywords: [
+        "ALA_gift_",
+        "BKR_gift_",
+        "GMO_gift_",
+        "CRS_gift_",
+        "fbtrg_",
+        "google",
+        "yahoo"
+    ],
+    // 60歳
+    hideAgeKeywords_60: [
+        "ALA_gift_",
+        "BKR_gift_",
+        "GMO_gift_",
+        "CRS_gift_",
+        "fbtrg_anax",
+        "google",
+        "yahoo"
+    ]
 };
 
 const STEP_VALIDATION = {
@@ -55,151 +55,171 @@ const GIFT_TERMS_CONFIG = {
 };
 
 const initialQuestions = [
-  // STEP1：投資経験
-  {
-    id: 'has_investment', item: "現在の投資状況", question: "現在、投資は行っていますか？", answer_method: "single-choice",
-    columns: 2, choiceStyle: "card",
-    options: [
-      { label: "まだ投資を\nしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.svg" },
-      { label: "もうすでに\n投資をしている", value: "もうすでに投資をしている", iconImage: "/common/images/investment_experienced.svg" }
-    ],
-    key: "has_investment"
-  },
-  // STEP2：年収
-  {
-    id: 'annual_income', item: "年収", question: "ご年収は？", answer_method: "single-choice",
-    options: [
-      {
-        label: "500万円未満", value: "0～399万",
-        hideFor: "hideKeywords"
-      },
-      { label: "500万円～", value: "500～599万" },
-      { label: "700万円～", value: "700～799万" },
-      { label: "800万円～", value: "800～899万" },
-      { label: "900万円～", value: "900～999万" },
-      { label: "1000万円～", value: "1000～1099万" },
-      { label: "1500万円～", value: "1500～1999万" },
-      { label: "2000万円～", value: "2000～2499万" },
-      { label: "3000万円～", value: "3000～3999万" },
-      { label: "5000万円～", value: "5000万～1億未満" }
-    ],
-    key: "annual_income"
-  },
-  // STEP3：保有金融資産・職業
-  {
-    id: 'assets', item: "保有金融資産", question: "ご保有金融資産は？", answer_method: "single-choice",
-    columns: 2,
-    options: [
-      { label: "100万円未満", value: "0～99万" },
-      { label: "100万円～", value: "100～499万" },
-      { label: "500万円〜", value: "500〜999万" },
-      { label: "1000万円〜", value: "1000〜2999万" },
-      { label: "3000万円〜", value: "3000〜4999万" },
-      { label: "5000万円〜", value: "5000〜9999万" }
-    ],
-    key: "assets"
-  },
-  {
-    id: 'occupation', item: "職業", question: "ご職業は？", answer_method: "single-choice",
-    options: [
-      { label: "会社員 (上場企業)", value: "会社員（上場企業）" },
-      { label: "会社員 (その他)", value: "会社員（その他）" },
-      { label: "公務員", value: "公務員" },
-      { label: "経営者、役員", value: "経営者" },
-      { label: "医師", value: "士業（医師、看護師、弁護士、税護士など）" },
-      { label: "士業 (弁護士、税理士等)", value: "士業（医師、看護師、弁護士、税護士など）" },
-      {
-        label: "その他", value: "その他",
-        hideFor: "hideKeywords"
-      }
-    ],
-    key: "occupation"
-  },
-  // STEP4：年齢
-  {
-    id: 'age_group', item: "年齢", question: "ご年齢は？", answer_method: "single-choice",
-    options: [
-      {
-        label: "20歳未満", value: "20歳未満",
-        hideFor: "hideKeywords"
-      },
-      {
-        label: "20～24歳", value: "20～24歳",
-        hideFor: "hideKeywords"
-      },
-      { label: "25～29歳", value: "25～29歳" },
-      { label: "30～34歳", value: "30～34歳" },
-      { label: "35～39歳", value: "35～39歳" },
-      { label: "40～44歳", value: "40～44歳" },
-      { label: "45～49歳", value: "45～49歳" },
-      { label: "50～54歳", value: "50～54歳" },
-      { label: "55～59歳", value: "55～59歳" },
-      {
-        label: "60歳～", value: "60～64歳",
-        hideFor: "hideAgeKeywords_60"
-      }
-    ],
-    key: "age_group"
-  },
-  // STEP5：個人情報・ギフト
-  {
-    id: 'name_kanji', item: "お名前", answer_method: "text-pair",
-    question: "お名前",
-    showInputLabels: false,
-    inputs: [
-      { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
-      { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
-    ],
-    combinedValidation: (v1, v2) => (v1 && v1.trim().length > 0) && (v2 && v2.trim().length > 0),
-    combinedErrorMessage: "姓と名の両方を入力してください。"
-  },
-  {
-    id: 'email_address',
-    item: "メールアドレス",
-    question: "メールアドレス",
-    placeholder: "user@example.com",
-    answer_method: "text",
-    type: "email",
-    autocomplete: "email",
-    key: "email_address",
-    validation: (v) => {
-      const email = v.trim();
-      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*(?:\.[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)*\.[a-zA-Z]{2,}$/;
-      return emailRegex.test(email) && !/@\./.test(email) && !/\.\./.test(email);
+    // STEP1：投資経験
+    {
+        id: "has_investment",
+        item: "現在の投資状況",
+        question: "現在、投資は行っていますか？",
+        answer_method: "single-choice",
+        columns: 2,
+        choiceStyle: "card",
+        options: [
+            { label: "まだ投資を\nしていない", value: "まだ投資をしていない", iconImage: "/common/images/investment_beginner.svg" },
+            { label: "もうすでに\n投資をしている", value: "もうすでに投資をしている", iconImage: "/common/images/investment_experienced.svg" }
+        ],
+        key: "has_investment"
     },
-    errorMessage: "有効なメールアドレスを入力してください。"
-  },
-  {
-    id: 'phone_number',
-    item: "電話番号",
-    question: "電話番号",
-    placeholder: "09012345678",
-    answer_method: "text",
-    type: "tel",
-    autocomplete: "tel",
-    key: "phone_number",
-    validation: (v) => {
-      const isValidLength = /^0\d{9,10}$/.test(v);
-      const isNotRepeated = !/^(.)\1+$/.test(v);
-      return isValidLength && isNotRepeated;
+    // STEP2：年収
+    {
+        id: "annual_income",
+        item: "年収",
+        question: "ご年収は？",
+        answer_method: "single-choice",
+        options: [
+            {
+                label: "500万円未満",
+                value: "0～399万",
+                hideFor: "hideKeywords"
+            },
+            { label: "500万円～", value: "500～599万" },
+            { label: "700万円～", value: "700～799万" },
+            { label: "800万円～", value: "800～899万" },
+            { label: "900万円～", value: "900～999万" },
+            { label: "1000万円～", value: "1000～1099万" },
+            { label: "1500万円～", value: "1500～1999万" },
+            { label: "2000万円～", value: "2000～2499万" },
+            { label: "3000万円～", value: "3000～3999万" },
+            { label: "5000万円～", value: "5000万～1億未満" }
+        ],
+        key: "annual_income"
     },
-    errorMessage: "有効な電話番号を入力してください。"
-  },
-  {
-    id: 'digital_gift_choice',
-    item: "希望デジタルギフト",
-    question: "ご希望のデジタルギフトの種類",
-    answer_method: "single-choice",
-    columns: 2,
-    options: [
-      { label: "Amazonギフトカード", value: "Amazonギフトカード" },
-      { label: "PayPayマネーライト", value: "PayPayマネーライト" },
-      { label: "楽天ポイント", value: "楽天ポイント" }
-    ],
-    key: "digital_gift_choice",
-    validation: (v) => !!v,
-    errorMessage: "選択してください。"
-  }
+    // STEP3：保有金融資産・職業
+    {
+        id: "assets",
+        item: "保有金融資産",
+        question: "ご保有金融資産は？",
+        answer_method: "single-choice",
+        columns: 2,
+        options: [
+            { label: "100万円未満", value: "0～99万" },
+            { label: "100万円～", value: "100～499万" },
+            { label: "500万円〜", value: "500〜999万" },
+            { label: "1000万円〜", value: "1000〜2999万" },
+            { label: "3000万円〜", value: "3000〜4999万" },
+            { label: "5000万円〜", value: "5000〜9999万" }
+        ],
+        key: "assets"
+    },
+    {
+        id: "occupation",
+        item: "職業",
+        question: "ご職業は？",
+        answer_method: "single-choice",
+        options: [
+            { label: "会社員 (上場企業)", value: "会社員（上場企業）" },
+            { label: "会社員 (その他)", value: "会社員（その他）" },
+            { label: "公務員", value: "公務員" },
+            { label: "経営者、役員", value: "経営者" },
+            { label: "医師", value: "士業（医師、看護師、弁護士、税護士など）" },
+            { label: "士業 (弁護士、税理士等)", value: "士業（医師、看護師、弁護士、税護士など）" },
+            {
+                label: "その他",
+                value: "その他",
+                hideFor: "hideKeywords"
+            }
+        ],
+        key: "occupation"
+    },
+    // STEP4：年齢
+    {
+        id: "age_group",
+        item: "年齢",
+        question: "ご年齢は？",
+        answer_method: "single-choice",
+        options: [
+            {
+                label: "20歳未満",
+                value: "20歳未満",
+                hideFor: "hideKeywords"
+            },
+            {
+                label: "20～24歳",
+                value: "20～24歳",
+                hideFor: "hideKeywords"
+            },
+            { label: "25～29歳", value: "25～29歳" },
+            { label: "30～34歳", value: "30～34歳" },
+            { label: "35～39歳", value: "35～39歳" },
+            { label: "40～44歳", value: "40～44歳" },
+            { label: "45～49歳", value: "45～49歳" },
+            { label: "50～54歳", value: "50～54歳" },
+            { label: "55～59歳", value: "55～59歳" },
+            {
+                label: "60歳～",
+                value: "60～64歳",
+                hideFor: "hideAgeKeywords_60"
+            }
+        ],
+        key: "age_group"
+    },
+    // STEP5：個人情報・ギフト
+    {
+        id: "name_kanji",
+        item: "お名前",
+        answer_method: "text-pair",
+        question: "お名前",
+        inputs: [
+            { label: "姓", key: "last_name", placeholder: "山田", type: "text", autocomplete: "family-name" },
+            { label: "名", key: "first_name", placeholder: "太郎", type: "text", autocomplete: "given-name" }
+        ],
+        combinedValidation: (v1, v2) => (v1 && v1.trim().length > 0) && (v2 && v2.trim().length > 0),
+        combinedErrorMessage: "姓と名の両方を入力してください。"
+    },
+    {
+        id: "email_address",
+        item: "メールアドレス",
+        question: "メールアドレス",
+        placeholder: "user@example.com",
+        answer_method: "text",
+        type: "email",
+        autocomplete: "email",
+        key: "email_address",
+        validation: (v) => {
+            const email = v.trim();
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*(?:\.[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)*\.[a-zA-Z]{2,}$/;
+            return emailRegex.test(email) && !/@\./.test(email) && !/\.\./.test(email);
+        },
+        errorMessage: "有効なメールアドレスを入力してください。"
+    },
+    {
+        id: "phone_number",
+        item: "電話番号",
+        question: "電話番号",
+        placeholder: "09012345678",
+        answer_method: "text",
+        type: "tel",
+        autocomplete: "tel",
+        key: "phone_number",
+        validation: (v) => {
+            const isValidLength = /^0\d{9,10}$/.test(v);
+            const isNotRepeated = !/^(.)\1+$/.test(v);
+            return isValidLength && isNotRepeated;
+        },
+        errorMessage: "有効な電話番号を入力してください。"
+    },
+    {
+        id: "digital_gift_choice",
+        item: "希望デジタルギフト",
+        question: "ご希望のデジタルギフトの種類",
+        answer_method: "single-choice",
+        columns: 2,
+        options: [
+            { label: "Amazonギフトカード", value: "Amazonギフトカード" },
+            { label: "PayPayマネーライト", value: "PayPayマネーライト" },
+            { label: "楽天ポイント", value: "楽天ポイント" }
+        ],
+        key: "digital_gift_choice"
+    }
 ];
 
 const PRIVACY_MODAL_CONFIG = {
@@ -210,7 +230,7 @@ const PRIVACY_MODAL_CONFIG = {
 };
 
 const STEP_CONSENT = {
-    id: 'final_consent',
+    id: "final_consent",
     item: "最終確認",
     key: "final_consent_given",
     privacy_policy_link_text: "個人情報のお取り扱い",
@@ -263,18 +283,18 @@ const STEP_APPOINTMENT = {
 };
 
 const TIME_SLOTS = [
-  { label: "10:00", value: "10：00～11：00" },
-  { label: "11:00", value: "11：00～12：00" },
-  { label: "12:00", value: "12：00～13：00" },
-  { label: "13:00", value: "13：00～14：00" },
-  { label: "14:00", value: "14：00～15：00" },
-  { label: "15:00", value: "15：00～16：00" },
-  { label: "16:00", value: "16：00～17：00" },
-  { label: "17:00", value: "17：00～18：00" },
-  { label: "18:00", value: "18：00～19：00" },
-  { label: "19:00", value: "19：00～20：00" },
-  { label: "20:00", value: "20：00 以降" },
-  { label: "その他", value: OTHER_TIME }
+    { label: "10:00", value: "10：00～11：00" },
+    { label: "11:00", value: "11：00～12：00" },
+    { label: "12:00", value: "12：00～13：00" },
+    { label: "13:00", value: "13：00～14：00" },
+    { label: "14:00", value: "14：00～15：00" },
+    { label: "15:00", value: "15：00～16：00" },
+    { label: "16:00", value: "16：00～17：00" },
+    { label: "17:00", value: "17：00～18：00" },
+    { label: "18:00", value: "18：00～19：00" },
+    { label: "19:00", value: "19：00～20：00" },
+    { label: "20:00", value: "20：00 以降" },
+    { label: "その他", value: OTHER_TIME }
 ];
 // 第一・第二希望の共通質問定義
 
@@ -344,11 +364,11 @@ const STEP_THANKS = {
 // ============================================================================
 const STEP_GROUPS = {
     initial: [
-        ['has_investment'],
-        ['annual_income'],
-        ['assets', 'occupation'],
-        ['age_group'],
-        ['name_kanji', 'email_address', 'phone_number', 'digital_gift_choice']
+        ["has_investment"],
+        ["annual_income"],
+        ["assets", "occupation"],
+        ["age_group"],
+        ["name_kanji", "email_address", "phone_number", "digital_gift_choice"]
     ],
     additional: [APPOINTMENT_PREFERENCES.flatMap(pref => [pref.dateId, pref.otherId])]
 };

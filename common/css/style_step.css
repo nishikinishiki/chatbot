@@ -1,6 +1,7 @@
 @charset "UTF-8";
 
 /* 基本設定・CSS変数 */
+
 :root {
     --primary-color: #0465b9;
     --primary-hover-color: #034e90;
@@ -17,8 +18,6 @@
     --disabled: #b3b3b3;
     --error-color: #ff0008;
     --error-bg: #fff5f5;
-    --link: #184cdb;
-
     --form-inline-padding: 36px;
     --font-base: "Noto Sans JP", sans-serif;
     --radius-md: 4px;
@@ -35,35 +34,38 @@
 }
 
 body {
-    font-family: var(--font-base);
-    color: var(--text-dark);
-    background-color: var(--bg-white);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
     overflow-y: scroll;
     overflow-x: clip;
+    min-height: 100vh;
+    font-family: var(--font-base);
+    color: var(--text-dark);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--bg-white);
 }
 
-[hidden] { display: none !important; }
+[hidden] {
+    display: none !important;
+}
 
 /* ヘッダー・メインレイアウト */
+
 .site-header {
-    background-color: var(--bg-white);
-    padding: 10px 30px;
     position: sticky;
     top: 0;
     z-index: 100;
+    padding: 10px 30px;
+    background-color: var(--bg-white);
 }
 
 .header-container {
-    max-width: 640px;
-    margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
+    max-width: 640px;
+    margin: 0 auto;
 }
 
 .brand-logo {
@@ -73,15 +75,15 @@ body {
 }
 
 .form-wrapper {
+    flex: 1;
+    overflow-anchor: none;
     max-width: 640px;
     width: 100%;
     margin: 0 auto;
+    padding: 40px var(--form-inline-padding);
     background-color: var(--bg-white);
     border-radius: var(--radius-md);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    padding: 40px var(--form-inline-padding);
-    flex: 1;
-    overflow-anchor: none;
 }
 
 .form-page {
@@ -92,9 +94,12 @@ body {
     display: block;
 }
 
-.form-wrapper.without-banner { padding-top: 28px; }
+.form-wrapper.without-banner {
+    padding-top: 28px;
+}
 
 /* ステップ表示 */
+
 .step-bar {
     display: flex;
     align-items: flex-start;
@@ -116,15 +121,15 @@ body {
 }
 
 .step-item:not(:last-child)::after {
-    content: "";
     position: absolute;
     bottom: 13px;
     left: calc(50% + 16px);
+    z-index: 0;
     width: calc(100% - 32px);
     height: 2px;
+    content: "";
     background-color: var(--border-color);
     transition: background-color 0.25s ease;
-    z-index: 0;
 }
 
 .step-item.completed:not(:last-child)::after {
@@ -134,16 +139,16 @@ body {
 .step-circle {
     position: relative;
     z-index: 1;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 28px;
+    height: 28px;
     font-size: 0;
     line-height: 1;
     font-weight: 700;
     color: var(--text-muted);
+    border-radius: 50%;
     background-color: var(--bg-white);
     border: 2px solid var(--border-color);
     transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
@@ -160,9 +165,9 @@ body {
 
 .step-item.completed .step-circle {
     font-size: 13px;
+    color: var(--bg-white);
     background-color: var(--primary-color);
     border-color: var(--primary-color);
-    color: var(--bg-white);
 }
 
 .step-item.completed .step-label {
@@ -171,9 +176,8 @@ body {
 }
 
 .step-item.active .step-circle {
-    background-color: var(--bg-white);
-    border-color: var(--primary-color);
     color: var(--primary-color);
+    border-color: var(--primary-color);
 }
 
 .step-item.active .step-label {
@@ -182,6 +186,7 @@ body {
 }
 
 /* フォーム・選択肢・エラー */
+
 .step-submit-lead {
     margin-top: 20px;
     margin-bottom: 16px;
@@ -189,20 +194,7 @@ body {
 
 .form-group {
     margin-bottom: 26px;
-}
-
-.form-group label {
-    display: block;
-    font-size: 15.5px;
-    font-weight: 700;
-    margin-bottom: 8px;
-    text-align: center;
-}
-
-.form-group.name-group>label,
-.form-group.contact-field>label,
-.form-group.gift-group>label {
-    text-align: left;
+    scroll-margin-top: 64px;
 }
 
 .form-group.name-group .form-row .form-group {
@@ -224,12 +216,14 @@ body {
     gap: 8px;
 }
 
-.choice-btn-group.row-2,
 .choice-btn-group.cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     min-height: 60px;
     padding: 16px 12px;
@@ -238,15 +232,12 @@ body {
     font-weight: 700;
     line-height: 1.35;
     color: var(--text-dark);
+    text-align: center;
     background-color: var(--bg-white);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
     transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+    cursor: pointer;
 }
 
 .choice-btn--card {
@@ -258,10 +249,10 @@ body {
 
 .choice-btn--card .choice-icon-image {
     display: block;
-    width: 58px;
-    height: 58px;
     object-fit: contain;
     flex-shrink: 0;
+    width: 58px;
+    height: 58px;
 }
 
 .choice-btn:hover {
@@ -270,9 +261,9 @@ body {
 }
 
 .choice-btn.is-selected {
+    color: var(--bg-white);
     border-color: var(--primary-color);
     background-color: var(--primary-color);
-    color: var(--bg-white);
 }
 
 .choice-btn.is-selected .choice-icon-image {
@@ -304,9 +295,9 @@ input:focus {
 
 .error-text-message {
     display: none;
+    margin-top: 8px;
     font-size: 13px;
     font-weight: 700;
-    margin-top: 8px;
     color: var(--error-color);
 }
 
@@ -316,14 +307,35 @@ input.is-error,
     background-color: var(--error-bg);
 }
 
-.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 10px; text-align: center; }
-.contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
-.field-label { font-size: 13px !important; text-align: left !important; }
-#submit-error { margin: 12px 0; }
-.choice-btn--card .choice-text { line-height: 1.45; white-space: pre-line;}
-.gift-group .choice-btn { overflow-wrap: anywhere; }
+.question-title {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 15.5px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.contact-field .question-title,
+.name-group .question-title,
+.gift-group .question-title {
+    text-align: left;
+}
+
+#submit-error {
+    margin: 12px 0;
+}
+
+.choice-btn--card .choice-text {
+    line-height: 1.45;
+    white-space: pre-line;
+}
+
+.gift-group .choice-btn {
+    overflow-wrap: anywhere;
+}
 
 /* ボタン・ナビゲーション */
+
 .page-lead {
     font-size: 9px;
     color: var(--text-muted);
@@ -341,15 +353,17 @@ input.is-error,
 }
 
 .inline-link-btn {
-    background: none;
-    border: none;
+    display: inline;
     padding: 0;
     font: inherit;
+    background: none;
+    border: none;
     cursor: pointer;
-    display: inline;
 }
 
 .step-nav-btns {
+    display: flex;
+    gap: 10px;
     margin-top: 16px;
     margin-bottom: 16px;
 }
@@ -358,12 +372,7 @@ input.is-error,
     margin-top: 36px;
 }
 
-.step-nav-btns.dual {
-    display: flex;
-    gap: 10px;
-}
-
-.step-nav-btns.dual .btn-prev {
+.step-nav-btns .btn-prev {
     flex: 0 0 30%;
 }
 
@@ -372,6 +381,7 @@ input.is-error,
 }
 
 /* 文字は中央のまま、戻る・次への矢印のみ左右端に配置する。 */
+
 #btn-prev,
 #step-nav:not(.is-submit) #btn-next {
     position: relative;
@@ -380,11 +390,11 @@ input.is-error,
 
 #btn-prev::before,
 #step-nav:not(.is-submit) #btn-next::after {
-    content: "";
     position: absolute;
     top: 50%;
     width: 8px;
     height: 8px;
+    content: "";
     border: solid currentColor;
     border-width: 0 2px 2px 0;
 }
@@ -406,25 +416,16 @@ input.is-error,
     font-size: 16px;
     font-weight: 700;
     text-align: center;
+    font-family: inherit;
     border: none;
     border-radius: var(--radius-btn);
-    cursor: pointer;
     transition: var(--transition-fast);
-    font-family: inherit;
-}
-
-.btn-blue {
-    background-color: var(--primary-color);
-    color: var(--bg-white);
-}
-
-.btn-blue:hover:not(:disabled) {
-    background-color: var(--primary-hover-color);
+    cursor: pointer;
 }
 
 .btn-red {
-    background-color: var(--next-btn-color);
     color: var(--bg-white);
+    background-color: var(--next-btn-color);
 }
 
 .btn-red:hover:not(:disabled) {
@@ -440,10 +441,9 @@ input.is-error,
     transform: translateY(2px);
 }
 
-.btn-red:disabled,
-.btn-blue:disabled {
-    background-color: var(--bg-grey);
+.btn-red:disabled {
     color: var(--disabled);
+    background-color: var(--bg-grey);
     border: 1px solid var(--border-color);
     box-shadow: none;
     transform: none;
@@ -451,8 +451,8 @@ input.is-error,
 }
 
 .btn-outline {
-    background-color: var(--bg-white);
     color: var(--text-dark);
+    background-color: var(--bg-white);
     border: 1px solid var(--border-color);
 }
 
@@ -460,163 +460,572 @@ input.is-error,
     background-color: var(--bg-light);
 }
 
-.ebook-link { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; max-width: 360px; margin: 12px auto 0; padding-inline: 38px; border: 1px solid var(--next-btn-color); }
-.ebook-link:hover { border-color: var(--next-btn-hover-color); }
-.ebook-document-icon, .ebook-external-icon { display: flex; align-items: center; flex-shrink: 0; }
-.ebook-document-icon svg { width: 21px; height: 21px; }
-.ebook-external-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
-.ebook-external-icon svg { width: 18px; height: 18px; }
-.step-nav-btns .btn-prev:disabled { opacity: .5; cursor: not-allowed; }
+.ebook-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 360px;
+    margin: 12px auto 0;
+    padding-inline: 38px;
+    text-decoration: none;
+    border: 1px solid var(--next-btn-color);
+}
+
+.ebook-link:hover {
+    border-color: var(--next-btn-hover-color);
+}
+
+.ebook-document-icon,
+.ebook-external-icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.ebook-document-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.ebook-external-icon {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.ebook-external-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.step-nav-btns .btn-prev:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 
 /* バナー */
+
 .banner-wrapper {
-    margin: -40px calc(-1 * var(--form-inline-padding)) 24px;
     overflow: hidden;
+    margin: -40px calc(-1 * var(--form-inline-padding)) 24px;
 }
 
 .eye-catch-img {
+    display: block;
     width: 100%;
     height: auto;
     border-radius: 0;
+}
+
+.banner-terms {
+    padding: 5px 10px 0px;
+    text-align: right;
+}
+
+.banner-content {
+    overflow: hidden;
+}
+
+/* 前半Thanks */
+
+.phase-message:empty {
+    display: none;
+}
+
+.phase-message {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.phase-message p {
+    margin-bottom: 12px;
+}
+
+.phase-heading {
+    margin: 0 0 14px;
+    font-size: clamp(22px, 5.4vw, 27px);
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.phase-message.initial-complete {
+    margin: 0;
+    padding: 0 0 24px;
+}
+
+.phase-message.initial-complete p {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* 面談希望日時 */
+
+.appointment-title {
+    margin-bottom: 14px;
+    text-align: center;
+    font-size: 19px;
+    line-height: 1.5;
+}
+
+.appointment-subtitle {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.appointment-calendar {
+    margin-bottom: 16px;
+}
+
+.appointment-other {
+    margin: 16px 0;
+}
+
+.appointment-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.appointment-week-nav {
+    width: 40px;
+    min-height: 40px;
+    padding: 4px;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.appointment-week-nav:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.appointment-week-range {
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.appointment-table-scroll {
+    overflow-x: auto;
+}
+
+.appointment-table {
+    table-layout: fixed;
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 280px;
+    font-size: 13px;
+    text-align: center;
+    background: var(--bg-white);
+}
+
+.appointment-table th,
+.appointment-table td {
+    border: 1px solid var(--border-color);
+}
+
+.appointment-table th {
+    padding: 5px 2px;
+    font-weight: 500;
+    background: var(--bg-grey);
+}
+
+.appointment-table th.appointment-time-heading {
+    width: 52px;
+    white-space: nowrap;
+    background: var(--bg-white);
+}
+
+.appointment-table thead th {
+    background: var(--bg-white);
+}
+
+.appointment-table .sunday {
+    color: #b4232d;
+}
+
+.appointment-table .saturday {
+    color: var(--primary-color);
+}
+
+.appointment-date-number,
+.appointment-date-weekday {
     display: block;
 }
 
-.banner-terms { text-align: right; padding: 5px 10px 0px; }
-.banner-content { overflow: hidden; }
+.appointment-date-weekday {
+    font-size: 11px;
+}
 
-/* 前半Thanks */
-.phase-message:empty { display: none; }
-.phase-message { margin-bottom: 20px; text-align: center; }
-.phase-message p { margin-bottom: 12px; }
-.phase-heading { font-size: clamp(22px, 5.4vw, 27px); font-weight: 700; line-height: 1.5; margin: 0 0 14px; }
-.phase-message.initial-complete { margin: 0; padding: 0 0 24px; }
-.phase-message.initial-complete p { color: var(--text-muted); font-size: 14px; }
+.appointment-cell {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 0;
+    color: var(--primary-color);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+}
 
-/* 面談希望日時 */
-.appointment-title { text-align: center; font-size: 19px; line-height: 1.5; margin-bottom: 14px; }
-.appointment-subtitle { display: block; font-size: 15px; font-weight: 700; margin-bottom: 10px; }
-.appointment-calendar { margin-bottom: 16px; }
-.appointment-other { margin: 16px 0; }
-.appointment-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.appointment-week-nav { width: 40px; min-height: 40px; padding: 4px; font-size: 22px; line-height: 1; }
-.appointment-week-nav:disabled { opacity: .4; cursor: not-allowed; }
-.appointment-week-range { font-size: 13px; font-weight: 700; text-align: center; }
-.appointment-table-scroll { overflow-x: auto; }
-.appointment-table { width: 100%; min-width: 280px; table-layout: fixed; border-collapse: collapse; background: var(--bg-white); font-size: 13px; text-align: center; }
-.appointment-table th, .appointment-table td { border: 1px solid var(--border-color); }
-.appointment-table th { font-weight: 500; background: var(--bg-grey); padding: 5px 2px; }
-.appointment-table th.appointment-time-heading { width: 52px; white-space: nowrap; background: var(--bg-white); }
-.appointment-table thead th { background: var(--bg-white); }
-.appointment-table .sunday { color: #b4232d; }
-.appointment-table .saturday { color: var(--primary-color); }
-.appointment-date-number, .appointment-date-weekday { display: block; }
-.appointment-date-weekday { font-size: 11px; }
-.appointment-cell { display: block; width: 100%; min-height: 42px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--primary-color); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-.appointment-cell:hover:not(:disabled):not(.is-selected) { background: var(--bg-light); }
-.appointment-cell:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
-.appointment-cell:disabled { color: var(--disabled); background: var(--bg-grey); cursor: not-allowed; }
-.appointment-cell.is-selected { background: var(--primary-color); color: var(--bg-white); }
-.appointment-table-legend { color: var(--text-muted); font-size: 11px; margin-top: 8px; }
-.appointment-summary { background: var(--bg-white); border: 1px solid var(--border-color); border-radius: var(--radius-btn); padding: 4px 14px; }
-.appointment-summary-row { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; padding: 9px 0; min-height: 44px; font-family: inherit; font-size: 14px; color: var(--text-dark); background: transparent; border: 0; cursor: pointer; text-align: left; }
-.appointment-summary-row:hover { color: var(--primary-color); }
-.appointment-summary-row:not(.is-filled) .appointment-summary-value { color: var(--primary-color); }
-.appointment-summary-row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.appointment-summary-icon { display: flex; align-items: center; flex-shrink: 0; color: var(--primary-color); }
-.appointment-summary-icon svg { width: 19px; height: 19px; }
-.appointment-summary-row + .appointment-summary-row { border-top: 1px solid var(--border-color); }
-.appointment-summary-label { flex-shrink: 0; font-weight: 700; }
-.appointment-summary-value { flex: 1; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-.form-group { scroll-margin-top: 64px; }
-.appointment-error { margin-top: 10px; }
+.appointment-cell:hover:not(:disabled):not(.is-selected) {
+    background: var(--bg-light);
+}
 
-.appointment-phase .step-nav-btns { margin-bottom: 0; }
-.appointment-consultation { text-align: center; margin-bottom: 24px; }
-.consultation-title { font-size: 21px; margin-bottom: 14px; }
-.appointment-consultation-image { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto 14px; }
-.consultation-description { font-size: 14px; line-height: 1.8; text-align: left; }
+.appointment-cell:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -3px;
+}
+
+.appointment-cell:disabled {
+    color: var(--disabled);
+    background: var(--bg-grey);
+    cursor: not-allowed;
+}
+
+.appointment-cell.is-selected {
+    color: var(--bg-white);
+    background: var(--primary-color);
+}
+
+.appointment-table-legend {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.appointment-summary {
+    padding: 4px 14px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn);
+}
+
+.appointment-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 0;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text-dark);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.appointment-summary-row:hover {
+    color: var(--primary-color);
+}
+
+.appointment-summary-row:not(.is-filled) .appointment-summary-value {
+    color: var(--primary-color);
+}
+
+.appointment-summary-row:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.appointment-summary-icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--primary-color);
+}
+
+.appointment-summary-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.appointment-summary-row + .appointment-summary-row {
+    border-top: 1px solid var(--border-color);
+}
+
+.appointment-summary-label {
+    flex-shrink: 0;
+    font-weight: 700;
+}
+
+.appointment-summary-value {
+    flex: 1;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    text-align: right;
+}
+
+.appointment-error {
+    margin-top: 10px;
+}
+
+.appointment-phase .step-nav-btns {
+    margin-bottom: 0;
+}
+
+.appointment-consultation {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.consultation-title {
+    margin-bottom: 14px;
+    font-size: 21px;
+}
+
+.appointment-consultation-image {
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+    margin: 0 auto 14px;
+}
+
+.consultation-description {
+    font-size: 14px;
+    line-height: 1.8;
+    text-align: left;
+}
 
 /* 面談日時のポップアップ：PCは中央、モバイルは可視領域を最大限使う */
-body.appointment-dialog-open { overflow: hidden; }
+
+body.appointment-dialog-open {
+    overflow: hidden;
+}
+
 .appointment-dialog {
     position: fixed;
     inset: auto;
     left: 50%;
     top: calc(var(--appointment-viewport-top, 0px) + var(--appointment-viewport-height, 100dvh) / 2);
-    transform: translate(-50%, -50%);
-    margin: 0;
+    overflow: visible;
     width: min(600px, calc(100% - 24px));
     max-width: none;
     max-height: calc(var(--appointment-viewport-height, 100dvh) - 24px);
+    margin: 0;
     padding: 0;
     color: var(--text-dark);
     background: transparent;
     border: 0;
-    overflow: visible;
+    transform: translate(-50%, -50%);
 }
-.appointment-dialog[open] { display: flex; flex-direction: column; }
+
+.appointment-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
 .appointment-dialog-surface {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
+    overflow: hidden;
     min-height: 0;
     width: 100%;
     background: var(--bg-white);
     border-radius: 10px;
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
-    overflow: hidden;
 }
-.appointment-dialog::backdrop { background: rgba(0,0,0,.55); }
+
+.appointment-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
 .appointment-dialog-header {
     flex-shrink: 0;
     padding: 14px 18px;
     text-align: center;
 }
-.appointment-dialog-title { font-size: 17px; font-weight: 700; }
-.appointment-dialog-body { flex: 1 1 auto; min-height: 0; padding: 16px 18px 20px; overflow-y: auto; overscroll-behavior: contain; }
-.appointment-cell.is-occupied:disabled { color: var(--text-muted); background: var(--bg-grey); }
-.appointment-other input { font-size: 16px; }
-.appointment-other-confirm { margin-top: 12px; }
 
-/* 最終Thanks */
-.thanks-hero { text-align: center; padding: 8px 0 24px; }
-.thanks-hero h2 { font-size: clamp(21px, 5.4vw, 26px); margin-bottom: 10px; line-height: 1.5; }
-.thanks-hero p, .thanks-section p { color: var(--text-muted); font-size: 14px; line-height: 1.8; }
-
-/* 前半Thanksの相談ブロックも最終Thanksと同じ外観にする。 */
-.thanks-section,
-.appointment-phase #investment-form {
-    background: var(--bg-white); border: 1px solid var(--border-color);
-    border-radius: var(--radius-btn); padding: 20px; margin-bottom: 16px;
+.appointment-dialog-title {
+    font-size: 17px;
+    font-weight: 700;
 }
 
-.thanks-section h3 { font-size: 17px; text-align: center; margin-bottom: 8px; }
-.thanks-flow-image { display: block; width: 100%; height: auto; margin: 16px auto; }
-.thanks-callout { background: #fffbed; padding: 14px 12px; border-radius: var(--radius-md); }
-.thanks-callout h4 { font-size: 15px; margin-bottom: 8px; text-align: center; }
-.thanks-callout p { color: var(--text-dark); }
-.thanks-library, .thanks-contact { text-align: center; }
-.thanks-library .ebook-link { margin-bottom: 0; }
-.thanks-phone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 26px; font-weight: 700; color: var(--primary-color); text-decoration: none; margin-bottom: 5px; }
-.thanks-answer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; margin: 0; }
-.thanks-answers h3 { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 2px; }
-.thanks-answer-row { min-width: 0; display: grid; align-content: start; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
-.thanks-answer-wide { grid-column: 1 / -1; }
-.thanks-answer-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.thanks-answer-row dt { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
-.thanks-answer-row dd { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-.thanks-phone-icon { display: block; flex: 0 0 auto; width: 44px; height: 28px; object-fit: contain; }
+.appointment-dialog-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    padding: 16px 18px 20px;
+}
+
+.appointment-cell.is-occupied:disabled {
+    color: var(--text-muted);
+    background: var(--bg-grey);
+}
+
+.appointment-other input {
+    font-size: 16px;
+}
+
+.appointment-other-confirm {
+    margin-top: 12px;
+}
+
+/* 最終Thanks */
+
+.thanks-hero {
+    padding: 8px 0 24px;
+    text-align: center;
+}
+
+.thanks-hero h2 {
+    margin-bottom: 10px;
+    font-size: clamp(21px, 5.4vw, 26px);
+    line-height: 1.5;
+}
+
+.thanks-hero p,
+.thanks-section p {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* 前半Thanksの相談ブロックも最終Thanksと同じ外観にする。 */
+
+.thanks-section,
+.appointment-phase #investment-form {
+    padding: 20px;
+    margin-bottom: 16px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn);
+}
+
+.thanks-section h3 {
+    margin-bottom: 8px;
+    font-size: 17px;
+    text-align: center;
+}
+
+.thanks-flow-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 16px auto;
+}
+
+.thanks-callout {
+    padding: 14px 12px;
+    background: #fffbed;
+    border-radius: var(--radius-md);
+}
+
+.thanks-callout h4 {
+    margin-bottom: 8px;
+    font-size: 15px;
+    text-align: center;
+}
+
+.thanks-callout p {
+    color: var(--text-dark);
+}
+
+.thanks-library,
+.thanks-contact {
+    text-align: center;
+}
+
+.thanks-library .ebook-link {
+    margin-bottom: 0;
+}
+
+.thanks-phone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.thanks-answer-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    margin: 0;
+}
+
+.thanks-answers h3 {
+    padding-bottom: 12px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.thanks-answer-row {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.thanks-answer-wide {
+    grid-column: 1 / -1;
+}
+
+.thanks-answer-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.thanks-answer-row dt {
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.thanks-answer-row dd {
+    overflow-wrap: anywhere;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.thanks-phone-icon {
+    display: block;
+    flex: 0 0 auto;
+    object-fit: contain;
+    width: 44px;
+    height: 28px;
+}
 
 /* フッター */
-.thanks-hours span, .thanks-licenses span { display: block; }
+
+.thanks-hours span,
+.thanks-licenses span {
+    display: block;
+}
 
 .thanks-footer {
+    overflow-wrap: anywhere;
     width: 100%;
-    background: #222426;
     color: #e1e1e1;
     font-size: 11px;
     line-height: 1.8;
-    overflow-wrap: anywhere;
+    background: #222426;
 }
 
 .thanks-footer-content {
@@ -626,42 +1035,51 @@ body.appointment-dialog-open { overflow: hidden; }
 }
 
 .thanks-company {
+    margin-bottom: 10px;
     color: #fff;
     font-size: 15px;
     font-weight: 700;
-    letter-spacing: .015em;
-    margin-bottom: 10px;
+    letter-spacing: 0.015em;
 }
 
-.thanks-address { font-style: normal; }
-.thanks-licenses { margin-top: 18px; }
-.thanks-licenses span + span { margin-top: 3px; }
+.thanks-address {
+    font-style: normal;
+}
+
+.thanks-licenses {
+    margin-top: 18px;
+}
+
+.thanks-licenses span + span {
+    margin-top: 3px;
+}
 
 .thanks-copyright {
     display: block;
     margin-top: 24px;
     padding-top: 16px;
-    border-top: 1px solid #454749;
     text-align: center;
     color: #bdbdbd;
     font-size: 10px;
-    letter-spacing: .02em;
+    letter-spacing: 0.02em;
+    border-top: 1px solid #454749;
 }
 
 /* 規約モーダル */
+
 body.modal-open {
     overflow: hidden;
 }
 
 .modal-backdrop {
-    display: none;
     position: fixed;
     inset: 0;
     z-index: 200;
-    background-color: rgba(0, 0, 0, 0.55);
-    padding: 12px 20px;
+    display: none;
     align-items: flex-start;
     justify-content: center;
+    padding: 12px 20px;
+    background-color: rgba(0, 0, 0, 0.55);
 }
 
 .modal-backdrop.is-open {
@@ -669,33 +1087,33 @@ body.modal-open {
 }
 
 .modal-shell {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 560px;
     max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
-    display: flex;
-    flex-direction: column;
 }
 
 .modal-dialog {
-    width: 100%;
-    min-height: 0;
     position: relative;
-    background-color: var(--bg-white);
-    border-radius: var(--radius-btn);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    width: 100%;
+    min-height: 0;
+    background-color: var(--bg-white);
+    border-radius: var(--radius-btn);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 
 .modal-body {
     flex: 1 1 auto;
-    min-height: 0;
-    padding: 20px;
     overflow-y: auto;
     overscroll-behavior: contain;
     overflow-wrap: anywhere;
+    min-height: 0;
+    padding: 20px;
     font-family: sans-serif;
     font-size: 13px;
     line-height: 1.6;
@@ -704,25 +1122,25 @@ body.modal-open {
 }
 
 .modal-body h1 {
+    padding-bottom: 10px;
+    margin: 0 0 0.67em;
     font-size: 1.5em;
     border-bottom: 2px solid #333;
-    padding-bottom: 10px;
-    margin: 0 0 .67em;
 }
 
 .modal-body h2 {
+    margin: 30px 0 0.83em;
     font-size: 1.3em;
-    margin: 30px 0 .83em;
 }
 
 .modal-body h3 {
-    font-size: 1.1em;
     margin: 20px 0 1em;
+    font-size: 1.1em;
 }
 
 .modal-body h4 {
-    font-size: 1em;
     margin: 1.33em 0;
+    font-size: 1em;
 }
 
 .modal-body p {
@@ -740,7 +1158,7 @@ body.modal-open {
 }
 
 .modal-body .note {
-    font-size: .8em;
+    font-size: 0.8em;
 }
 
 .modal-body > :first-child {
@@ -753,26 +1171,31 @@ body.modal-open {
     flex: 0 0 44px;
     width: 44px;
     height: 44px;
+    color: #fff;
     border: 0;
     background: transparent;
-    color: #fff;
     cursor: pointer;
 }
 
 .modal-ok-btn::before,
 .modal-ok-btn::after {
-    content: "";
     position: absolute;
     top: 50%;
     left: 50%;
     width: 21px;
     height: 2px;
+    content: "";
     background: currentColor;
     transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.modal-ok-btn::after { transform: translate(-50%, -50%) rotate(-45deg); }
-.modal-ok-btn:hover { opacity: .75; }
+.modal-ok-btn::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.modal-ok-btn:hover {
+    opacity: 0.75;
+}
 
 .modal-ok-btn:focus-visible {
     outline: 2px solid #fff;
@@ -780,7 +1203,19 @@ body.modal-open {
 }
 
 /* ボタン内ローディング */
-.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.visually-hidden {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    border: 0;
+}
+
 .btn.is-sending:disabled {
     display: flex;
     align-items: center;
@@ -791,39 +1226,30 @@ body.modal-open {
     border: 0;
     cursor: wait;
 }
+
 .btn.is-sending::before {
-    content: "";
     flex: 0 0 auto;
     width: 17px;
     height: 17px;
-    border: 2px solid rgba(255,255,255,.4);
+    content: "";
+    border: 2px solid rgba(255, 255, 255, 0.4);
     border-top-color: var(--bg-white);
     border-radius: 50%;
-    animation: step-spin .8s linear infinite;
+    animation: step-spin 0.8s linear infinite;
 }
-@keyframes step-spin { to { transform: rotate(360deg); } }
+
+@keyframes step-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 
 /* レスポンシブ設定・モーション軽減 */
-@media (max-width: 560px) {
-    .appointment-dialog { width: calc(100% - 16px); max-height: calc(var(--appointment-viewport-height, 100dvh) - 16px); }
-    .appointment-dialog-header { padding: 8px 12px; }
-    .appointment-dialog-title { font-size: 14px; }
-    .appointment-dialog-body { padding: 12px 10px 16px; }
-    .appointment-table th.appointment-time-heading { width: 46px; }
-    .appointment-cell { min-height: 44px; }
-    .modal-backdrop { padding: 4px 10px 10px; }
-    .modal-shell { max-height: calc(100vh - 14px); max-height: calc(100dvh - 14px); }
-    .modal-body { padding: 16px; }
-    .modal-body h1 { margin-bottom: 8px; padding-bottom: 6px; }
-    .modal-body h2 { margin: 16px 0 6px; }
-    .modal-body h3 { margin: 12px 0 5px; }
-    .modal-body h4 { margin: 10px 0 5px; }
-    .modal-body p { margin: .6em 0; }
-    .modal-body ul, .modal-body ol { margin: 6px 0 10px; padding-inline-start: 17px; }
-    .modal-body li { margin-bottom: 4px; }
-    .modal-body > :first-child { margin-top: 0; }
 
-    :root { --form-inline-padding: clamp(28px, 8.2vw, 32px); }
+@media (max-width: 560px) {
+    :root {
+        --form-inline-padding: clamp(28px, 8.2vw, 32px);
+    }
 
     .site-header {
         padding: 10px var(--form-inline-padding);
@@ -834,15 +1260,14 @@ body.modal-open {
     }
 
     .form-wrapper {
-        background-color: var(--form-bg-light);
         padding: 0 var(--form-inline-padding) 20px;
+        background-color: var(--form-bg-light);
         border-radius: 0;
         box-shadow: none;
     }
 
-    .banner-wrapper {
-        width: auto;
-        margin: 0 calc(-1 * var(--form-inline-padding)) 18px;
+    .form-wrapper.without-banner {
+        padding-top: 22px;
     }
 
     .step-bar {
@@ -869,7 +1294,7 @@ body.modal-open {
     }
 
     .form-row,
-    .step-nav-btns.dual {
+    .step-nav-btns {
         gap: 8px;
     }
 
@@ -880,43 +1305,167 @@ body.modal-open {
     .choice-btn:not(.choice-btn--card) {
         min-height: 56px;
         padding: 14px 8px;
-        font-size: 15px;
     }
 
-    .step-nav-btns.dual .btn {
+    .step-nav-btns .btn {
         padding: 16px 8px;
         font-size: 14px;
     }
 
-    .step-nav-btns.dual .btn-prev {
+    .step-nav-btns .btn-prev {
         flex: 0 0 28%;
     }
 
-    .form-wrapper.without-banner { padding-top: 22px; }
-    .thanks-section,
-    .appointment-phase #investment-form { padding: 16px; }
-
     #btn-prev,
-    #step-nav:not(.is-submit) #btn-next { padding-inline: 22px; }
-    #btn-prev::before { left: 10px; }
-    #step-nav:not(.is-submit) #btn-next::after { right: 10px; }
+    #step-nav:not(.is-submit) #btn-next {
+        padding-inline: 22px;
+    }
 
-    .appointment-consultation { margin-bottom: 20px; }
-    .thanks-phone { font-size: clamp(17px, 5.6vw, 24px); gap: 6px; white-space: nowrap; }
-    .thanks-phone-icon { width: 34px; height: 22px; }
-    .thanks-footer-content { padding-top: 30px; padding-bottom: 20px; }
-    .thanks-footer { font-size: 10px; }
-    .thanks-company { font-size: 14px; }
+    #btn-prev::before {
+        left: 10px;
+    }
+
+    #step-nav:not(.is-submit) #btn-next::after {
+        right: 10px;
+    }
+
+    .banner-wrapper {
+        width: auto;
+        margin: 0 calc(-1 * var(--form-inline-padding)) 18px;
+    }
+
+    .appointment-dialog {
+        width: calc(100% - 16px);
+        max-height: calc(var(--appointment-viewport-height, 100dvh) - 16px);
+    }
+
+    .appointment-dialog-header {
+        padding: 8px 12px;
+    }
+
+    .appointment-dialog-title {
+        font-size: 14px;
+    }
+
+    .appointment-dialog-body {
+        padding: 12px 10px 16px;
+    }
+
+    .appointment-table th.appointment-time-heading {
+        width: 46px;
+    }
+
+    .appointment-cell {
+        min-height: 44px;
+    }
+
+    .appointment-consultation {
+        margin-bottom: 20px;
+    }
+
+    .thanks-section,
+    .appointment-phase #investment-form {
+        padding: 16px;
+    }
+
+    .thanks-phone {
+        gap: 6px;
+        font-size: clamp(17px, 5.6vw, 24px);
+        white-space: nowrap;
+    }
+
+    .thanks-phone-icon {
+        width: 34px;
+        height: 22px;
+    }
+
+    .thanks-footer-content {
+        padding-top: 30px;
+        padding-bottom: 20px;
+    }
+
+    .thanks-footer {
+        font-size: 10px;
+    }
+
+    .thanks-company {
+        font-size: 14px;
+    }
+
+    .modal-backdrop {
+        padding: 4px 10px 10px;
+    }
+
+    .modal-shell {
+        max-height: calc(100vh - 14px);
+        max-height: calc(100dvh - 14px);
+    }
+
+    .modal-body {
+        padding: 16px;
+    }
+
+    .modal-body h1 {
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+    }
+
+    .modal-body h2 {
+        margin: 16px 0 6px;
+    }
+
+    .modal-body h3 {
+        margin: 12px 0 5px;
+    }
+
+    .modal-body h4 {
+        margin: 10px 0 5px;
+    }
+
+    .modal-body p {
+        margin: 0.6em 0;
+    }
+
+    .modal-body ul,
+    .modal-body ol {
+        margin: 6px 0 10px;
+        padding-inline-start: 17px;
+    }
+
+    .modal-body li {
+        margin-bottom: 4px;
+    }
+
+    .modal-body > :first-child {
+        margin-top: 0;
+    }
 }
 
 @media (max-width: 360px) {
-    .thanks-contact { padding-inline: 10px; }
-    .thanks-phone { font-size: 17px; gap: 5px; }
-    .thanks-phone-icon { width: 30px; }
+    .thanks-contact {
+        padding-inline: 10px;
+    }
+
+    .thanks-phone {
+        gap: 5px;
+        font-size: 17px;
+    }
+
+    .thanks-phone-icon {
+        width: 30px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 
-    .btn.is-sending::before { animation: none !important; }
+    .btn.is-sending::before {
+        animation: none !important;
+    }
 }

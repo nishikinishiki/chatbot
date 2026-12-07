@@ -88,14 +88,6 @@ function formatInputValue(value, type, key) {
         }
     }
 
-    // 3. 半角カナ・ひらがな・半角スペースを全角に揃える (フリガナ)
-    //    NFKC は全角スペースを半角に戻してしまうので、スペースの全角化は最後に行う
-    if (key && key.includes('kana')) {
-        val = val.normalize('NFKC')
-            .replace(/[ぁ-ん]/g, s => String.fromCharCode(s.charCodeAt(0) + 0x60))
-            .replace(/ /g, '　');
-    }
-
     return val;
 }
 
@@ -161,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.assign(state.userResponses, state.utmParameters);
     state.currentSessionId = generateSessionId();
 
+    // DOM生成
     function node(tag, cls, text) {
         const el = document.createElement(tag);
         if (cls) el.className = cls;
@@ -174,18 +167,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return el;
     }
 
+    // 回答データ管理
     function responses() {
         return state.currentFlow === 'initial' ? state.userResponses : state.additionalUserResponses;
     }
 
     function questions() {
         return state.currentFlow === 'initial' ? initialQuestions : additionalQuestions;
-    }
-
-    function content(el, value, html = false) {
-        // HTML はリポジトリ内の信頼済み質問定義のみ。ユーザー入力には使用しない。
-        if (html) el.innerHTML = value || '';
-        else el.textContent = value || '';
     }
 
     function draftKey(q) { return state.currentFlow + ':' + q.id; }
@@ -240,6 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter(group => group.items.length);
     }
 
+    // 入力値の整形・バリデーション
     function normalValue(q, value) {
         if (q.answer_method === 'text-pair') return q.inputs.map((input, i) =>
             formatInputValue(String(value[i] || ''), input.type, input.key).trim());
@@ -274,6 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctl.group.setAttribute('aria-invalid', String(invalid));
     }
 
+    // 自動スクロール
     function cancelButtonScroll() {
         if (buttonScrollTimer !== null) clearTimeout(buttonScrollTimer);
         buttonScrollTimer = null;
@@ -337,6 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // 回答更新
     function setDraft(q, value) {
         drafts.set(draftKey(q), value);
         // 分岐が消えた場合、回答済みの自由入力等も削除する。
@@ -352,6 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshButton(true);
     }
 
+    // 前半フォームの描画
     function makeInput(q, conf, group, i = null) {
         const id = 'answer-' + q.id + (i === null ? '' : '-' + i);
         const input = node('input');
@@ -398,11 +390,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
-        if (conf.label && q.showInputLabels !== false) {
-            const label = node('label', 'field-label', conf.label);
-            label.htmlFor = id;
-            group.append(label);
-        }
         group.append(input);
     }
 
@@ -410,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const options = visibleOptions(q);
         const card = q.choiceStyle === 'card';
         const twoColumns = q.columns === 2 || (q.columns !== 1 && options.length > 3);
-        const wrap = node('div', 'choice-btn-group' + (twoColumns ? ' cols-2' : '') + (card ? ' row-2' : ''));
+        const wrap = node('div', 'choice-btn-group' + (twoColumns || card ? ' cols-2' : ''));
         wrap.setAttribute('role', 'group');
         wrap.setAttribute('aria-label', q.item || q.id);
         // 複数のラベルが同一の送信値を持つ職業等でも、選んだボタンだけを着色する。
@@ -449,6 +436,322 @@ document.addEventListener('DOMContentLoaded', () => {
         group.append(wrap);
     }
 
+    function drawConsent(group) {
+        const q = STEP_CONSENT;
+        const consent = node('p', 'page-lead step-submit-lead');
+        const link = button('inline-link-btn', q.privacy_policy_link_text);
+        link.onclick = () => openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
+        const terms = button('inline-link-btn', '進呈条件の詳細');
+        terms.onclick = openGiftTermsModal;
+        consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
+            document.createTextNode('をご確認のうえ、「' + q.submit_button_text + '」を押してください。'));
+        group.append(consent);
+    }
+
+    function drawQuestion(q) {
+        const type = q.answer_method;
+        const cls = 'form-group' + (type === 'text-pair' ? ' name-group' : type === 'text' ? ' contact-field' : q.id === 'digital_gift_choice' ? ' gift-group' : '');
+        const group = node('div', cls);
+        group.dataset.questionId = q.id;
+        if (q.question) group.append(node('h2', 'question-title', q.question));
+        if (type === 'single-choice') drawChoices(q, group);
+        else if (type === 'text-pair') {
+            const row = node('div', 'form-row');
+            q.inputs.forEach((conf, i) => {
+                const col = node('div', 'form-group');
+                makeInput(q, conf, col, i); row.append(col);
+            });
+            group.append(row);
+        } else if (type === 'text') makeInput(q, q, group);
+        else throw new Error('未対応の回答形式: ' + type);
+        const error = node('div', 'error-text-message');
+        error.id = 'error-' + q.id;
+        error.setAttribute('role', 'alert');
+        group.append(error);
+        controls.set(q.id, { group, error });
+        return group;
+    }
+
+    // ステップ表示・画面描画
+    function updateStepIndicator(hide = false) {
+        const initial = state.currentFlow === 'initial';
+        const completedScreen = !initial && initialSent && currentIndex === 0;
+        bar.hidden = hide || (!initial && !completedScreen);
+        bar.replaceChildren();
+        if (bar.hidden) return;
+        const groups = completedScreen ? completedInitialGroups : getGroups();
+        groups.forEach((g, i) => {
+            const completed = completedScreen || i < currentIndex;
+            const active = initial && i === currentIndex;
+            const li = node('li', 'step-item' + (completed ? ' completed' : active ? ' active' : ''));
+            li.setAttribute('aria-label', 'STEP' + (i + 1) + ' ' + g.items.map(q => q.item).join('・'));
+            if (active) li.setAttribute('aria-current', 'step');
+            const circle = node('span', 'step-circle', completed ? '✓' : '');
+            circle.setAttribute('aria-hidden', 'true');
+            li.append(node('span', 'step-label', 'STEP' + (i + 1)), circle);
+            bar.append(li);
+        });
+    }
+
+    function scrollThanksToTop(heading) {
+        cancelQuestionScroll();
+        cancelButtonScroll();
+        if (heading) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderStep(scroll = true) {
+        termsRevision++;
+        cancelQuestionScroll();
+        cancelButtonScroll();
+        const groups = getGroups();
+        if (!groups.length) { finishFlow(); return; }
+        currentIndex = Math.max(0, Math.min(currentIndex, groups.length - 1));
+        currentGroup = groups[currentIndex].items;
+        controls = new Map();
+        fields.replaceChildren();
+        const panel = node('div', 'form-step');
+        panel.dataset.step = String(currentIndex + 1);
+        const initial = state.currentFlow === 'initial';
+        const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
+        byId('page-input').classList.toggle('appointment-phase', appointment);
+        if (appointment) {
+            drawAppointmentPicker(panel);
+            const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
+            currentGroup.filter(q => !appointmentIds.includes(q.id)).forEach(q => panel.append(drawQuestion(q)));
+        } else currentGroup.forEach(q => panel.append(drawQuestion(q)));
+        const last = currentIndex === groups.length - 1;
+        if (initial && last) drawConsent(panel);
+        fields.append(panel);
+        nav.classList.toggle('is-submit', last);
+        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ';
+        prev.hidden = currentIndex === 0;
+        // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
+        nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
+            currentGroup.length === 1 && currentGroup[0].answer_method === 'single-choice';
+        submitError.style.display = 'none';
+        renderBanner();
+        updatePhaseMessage();
+        renderFooter(!initial);
+        // リンクを表示する時点で規約を先読みする。
+        if (initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
+        if (initial && last) {
+            loadTerms(termsUrl()).catch(() => {});
+            loadTerms(STEP_CONSENT.privacy_policy_url).catch(() => {});
+        }
+        updateStepIndicator();
+        refreshButton();
+        if (!initial && currentIndex === 0) {
+            scrollThanksToTop(phaseMessage.querySelector('.phase-heading'));
+        } else if (scroll) {
+            if (!prefersReducedMotion() && panel.animate) panel.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+            const bounds = panel.getBoundingClientRect();
+            const header = document.querySelector('.site-header');
+            if (window.scrollY > 0 && (bounds.top < (header?.getBoundingClientRect().bottom || 0) || bounds.top > window.innerHeight - 60)) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+        }
+    }
+
+    // バナー表示・モーション設定
+    function prefersReducedMotion() {
+        return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function prepareBanner(mode) {
+        if (bannerLayers.has(mode)) return bannerLayers.get(mode);
+        const firstStep = mode === 'first';
+        const layer = node('div', 'banner-content');
+        const pending = [];
+        const urls = firstStep
+            ? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN)
+            : getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
+        (Array.isArray(urls) ? urls : [urls]).filter(Boolean).forEach(url => {
+            const video = url.toLowerCase().endsWith('.mp4');
+            const el = node(video ? 'video' : 'img', 'eye-catch-img');
+            if (video) {
+                el.autoplay = false; el.loop = true; el.muted = true; el.playsInline = true;
+                el.preload = 'metadata';
+            } else el.alt = 'キャンペーンバナー';
+            const ready = new Promise(resolve => {
+                el.addEventListener(video ? 'loadedmetadata' : 'load', () => {
+                    if (!video && typeof el.decode === 'function') el.decode().catch(() => {}).then(resolve);
+                    else resolve();
+                }, { once: true });
+                el.addEventListener('error', () => { el.remove(); resolve(); }, { once: true });
+            });
+            el.src = url;
+            pending.push(ready);
+            layer.append(el);
+        });
+        if (firstStep) {
+            const terms = node('p', 'page-lead banner-terms');
+            const link = button('inline-link-btn', GIFT_TERMS_CONFIG.link_text_clickable);
+            link.onclick = openGiftTermsModal;
+            terms.append(document.createTextNode(GIFT_TERMS_CONFIG.link_text_prefix), link);
+            layer.append(terms);
+        }
+        const entry = { layer, ready: pending.length === 0 };
+        entry.loaded = Promise.all(pending).then(() => { entry.ready = true; });
+        bannerLayers.set(mode, entry);
+        return entry;
+    }
+
+    function renderBanner() {
+        const mode = state.currentFlow !== 'initial' || currentIndex >= 2
+            ? 'none' : currentIndex === 0 ? 'first' : 'later';
+        if (bannerMode === mode) return;
+        const wrap = byId('step-banner');
+        const previous = bannerMode;
+        const revision = ++bannerRevision;
+        const fromHeight = wrap.getBoundingClientRect().height;
+        bannerAnimation?.cancel();
+        bannerAnimation = null;
+        wrap.style.height = '';
+        wrap.querySelectorAll('video').forEach(el => el.pause());
+        bannerMode = mode;
+        wrap.replaceChildren();
+        wrap.hidden = mode === 'none';
+        document.querySelector('.form-wrapper')?.classList.toggle('without-banner', wrap.hidden);
+        if (wrap.hidden) return;
+        const entry = prepareBanner(mode);
+        wrap.append(entry.layer);
+        entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
+        if (!previous || previous === 'none' || fromHeight <= 0) return;
+
+        const resize = () => {
+            if (revision !== bannerRevision) return;
+            wrap.style.height = '';
+            const toHeight = wrap.getBoundingClientRect().height;
+            if (Math.abs(fromHeight - toHeight) > 1 && !prefersReducedMotion() && wrap.animate) {
+                bannerAnimation = wrap.animate([{ height: fromHeight + 'px' }, { height: toHeight + 'px' }],
+                    { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
+            }
+        };
+        if (entry.ready) resize();
+        else {
+            // 低速回線でも一旦高さを保持し、読み込み完了後に一度だけ縮小・拡大する。
+            wrap.style.height = fromHeight + 'px';
+            entry.loaded.then(resize);
+        }
+    }
+
+    // 規約モーダル
+    function termsUrl() {
+        return getDynamicAssetUrl(GIFT_TERMS_URL_DEFAULT, GIFT_TERMS_URL_CAMPAIGN);
+    }
+
+    function loadTerms(url) {
+        if (termsCache.has(url)) return termsCache.get(url);
+        const request = fetch(url, { credentials: 'same-origin', cache: 'no-cache' })
+            .then(response => {
+                if (!response.ok) throw new Error('進呈条件の取得に失敗しました: ' + response.status);
+                return response.text();
+            })
+            .then(html => {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                // リポジトリ内の規約ページから本文だけ取得し、head内のCSS等は持ち込まない。
+                if (!doc.body || !doc.body.textContent.trim()) throw new Error('進呈条件の本文がありません');
+                doc.body.querySelectorAll('script, style, iframe, object, embed, link, base, meta').forEach(el => el.remove());
+                return doc.body.innerHTML;
+            })
+            .catch(error => { termsCache.delete(url); throw error; });
+        termsCache.set(url, request);
+        return request;
+    }
+
+    function openGiftTermsModal() {
+        return openDocumentModal(termsUrl(), GIFT_TERMS_CONFIG);
+    }
+
+    async function openDocumentModal(url, config) {
+        if (busy) return;
+        cancelQuestionScroll();
+        cancelButtonScroll();
+        const trigger = document.activeElement;
+        const revision = ++termsRevision;
+        const step = currentIndex;
+        const flow = state.currentFlow;
+        const body = byId('gift-terms-body');
+        const stillCurrent = () => revision === termsRevision && step === currentIndex &&
+            flow === state.currentFlow && !busy && byId('page-input').classList.contains('active');
+        // 本文を取得してから開き、読み込み表示によるちらつきを防ぐ。
+        try {
+            const html = await loadTerms(url);
+            if (!stillCurrent()) return;
+            body.innerHTML = html;
+        } catch (error) {
+            if (!stillCurrent()) return;
+            console.error('規約の読み込みエラー:', error);
+            const link = node('a', '', config.fallback_link_text);
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            body.replaceChildren(node('p', '', config.error_text), link);
+        }
+        lastFocused = trigger;
+        modal.setAttribute('aria-label', config.dialog_label);
+        byId('ok-gift-terms-modal').setAttribute('aria-label', config.close_text);
+        body.scrollTop = 0;
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        byId('ok-gift-terms-modal').focus({ preventScroll: true });
+    }
+    function closeGiftTermsModal() {
+        if (!modal.classList.contains('is-open')) return;
+        termsRevision++;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+        lastFocused?.focus();
+        lastFocused = null;
+    }
+    // 前半Thanks・共通電子書籍ボタン
+    function updatePhaseMessage(completed = false) {
+        const visible = !completed && state.currentFlow === 'additional' && currentIndex === 0;
+        if (initialThanksVisible === visible) return;
+        initialThanksVisible = visible;
+        phaseMessage.classList.toggle('initial-complete', visible);
+        if (!visible) {
+            phaseMessage.replaceChildren();
+            return;
+        }
+        const intro = node('p');
+        // 信頼済みの設定文言のみHTMLとして扱う。
+        intro.innerHTML = STEP_INITIAL_THANKS.introduction || '';
+        phaseMessage.replaceChildren(node('h2', 'phase-heading', STEP_INITIAL_THANKS.title), intro, createEbookButton());
+    }
+
+    function setExternalLink(el, url) {
+        if (STEP_PREVIEW_ENABLED) {
+            // 本番の電子書籍・電話への遷移も防ぎ、確認用アクセスを計測に混入させない。
+            el.setAttribute('role', 'link');
+            el.setAttribute('aria-disabled', 'true');
+        } else el.href = url;
+    }
+
+    function decorativeIcon(cls, paths) {
+        const icon = node('span', cls);
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+        return icon;
+    }
+
+    function createEbookButton() {
+        const a = node('a', 'btn btn-red ebook-link');
+        setExternalLink(a, STEP_EBOOK.url + window.location.search);
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const documentIcon = decorativeIcon('ebook-document-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>');
+        const externalIcon = decorativeIcon('ebook-external-icon', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>');
+        a.append(documentIcon, node('span', 'ebook-label', STEP_EBOOK.buttonText), externalIcon);
+        return a;
+    }
+
+    // 面談希望日時・カレンダー
     // 日付と時間を別々に選択する、ステップ型専用の面談希望日時UI。
     const weekdays = '日月火水木金土';
 
@@ -827,129 +1130,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshButton();
     }
 
-    function drawConsent(group) {
-        const q = STEP_CONSENT;
-        const consent = node('p', 'page-lead step-submit-lead');
-        const link = button('inline-link-btn', q.privacy_policy_link_text);
-        link.onclick = () => openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
-        const terms = button('inline-link-btn', '進呈条件の詳細');
-        terms.onclick = openGiftTermsModal;
-        consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
-            document.createTextNode('をご確認のうえ、「' + q.submit_button_text + '」を押してください。'));
-        group.append(consent);
-    }
-
-    function drawQuestion(q) {
-        const type = q.answer_method;
-        const cls = 'form-group' + (type === 'text-pair' ? ' name-group' : type === 'text' ? ' contact-field' : q.id === 'digital_gift_choice' ? ' gift-group' : '');
-        const group = node('div', cls);
-        group.dataset.questionId = q.id;
-        if (q.question) group.append(node('h2', 'question-title', q.question));
-        if (type === 'single-choice') drawChoices(q, group);
-        else if (type === 'text-pair') {
-            const row = node('div', 'form-row');
-            q.inputs.forEach((conf, i) => {
-                const col = node('div', 'form-group');
-                makeInput(q, conf, col, i); row.append(col);
-            });
-            group.append(row);
-        } else if (type === 'text') makeInput(q, q, group);
-        else throw new Error('未対応の回答形式: ' + type);
-        const error = node('div', 'error-text-message');
-        error.id = 'error-' + q.id;
-        error.setAttribute('role', 'alert');
-        group.append(error);
-        controls.set(q.id, { group, error });
-        return group;
-    }
-
-    function updateStepIndicator(hide = false) {
-        const initial = state.currentFlow === 'initial';
-        const completedScreen = !initial && initialSent && currentIndex === 0;
-        bar.hidden = hide || (!initial && !completedScreen);
-        bar.replaceChildren();
-        if (bar.hidden) return;
-        const groups = completedScreen ? completedInitialGroups : getGroups();
-        groups.forEach((g, i) => {
-            const completed = completedScreen || i < currentIndex;
-            const active = initial && i === currentIndex;
-            const li = node('li', 'step-item' + (completed ? ' completed' : active ? ' active' : ''));
-            li.setAttribute('aria-label', 'STEP' + (i + 1) + ' ' + g.items.map(q => q.item).join('・'));
-            if (active) li.setAttribute('aria-current', 'step');
-            const circle = node('span', 'step-circle', completed ? '✓' : '');
-            circle.setAttribute('aria-hidden', 'true');
-            li.append(node('span', 'step-label', 'STEP' + (i + 1)), circle);
-            bar.append(li);
-        });
-    }
-
-    function scrollThanksToTop(heading) {
-        cancelQuestionScroll();
-        cancelButtonScroll();
-        if (heading) {
-            heading.tabIndex = -1;
-            heading.focus({ preventScroll: true });
-        }
-        window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-
-    function renderStep(scroll = true) {
-        termsRevision++;
-        cancelQuestionScroll();
-        cancelButtonScroll();
-        const groups = getGroups();
-        if (!groups.length) { finishFlow(); return; }
-        currentIndex = Math.max(0, Math.min(currentIndex, groups.length - 1));
-        currentGroup = groups[currentIndex].items;
-        controls = new Map();
-        fields.replaceChildren();
-        const panel = node('div', 'form-step');
-        panel.dataset.step = String(currentIndex + 1);
-        const initial = state.currentFlow === 'initial';
-        const appointment = !initial && STEP_APPOINTMENT.preferences.every(pref => currentGroup.some(q => q.id === pref.dateId));
-        byId('page-input').classList.toggle('appointment-phase', appointment);
-        if (appointment) {
-            drawAppointmentPicker(panel);
-            const appointmentIds = STEP_APPOINTMENT.preferences.flatMap(pref => [pref.dateId, pref.otherId]);
-            currentGroup.filter(q => !appointmentIds.includes(q.id)).forEach(q => panel.append(drawQuestion(q)));
-        } else currentGroup.forEach(q => panel.append(drawQuestion(q)));
-        const last = currentIndex === groups.length - 1;
-        if (initial && last) drawConsent(panel);
-        fields.append(panel);
-        nav.classList.toggle('is-submit', last);
-        const red = initial || appointment || !last;
-        next.classList.toggle('btn-red', red);
-        next.classList.toggle('btn-raised', red);
-        next.classList.toggle('btn-blue', !red);
-        next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment ? STEP_APPOINTMENT.submitButtonText : '回答を送信する') : '次へ';
-        prev.hidden = currentIndex === 0;
-        // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
-        nav.hidden = initial && !last && currentIndex === 0 && STEP_AUTO_ADVANCE_FIRST &&
-            currentGroup.length === 1 && currentGroup[0].answer_method === 'single-choice';
-        submitError.style.display = 'none';
-        renderBanner();
-        updatePhaseMessage();
-        renderFooter(!initial);
-        // リンクを表示する時点で規約を先読みする。
-        if (initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
-        if (initial && last) {
-            loadTerms(termsUrl()).catch(() => {});
-            loadTerms(STEP_CONSENT.privacy_policy_url).catch(() => {});
-        }
-        updateStepIndicator();
-        refreshButton();
-        if (!initial && currentIndex === 0) {
-            scrollThanksToTop(phaseMessage.querySelector('.phase-heading'));
-        } else if (scroll) {
-            if (!prefersReducedMotion() && panel.animate) panel.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-            const bounds = panel.getBoundingClientRect();
-            const header = document.querySelector('.site-header');
-            if (window.scrollY > 0 && (bounds.top < (header?.getBoundingClientRect().bottom || 0) || bounds.top > window.innerHeight - 60)) {
-                window.scrollTo({ top: 0, behavior: 'instant' });
-            }
-        }
-    }
-
+    // 回答確定・計測・画面遷移
     function report(q, value) {
         const signature = JSON.stringify(value);
         if (reported.get(draftKey(q)) === signature) return;
@@ -1018,212 +1199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function termsUrl() {
-        return getDynamicAssetUrl(GIFT_TERMS_URL_DEFAULT, GIFT_TERMS_URL_CAMPAIGN);
-    }
-
-    function loadTerms(url) {
-        if (termsCache.has(url)) return termsCache.get(url);
-        const request = fetch(url, { credentials: 'same-origin', cache: 'no-cache' })
-            .then(response => {
-                if (!response.ok) throw new Error('進呈条件の取得に失敗しました: ' + response.status);
-                return response.text();
-            })
-            .then(html => {
-                const doc = new DOMParser().parseFromString(html, 'text/html');
-                // リポジトリ内の規約ページから本文だけ取得し、head内のCSS等は持ち込まない。
-                if (!doc.body || !doc.body.textContent.trim()) throw new Error('進呈条件の本文がありません');
-                doc.body.querySelectorAll('script, style, iframe, object, embed, link, base, meta').forEach(el => el.remove());
-                return doc.body.innerHTML;
-            })
-            .catch(error => { termsCache.delete(url); throw error; });
-        termsCache.set(url, request);
-        return request;
-    }
-
-    function openGiftTermsModal() {
-        return openDocumentModal(termsUrl(), GIFT_TERMS_CONFIG);
-    }
-
-    async function openDocumentModal(url, config) {
-        if (busy) return;
-        cancelQuestionScroll();
-        cancelButtonScroll();
-        const trigger = document.activeElement;
-        const revision = ++termsRevision;
-        const step = currentIndex;
-        const flow = state.currentFlow;
-        const body = byId('gift-terms-body');
-        const stillCurrent = () => revision === termsRevision && step === currentIndex &&
-            flow === state.currentFlow && !busy && byId('page-input').classList.contains('active');
-        // 本文を取得してから開き、読み込み表示によるちらつきを防ぐ。
-        try {
-            const html = await loadTerms(url);
-            if (!stillCurrent()) return;
-            body.innerHTML = html;
-        } catch (error) {
-            if (!stillCurrent()) return;
-            console.error('規約の読み込みエラー:', error);
-            const link = node('a', '', config.fallback_link_text);
-            link.href = url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            body.replaceChildren(node('p', '', config.error_text), link);
-        }
-        lastFocused = trigger;
-        modal.setAttribute('aria-label', config.dialog_label);
-        byId('ok-gift-terms-modal').setAttribute('aria-label', config.close_text);
-        body.scrollTop = 0;
-        modal.classList.add('is-open');
-        modal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('modal-open');
-        byId('ok-gift-terms-modal').focus({ preventScroll: true });
-    }
-    function closeGiftTermsModal() {
-        if (!modal.classList.contains('is-open')) return;
-        termsRevision++;
-        modal.classList.remove('is-open');
-        modal.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('modal-open');
-        lastFocused?.focus();
-        lastFocused = null;
-    }
-    modal.setAttribute('aria-label', GIFT_TERMS_CONFIG.dialog_label);
-    byId('ok-gift-terms-modal').setAttribute('aria-label', GIFT_TERMS_CONFIG.close_text);
-    byId('ok-gift-terms-modal').onclick = closeGiftTermsModal;
-    modal.addEventListener('click', e => { if (e.target === modal) closeGiftTermsModal(); });
-    document.addEventListener('keydown', e => {
-        if (!modal.classList.contains('is-open')) return;
-        if (e.key === 'Escape') { e.preventDefault(); closeGiftTermsModal(); }
-        if (e.key === 'Tab') {
-            const items = Array.from(modal.querySelectorAll('a[href],button:not(:disabled),[tabindex="0"]'));
-            if (!items.length) return;
-            if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items[items.length-1].focus(); }
-            else if (!e.shiftKey && document.activeElement === items[items.length-1]) { e.preventDefault(); items[0].focus(); }
-        }
-    });
-
-    function prefersReducedMotion() {
-        return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    }
-
-    function prepareBanner(mode) {
-        if (bannerLayers.has(mode)) return bannerLayers.get(mode);
-        const firstStep = mode === 'first';
-        const layer = node('div', 'banner-content');
-        const pending = [];
-        const urls = firstStep
-            ? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN)
-            : getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
-        (Array.isArray(urls) ? urls : [urls]).filter(Boolean).forEach(url => {
-            const video = url.toLowerCase().endsWith('.mp4');
-            const el = node(video ? 'video' : 'img', 'eye-catch-img');
-            if (video) {
-                el.autoplay = false; el.loop = true; el.muted = true; el.playsInline = true;
-                el.preload = 'metadata';
-            } else el.alt = 'キャンペーンバナー';
-            const ready = new Promise(resolve => {
-                el.addEventListener(video ? 'loadedmetadata' : 'load', () => {
-                    if (!video && typeof el.decode === 'function') el.decode().catch(() => {}).then(resolve);
-                    else resolve();
-                }, { once: true });
-                el.addEventListener('error', () => { el.remove(); resolve(); }, { once: true });
-            });
-            el.src = url;
-            pending.push(ready);
-            layer.append(el);
-        });
-        if (firstStep) {
-            const terms = node('p', 'page-lead banner-terms');
-            const link = button('inline-link-btn', GIFT_TERMS_CONFIG.link_text_clickable);
-            link.onclick = openGiftTermsModal;
-            terms.append(document.createTextNode(GIFT_TERMS_CONFIG.link_text_prefix), link);
-            layer.append(terms);
-        }
-        const entry = { layer, ready: pending.length === 0 };
-        entry.loaded = Promise.all(pending).then(() => { entry.ready = true; });
-        bannerLayers.set(mode, entry);
-        return entry;
-    }
-
-    function renderBanner() {
-        const mode = state.currentFlow !== 'initial' || currentIndex >= 2
-            ? 'none' : currentIndex === 0 ? 'first' : 'later';
-        if (bannerMode === mode) return;
-        const wrap = byId('step-banner');
-        const previous = bannerMode;
-        const revision = ++bannerRevision;
-        const fromHeight = wrap.getBoundingClientRect().height;
-        bannerAnimation?.cancel();
-        bannerAnimation = null;
-        wrap.style.height = '';
-        wrap.querySelectorAll('video').forEach(el => el.pause());
-        bannerMode = mode;
-        wrap.replaceChildren();
-        wrap.hidden = mode === 'none';
-        document.querySelector('.form-wrapper')?.classList.toggle('without-banner', wrap.hidden);
-        if (wrap.hidden) return;
-        const entry = prepareBanner(mode);
-        wrap.append(entry.layer);
-        entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
-        if (!previous || previous === 'none' || fromHeight <= 0) return;
-
-        const resize = () => {
-            if (revision !== bannerRevision) return;
-            wrap.style.height = '';
-            const toHeight = wrap.getBoundingClientRect().height;
-            if (Math.abs(fromHeight - toHeight) > 1 && !prefersReducedMotion() && wrap.animate) {
-                bannerAnimation = wrap.animate([{ height: fromHeight + 'px' }, { height: toHeight + 'px' }],
-                    { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
-            }
-        };
-        if (entry.ready) resize();
-        else {
-            // 低速回線でも一旦高さを保持し、読み込み完了後に一度だけ縮小・拡大する。
-            wrap.style.height = fromHeight + 'px';
-            entry.loaded.then(resize);
-        }
-    }
-
-    function updatePhaseMessage(completed = false) {
-        const visible = !completed && state.currentFlow === 'additional' && currentIndex === 0;
-        if (initialThanksVisible === visible) return;
-        initialThanksVisible = visible;
-        phaseMessage.classList.toggle('initial-complete', visible);
-        if (!visible) {
-            phaseMessage.replaceChildren();
-            return;
-        }
-        const intro = node('p');
-        content(intro, STEP_INITIAL_THANKS.introduction, true);
-        phaseMessage.replaceChildren(node('h2', 'phase-heading', STEP_INITIAL_THANKS.title), intro, createEbookButton());
-    }
-
-    function setExternalLink(el, url) {
-        if (STEP_PREVIEW_ENABLED) {
-            // 本番の電子書籍・電話への遷移も防ぎ、確認用アクセスを計測に混入させない。
-            el.setAttribute('role', 'link');
-            el.setAttribute('aria-disabled', 'true');
-        } else el.href = url;
-    }
-
-    function decorativeIcon(cls, paths, viewBox = '0 0 24 24') {
-        const icon = node('span', cls);
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = '<svg viewBox="' + viewBox + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
-        return icon;
-    }
-
-    function createEbookButton() {
-        const a = node('a', 'btn btn-red ebook-link');
-        setExternalLink(a, STEP_EBOOK.url + window.location.search);
-        a.target = '_blank'; a.rel = 'noopener noreferrer';
-        const documentIcon = decorativeIcon('ebook-document-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>');
-        const externalIcon = decorativeIcon('ebook-external-icon', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>');
-        a.append(documentIcon, node('span', 'ebook-label', STEP_EBOOK.buttonText), externalIcon);
-        return a;
-    }
-
+    // GAS送信・送信中表示
     function buildPayload(isAdditional) {
         const payload = { ...(isAdditional ? state.additionalUserResponses : state.userResponses), 'Session ID': state.currentSessionId };
         const sourceMatch = window.location.pathname.match(/^\/tob\/(casm|cyberace|google|salesforce|docusign|quanz|cybozu)(?:\/|$)/);
@@ -1319,6 +1295,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // 最終Thanks・共通フッター
     // 送信済み回答だけから確認用表示を生成する。個人情報はDOMのtextContentで扱う。
     // 前半・最終Thanks共通フッター
     function renderFooter(visible) {
@@ -1346,7 +1323,8 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const hero = node('div', 'thanks-hero');
         const intro = node('p');
-        content(intro, config.introduction, true);
+        // 信頼済みの設定文言のみHTMLとして扱う。
+        intro.innerHTML = config.introduction || '';
         hero.append(node('h2', '', config.title), intro);
 
         const flow = section(config.flow.title);
@@ -1424,25 +1402,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scrollThanksToTop(byId('page-thanks').querySelector('.thanks-hero h2'));
     }
 
-    next.addEventListener('click', advance);
-    prev.addEventListener('click', () => {
-        if (!busy && currentIndex > 0) { currentIndex--; renderStep(); }
-    });
-    form.addEventListener('submit', e => { e.preventDefault(); });
-    form.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.target.tagName !== 'INPUT' ||
-            byId('appointment-dialog')?.open) return;
-        e.preventDefault();
-        const inputs = Array.from(fields.querySelectorAll('input'));
-        const index = inputs.indexOf(e.target);
-        e.target.blur();
-        if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
-        else if (!next.disabled) next.focus();
-        else {
-            const question = currentGroup.find(q => controls.get(q.id)?.group.contains(e.target));
-            if (question) scrollToUnanswered(question);
-        }
-    });
+    // 開発用プレビュー
     // 開発用のサンプル回答。実在の顧客データは使用しない。
     function seedPreviewQuestion(q) {
         const sampleChoices = {
@@ -1511,6 +1471,42 @@ document.addEventListener('DOMContentLoaded', () => {
         showThanks();
         return true;
     }
+
+    // イベント登録・初期実行
+    modal.setAttribute('aria-label', GIFT_TERMS_CONFIG.dialog_label);
+    byId('ok-gift-terms-modal').setAttribute('aria-label', GIFT_TERMS_CONFIG.close_text);
+    byId('ok-gift-terms-modal').onclick = closeGiftTermsModal;
+    modal.addEventListener('click', e => { if (e.target === modal) closeGiftTermsModal(); });
+    document.addEventListener('keydown', e => {
+        if (!modal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); closeGiftTermsModal(); }
+        if (e.key === 'Tab') {
+            const items = Array.from(modal.querySelectorAll('a[href],button:not(:disabled),[tabindex="0"]'));
+            if (!items.length) return;
+            if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items[items.length-1].focus(); }
+            else if (!e.shiftKey && document.activeElement === items[items.length-1]) { e.preventDefault(); items[0].focus(); }
+        }
+    });
+
+    next.addEventListener('click', advance);
+    prev.addEventListener('click', () => {
+        if (!busy && currentIndex > 0) { currentIndex--; renderStep(); }
+    });
+    form.addEventListener('submit', e => { e.preventDefault(); });
+    form.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.target.tagName !== 'INPUT' ||
+            byId('appointment-dialog')?.open) return;
+        e.preventDefault();
+        const inputs = Array.from(fields.querySelectorAll('input'));
+        const index = inputs.indexOf(e.target);
+        e.target.blur();
+        if (index >= 0 && index < inputs.length - 1) inputs[index + 1].focus();
+        else if (!next.disabled) next.focus();
+        else {
+            const question = currentGroup.find(q => controls.get(q.id)?.group.contains(e.target));
+            if (question) scrollToUnanswered(question);
+        }
+    });
 
     if (STEP_PREVIEW_ENABLED) {
         // 本番画面と同じデザインを確認できるよう、表示用のバッジ等は追加しない。
