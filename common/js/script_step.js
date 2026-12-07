@@ -223,7 +223,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const message = q.errorMessage ||
             (q.answer_method === 'single-choice' ? STEP_VALIDATION.singleChoice : STEP_VALIDATION.fallback);
         showError(ctl.error, invalid ? message : '');
-        ctl.group.querySelectorAll('input, .answer-grid').forEach(el => el.classList.toggle('is-error', invalid));
+        ctl.group.querySelectorAll('input, .answer-grid').forEach(el =>
+            el.classList.toggle('is-error', invalid && !el.classList.contains('is-filled')));
         ctl.group.setAttribute('aria-invalid', String(invalid));
     }
 
@@ -337,11 +338,15 @@ document.addEventListener('DOMContentLoaded', () => {
             updateFilled();
         };
         input.addEventListener('compositionstart', () => { composing = true; });
-        input.addEventListener('compositionend', () => { composing = false; update(); });
+        input.addEventListener('compositionend', () => {
+            composing = false;
+            if (document.activeElement === input) update();
+            else finishInput();
+        });
         input.addEventListener('input', () => { if (!composing) update(); });
         input.addEventListener('change', () => { if (!composing) update(); });
-        input.addEventListener('blur', () => {
-            if (composing) return;
+        function finishInput() {
+            composing = false;
             update(true);
             const isValid = valid(q);
             setError(q, !isValid);
@@ -357,7 +362,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }, 400);
                 }
             }
-        });
+        }
+        input.addEventListener('blur', finishInput);
         return input;
     }
 

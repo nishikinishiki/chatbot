@@ -266,6 +266,10 @@ input.is-filled:not(.is-error) {
     background-color: #edf5ff;
 }
 
+input.is-filled:autofill:not(.is-error) {
+    box-shadow: 0 0 0 1000px #edf5ff inset;
+}
+
 input:focus {
     border-color: var(--primary-color);
 }
