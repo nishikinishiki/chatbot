@@ -886,7 +886,7 @@ body.modal-open {
     .choice-btn:not(.choice-btn--card) {
         min-height: 56px;
         padding: 14px 8px;
-        font-size: 14px;
+        font-size: 15px;
     }
 
     .step-nav-btns.dual .btn {
