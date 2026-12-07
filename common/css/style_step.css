@@ -13,7 +13,7 @@
     --form-bg-light: #f8f9fb;
     --bg-white: #ffffff;
     --bg-grey: #f3f3f3;
-    --border-color: #dddddd;
+    --border-color: #cacaca;
     --disabled: #b3b3b3;
     --error-color: #ff0008;
     --error-bg: #fff5f5;
@@ -52,7 +52,6 @@ body {
 /* ヘッダー・メインレイアウト */
 .site-header {
     background-color: var(--bg-white);
-    border-bottom: 1px solid var(--border-color);
     padding: 10px 30px;
     position: sticky;
     top: 0;
@@ -101,7 +100,7 @@ body {
     align-items: flex-start;
     justify-content: space-between;
     list-style: none;
-    width: 88%;
+    width: 92%;
     max-width: 440px;
     margin: 0 auto 32px;
     padding: 0;
@@ -206,10 +205,6 @@ body {
     text-align: left;
 }
 
-.form-group.name-group .form-row {
-    margin-top: 8px;
-}
-
 .form-group.name-group .form-row .form-group {
     margin-bottom: 0;
 }
@@ -232,10 +227,6 @@ body {
 .choice-btn-group.row-2,
 .choice-btn-group.cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.choice-btn-group.row-2 {
-    gap: 12px;
 }
 
 .choice-btn {
@@ -325,7 +316,7 @@ input.is-error,
     background-color: var(--error-bg);
 }
 
-.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 14px; text-align: center; }
+.question-title { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 10px; text-align: center; }
 .contact-field .question-title, .name-group .question-title, .gift-group .question-title { text-align: left; }
 .field-label { font-size: 13px !important; text-align: left !important; }
 #submit-error { margin: 12px 0; }
@@ -334,7 +325,7 @@ input.is-error,
 
 /* ボタン・ナビゲーション */
 .page-lead {
-    font-size: 10px;
+    font-size: 9px;
     color: var(--text-muted);
 }
 
@@ -490,7 +481,7 @@ input.is-error,
     display: block;
 }
 
-.banner-terms { text-align: right; padding: 6px 15px; }
+.banner-terms { text-align: right; padding: 5px 10px 0px; }
 .banner-content { overflow: hidden; }
 
 /* 前半Thanks */
@@ -828,7 +819,7 @@ body.modal-open {
     .appointment-cell { min-height: 44px; }
     .modal-backdrop { padding: 10px; }
     .modal-shell { max-height: 92vh; max-height: 92dvh; }
-    .modal-body { padding: 12px; line-height: 1.5; }
+    .modal-body { padding: 16px; }
     .modal-body h1 { margin-bottom: 8px; padding-bottom: 6px; }
     .modal-body h2 { margin: 16px 0 6px; }
     .modal-body h3 { margin: 12px 0 5px; }
@@ -841,7 +832,7 @@ body.modal-open {
     :root { --form-inline-padding: clamp(28px, 8.2vw, 32px); }
 
     .site-header {
-        padding: 8px var(--form-inline-padding);
+        padding: 10px var(--form-inline-padding);
     }
 
     .brand-logo {
@@ -857,7 +848,7 @@ body.modal-open {
 
     .banner-wrapper {
         width: auto;
-        margin: 0 calc(-1 * var(--form-inline-padding)) 20px;
+        margin: 0 calc(-1 * var(--form-inline-padding)) 18px;
     }
 
     .step-bar {
@@ -889,7 +880,7 @@ body.modal-open {
     }
 
     .choice-btn-group {
-        gap: 6px;
+        gap: 7px;
     }
 
     .choice-btn:not(.choice-btn--card) {

@@ -240,12 +240,12 @@ const OTHER_TIME = "その他の時間";
 
 const STEP_APPOINTMENT = {
     consultation: {
-        title: "無料でプロに相談",
+        title: "コンサルタントに無料相談",
         image: "/common/images/step_consultation.gif",
-        imageAlt: "コンサルタントによる個別相談",
-        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報を詳しく丁寧にご説明いたします。"
+        imageAlt: "コンサルタントに無料相談",
+        description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報をご説明いたします。"
     },
-    title: "ご相談希望日時をお選びください",
+    title: "ご希望の日時をお選びください",
     legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
     unselected: "日時を選択",
     dialogTitle: "の日時を選択",
