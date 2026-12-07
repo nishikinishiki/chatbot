@@ -621,6 +621,7 @@ input.is-error,
 .appointment-date-number,
 .appointment-date-weekday {
     display: block;
+    line-height: 1.2;
 }
 
 .appointment-date-weekday {
