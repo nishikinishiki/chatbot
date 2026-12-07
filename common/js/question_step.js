@@ -230,8 +230,8 @@ const STEP_INITIAL_THANKS = {
 // 面談希望日時：無料相談・希望番号・時間帯・質問
 // ============================================================================
 const APPOINTMENT_PREFERENCES = [
-    { label: "第1希望", itemNumber: "第一", dateId: "first_choice_date", timeKey: "first_choice_time", otherId: "first_choice_time_other" },
-    { label: "第2希望", itemNumber: "第二", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
+    { label: "第一希望", dateId: "first_choice_date", timeKey: "first_choice_time", otherId: "first_choice_time_other" },
+    { label: "第二希望", dateId: "second_choice_date", timeKey: "second_choice_time", otherId: "second_choice_time_other" }
 ];
 
 const OTHER_TIME = "その他の時間";
@@ -244,13 +244,13 @@ const STEP_APPOINTMENT = {
         description: "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報をご説明いたします。"
     },
     title: "ご希望の日時をお選びください",
-    legend: "○：選択可能　1：第1希望　2：第2希望　―：選択不可",
+    legend: "○：選択可能　1：第一希望　2：第二希望　―：選択不可",
     unselected: "日時を選択",
     dialogTitle: "の日時を選択",
     closeDialogLabel: "閉じる",
     confirmOtherLabel: "この日時を選択する",
     missingTime: "希望時間を入力してください",
-    duplicateMessage: "第1希望と第2希望は異なる日時をお選びください。",
+    duplicateMessage: "第一希望と第二希望は異なる日時をお選びください。",
     otherTimeLabel: "のご希望時間",
     tableLabel: "ご相談希望日時",
     timeLabel: "時間",
@@ -277,19 +277,19 @@ const TIME_SLOTS = [
   { label: "20:00", value: "20：00 以降" },
   { label: "その他", value: OTHER_TIME }
 ];
-// 第1・第2希望の共通質問定義
+// 第1・第二希望の共通質問定義
 
 const additionalQuestions = APPOINTMENT_PREFERENCES.flatMap(pref => [
     {
         id: pref.dateId,
-        item: "面談希望日時（" + pref.itemNumber + "希望）",
+        item: "面談希望日時（" + pref.label + "）",
         answer_method: "time-table",
         keys: { date: pref.dateId, time: pref.timeKey },
         timeSlots: TIME_SLOTS
     },
     {
         id: pref.otherId,
-        item: "面談希望時間（" + pref.itemNumber + "希望その他）",
+        item: "面談希望時間（" + pref.label + "その他）",
         placeholder: "例）平日21時以降ならいつでも可",
         answer_method: "text",
         type: "text",
