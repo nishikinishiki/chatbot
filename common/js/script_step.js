@@ -604,33 +604,59 @@ document.addEventListener('DOMContentLoaded', () => {
         const previous = bannerMode;
         const revision = ++bannerRevision;
         const fromHeight = wrap.getBoundingClientRect().height;
+        const fromGap = getComputedStyle(wrap).marginBottom;
         bannerAnimation?.cancel();
         bannerAnimation = null;
         wrap.style.height = '';
+        wrap.style.marginBottom = '';
         wrap.querySelectorAll('video').forEach(el => el.pause());
         bannerMode = mode;
-        wrap.replaceChildren();
-        wrap.hidden = mode === 'none';
-        document.querySelector('.form-wrapper')?.classList.toggle('without-banner', wrap.hidden);
-        if (wrap.hidden) return;
-        const entry = prepareBanner(mode);
-        wrap.append(entry.layer);
-        entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
-        if (!previous || previous === 'none' || fromHeight <= 0) return;
+        const empty = mode === 'none';
+        wrap.classList.toggle('is-empty', empty);
+        wrap.inert = empty;
+        wrap.setAttribute('aria-hidden', String(empty));
 
+        const animate = (toHeight, onFinish) => {
+            const toGap = getComputedStyle(wrap).marginBottom;
+            if (!previous || prefersReducedMotion() || !wrap.animate ||
+                (Math.abs(fromHeight - toHeight) <= 1 && fromGap === toGap)) {
+                onFinish?.();
+                return;
+            }
+            const animation = wrap.animate([
+                { height: fromHeight + 'px', marginBottom: fromGap },
+                { height: toHeight + 'px', marginBottom: toGap }
+            ], { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+            bannerAnimation = animation;
+            animation.onfinish = () => {
+                if (revision !== bannerRevision) return;
+                onFinish?.();
+                animation.cancel();
+                bannerAnimation = null;
+            };
+        };
+
+        if (empty) {
+            // 画像を残したまま高さをゼロまで縮め、終了後にDOMから取り除く。
+            animate(0, () => wrap.replaceChildren());
+            return;
+        }
+
+        const entry = prepareBanner(mode);
+        wrap.replaceChildren(entry.layer);
+        entry.layer.querySelectorAll('video').forEach(el => { el.play()?.catch(() => {}); });
+        if (!previous || prefersReducedMotion()) return;
         const resize = () => {
             if (revision !== bannerRevision) return;
             wrap.style.height = '';
-            const toHeight = wrap.getBoundingClientRect().height;
-            if (Math.abs(fromHeight - toHeight) > 1 && !prefersReducedMotion() && wrap.animate) {
-                bannerAnimation = wrap.animate([{ height: fromHeight + 'px' }, { height: toHeight + 'px' }],
-                    { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
-            }
+            wrap.style.marginBottom = '';
+            animate(wrap.getBoundingClientRect().height);
         };
         if (entry.ready) resize();
         else {
-            // 低速回線でも一旦高さを保持し、読み込み完了後に一度だけ縮小・拡大する。
+            // 低速回線では読み込み完了まで直前の高さと余白を保つ。
             wrap.style.height = fromHeight + 'px';
+            wrap.style.marginBottom = fromGap;
             entry.loaded.then(resize);
         }
     }

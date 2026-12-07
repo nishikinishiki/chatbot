@@ -19,6 +19,7 @@
     --error-color: #ff0008;
     --error-bg: #fff5f5;
     --form-inline-padding: 34px;
+    --banner-empty-gap: 28px;
     --font-base: "Noto Sans JP", sans-serif;
     --radius-md: 5px;
     --radius-btn: 6px;
@@ -80,7 +81,7 @@ body {
     max-width: 640px;
     width: 100%;
     margin: 0 auto;
-    padding: 40px var(--form-inline-padding);
+    padding: 0 var(--form-inline-padding) 40px;
     background-color: var(--bg-white);
     border-radius: var(--radius-md);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
@@ -92,10 +93,6 @@ body {
 
 .form-page.active {
     display: block;
-}
-
-.form-wrapper.without-banner {
-    padding-top: 28px;
 }
 
 /* ステップ表示 */
@@ -486,7 +483,11 @@ input.is-error,
 
 .banner-wrapper {
     overflow: hidden;
-    margin: -40px calc(-1 * var(--form-inline-padding)) 24px;
+    margin: 0 calc(-1 * var(--form-inline-padding)) 24px;
+}
+
+.banner-wrapper.is-empty {
+    margin-bottom: var(--banner-empty-gap);
 }
 
 .eye-catch-img {
@@ -1203,6 +1204,7 @@ body.modal-open {
 @media (max-width: 560px) {
     :root {
         --form-inline-padding: clamp(28px, 8.2vw, 32px);
+        --banner-empty-gap: 18px;
     }
 
     .site-header {
@@ -1218,10 +1220,6 @@ body.modal-open {
         background-color: var(--form-bg-light);
         border-radius: 0;
         box-shadow: none;
-    }
-
-    .form-wrapper.without-banner {
-        padding-top: 18px;
     }
 
     .step-bar {
