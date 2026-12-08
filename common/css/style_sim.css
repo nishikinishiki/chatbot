@@ -250,7 +250,7 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .teaser-frame .tax-saving-summary strong { font-size: 15px; }
 .teaser-frame .tax-saving-summary > div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .teaser-frame .balance-svg { max-height: 115px; }
-.preview-number { display: inline-block; filter: blur(3.5px); user-select: none; pointer-events: none; }
+.teaser-frame .result-card .preview-number { display: inline-block; font-size: inherit; font-weight: inherit; color: inherit; margin: 0; filter: blur(3.5px); user-select: none; pointer-events: none; }
 .teaser-unlock { margin-top: 12px; font-size: 12px; color: var(--primary-color); font-weight: 700; text-align: center; }
 @media (max-width: 360px) {
     .teaser-frame { padding: 8px; }
