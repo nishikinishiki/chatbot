@@ -6,7 +6,7 @@
     --banner-start: #ded7d2;
     --banner-middle: #f3f0ed;
     --banner-end: #e5dfdb;
-    --main-gradient: linear-gradient(115deg, color-mix(in srgb, var(--primary-color) 85%, white), var(--primary-color) 52%, color-mix(in srgb, var(--primary-color) 49%, #160c04));
+    --main-gradient: linear-gradient(115deg, color-mix(in srgb, var(--primary-color) 85%, white), var(--primary-color) 52%, color-mix(in srgb, var(--primary-color) 15%, #160c04));
     --font-sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
     --font-serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
 
@@ -66,7 +66,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; font: 400 15px/1.8 var(--font-sans); color: var(--text-dark); background: var(--page-bg); }
 h1,h2,h3,h4,p,ol,dl,dd { margin: 0; }
-button,input { font: inherit; }
+button,input { font: inherit; border-radius: 0; }
 /* 見出しは明朝、入力・ボタン・数値・補足はゴシック。 */
 .sim-banner h1,.screen-heading h2,.result-card h3,.result-cta h3,.teaser-heading h2,.consultation-title,.appointment-title,.extra-profile-title,.thanks-summary h3,.property-info h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: .035em; }
 button { cursor: pointer; }
@@ -140,7 +140,7 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .form-nav { display: flex; gap: 10px; max-width: 480px; margin: 30px auto 0; }
 .button { display: inline-flex; justify-content: center; align-items: center; min-height: 48px; padding: 12px 16px; border: 1px solid transparent; text-align: center; font-weight: 700; color: var(--primary-color); background: var(--bg-white); text-decoration: none; }
 .button--primary { flex: 1; color: var(--bg-white); background: var(--main-gradient); }
-.button--primary:hover:not(:disabled) { background: var(--main-gradient); filter: brightness(1.12); }
+.button--primary:hover:not(:disabled) { filter: brightness(1.12); }
 .button--primary:disabled { color: var(--text-muted); background: var(--bg-grey); }
 .button--secondary { border-color: var(--border-color); background: var(--bg-white); }
 .button--secondary:disabled { color: var(--disabled); }
@@ -163,10 +163,12 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .credit-metric { background: var(--main-gradient); border: 0; color: var(--bg-white); padding: clamp(24px,5vw,40px); }
 .credit-metric h3,.credit-metric .result-value { color: var(--bg-white); }
 .credit-metric .result-description { color: #f3efeb; }
+.teaser-frame .credit-metric { background: var(--bg-white); color: var(--text-dark); }
+.teaser-frame .credit-metric h3,.teaser-frame .credit-metric .result-value { color: var(--primary-color); }
 .chart-card { display: flex; flex-direction: column; gap: 15px; }
 .chart-card h3 { font-size: 16px; color: var(--text-dark); }
 .metric-card h3 { font-size: 15px; }
-.result-value { margin: 12px 0 5px; font-weight: 800; font-size: clamp(31px,5.3vw,52px); overflow-wrap: anywhere; letter-spacing: -.045em; line-height: 1.15; color: var(--primary-color); font-variant-numeric: tabular-nums; }
+.result-value { margin: 12px 0 5px; font-family: var(--font-sans); font-weight: 800; font-size: clamp(31px,5.3vw,52px); overflow-wrap: anywhere; letter-spacing: -.045em; line-height: 1.15; color: var(--primary-color); font-variant-numeric: tabular-nums; }
 .result-value small { font-size: 17px; letter-spacing: 0; margin-left: 5px; }
 .result-number { display: inline-block; }
 .result-value.is-recorded .result-number { animation: record-pop .22s ease-out both; }
@@ -452,7 +454,6 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
     font-size: 17px;
     font-weight: 700;
     border: 0;
-    border-radius: 0;
     background: transparent;
     cursor: pointer;
 }
