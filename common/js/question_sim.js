@@ -24,7 +24,6 @@ const SIM_COPY = {
         subtitle: "年収やライフステージから、不動産投資に活用できる信用力と税負担の変化を試算。",
         compact: "休眠信用資産・節税診断"
     },
-    phases: ["シミュレーション", "お客様情報", "面談希望日時"],
     next: "次へ",
     back: "戻る",
     calculate: "診断結果を見る",
@@ -73,11 +72,17 @@ const SIM_COPY = {
         privacyText: "個人情報のお取り扱い",
         privacyUrl: "/privacypolicy.html",
         consent: "をご確認のうえ、お申し込みください。",
+        profileTitle: "診断条件の確認・追加情報",
+        profileDescription: "先ほどの回答を確認・変更できます。未入力の任意項目を追記すると、より詳しい個別診断に役立ちます。",
         submit: "診断結果について相談する"
     },
     appointment: {
         title: "お申し込みありがとうございます",
-        description: "続いて、コンサルタントとの面談希望日時をご入力ください。"
+        description: "続いて、コンサルタントとの面談希望日時をご入力ください。",
+        profileTitle: "より詳しいご状況（任意）",
+        profileDescription: "ご状況に合わせたシミュレーションに役立ちます。分からない項目は空欄で構いません。",
+        ownedTitle: "持ち家について",
+        rentedTitle: "賃貸住宅について"
     },
     thanks: {
         title: "面談希望日時を承りました",
@@ -106,7 +111,7 @@ const SIM_STEPS = [
             "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "勤務医", "開業医", "士業（勤務）", "士業（独立）", "自営業・フリーランス", "その他"
         ] }
     ] },
-    { title: "追加情報", optional: true, description: "面談時の参考情報です。分からない項目は空欄のまま進めます。", questions: [
+    { title: "追加情報", optional: true, description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
         { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
         { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
         { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
@@ -123,6 +128,34 @@ const SIM_CONTACT = [
     { id: "email_address", label: "メールアドレス", type: "email", placeholder: "user@example.com", autocomplete: "email" },
     { id: "phone_number", label: "電話番号", type: "tel", placeholder: "09012345678", autocomplete: "tel" }
 ];
+
+const SIM_EXPECTATIONS = {
+    id: "investment_expectations", label: "不動産投資に期待すること", type: "multi", optional: true,
+    hint: "複数選択可",
+    options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
+};
+
+const SIM_APPOINTMENT_PROFILE = [
+    { id: "family_structure", label: "家族構成", type: "choice", optional: true,
+        options: ["独身", "夫婦のみ", "夫婦と子ども", "ひとり親と子ども", "その他"] },
+    { id: "birth_date", label: "生年月日", type: "date", optional: true },
+    { id: "housing_type", label: "現在のお住まい", type: "choice", optional: true,
+        options: ["持ち家", "賃貸", "その他"] }
+];
+
+const SIM_HOUSING = {
+    "持ち家": [
+        { id: "home_purchase_date", label: "購入時期", type: "month", optional: true },
+        { id: "home_purchase_price", label: "購入金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "5000", optional: true },
+        { id: "home_loan_balance", label: "住宅ローン残債", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "3000", optional: true },
+        { id: "home_loan_monthly", label: "月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "10", optional: true }
+    ],
+    "賃貸": [
+        { id: "rent_monthly", label: "月々の賃料", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "15", optional: true },
+        { id: "rent_allowance_monthly", label: "月々の家賃手当", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "5", optional: true },
+        { id: "rent_self_pay_monthly", label: "月々の自己負担額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "10", optional: true }
+    ]
+};
 
 const SIM_APPOINTMENT = {
     "consultation": {

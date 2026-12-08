@@ -17,7 +17,10 @@
     const byId = id => document.getElementById(id);
     const form = byId('investment-form'), fields = byId('step-fields'), content = byId('sim-content');
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
-    const appointmentQuestions = SIM_STEPS.flatMap(s => s.questions);
+    const diagnosisQuestions = SIM_STEPS.flatMap(s => s.questions);
+    const contactQuestions = [...SIM_CONTACT, ...diagnosisQuestions, SIM_EXPECTATIONS];
+    const housingQuestions = () => SIM_HOUSING[state.answers.housing_type] || [];
+    const appointmentProfileQuestions = () => [...SIM_APPOINTMENT_PROFILE, ...housingQuestions()];
 
     // DOM部品・計測
     function node(tag, cls = '', text) {
@@ -81,9 +84,15 @@
     }
     function valid(q) {
         if (q.type === 'pair') return q.inputs.every(input => !!normalized(state.answers[input.id], 'text'));
+        if (q.type === 'multi') {
+            const values = state.answers[q.id] || [];
+            return Array.isArray(values) && (q.optional || values.length > 0) && values.every(v => q.options.includes(v));
+        }
         const v = normalized(state.answers[q.id], q.type);
         if (!v) return !!q.optional;
         if (q.type === 'choice') return q.options.includes(v);
+        if (q.type === 'date') return !!parseAppointmentDate(v) && v >= '1900-01-01' && v <= dayString(appointmentToday());
+        if (q.type === 'month') return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '1900-01' && v <= dayString(appointmentToday()).slice(0,7);
         if (q.type === 'number') return /^\d+(?:\.\d+)?$/.test(v) &&
             Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= q.max &&
             (!q.integer || Number.isInteger(Number(v)));
@@ -92,26 +101,38 @@
         return v.length <= (q.maxLength || 120);
     }
     function answered(q) {
-        return valid(q) && (q.type === 'pair' || !!normalized(state.answers[q.id], q.type));
+        return valid(q) && (q.type === 'pair' || (q.type === 'multi' ? !!state.answers[q.id]?.length : !!normalized(state.answers[q.id], q.type)));
     }
-    function currentQuestions() { return state.screen === 'contact' ? SIM_CONTACT : SIM_STEPS[state.index].questions; }
+    function currentQuestions() {
+        if (state.screen === 'contact') return contactQuestions;
+        if (state.screen === 'appointment') return appointmentProfileQuestions();
+        return SIM_STEPS[state.index].questions;
+    }
+    function canAdvance() {
+        return currentQuestions().every(valid) && (state.screen !== 'appointment' || validAppointments());
+    }
     function refreshButton() {
-        next.disabled = busy || (state.screen === 'appointment' ? !validAppointments() : !currentQuestions().every(valid));
+        next.disabled = busy || !canAdvance();
         prev.disabled = busy;
     }
     function updateAnswer(q, id, value) {
         state.answers[id] = value;
         if (answered(q)) trackComplete(q.id);
+        if (state.screen === 'contact') updateContactResult();
         showError(submitError);
         refreshButton();
     }
     function inputControl(q, spec, error) {
         const id = spec.id, type = q.type === 'pair' ? 'text' : q.type;
-        const wrap = node('div','input-wrap'), input = node('input');
+        const wrap = node('div','input-wrap'+(q.unit?' input-wrap--unit':'')), input = node('input');
         input.id = 'answer-' + id;
         input.name = id;
         input.type = type === 'number' ? 'text' : type;
         if (type === 'number') input.inputMode = q.integer ? 'numeric' : 'decimal';
+        if (type === 'date' || type === 'month') {
+            input.min = type === 'date' ? '1900-01-01' : '1900-01';
+            input.max = type === 'date' ? dayString(appointmentToday()) : dayString(appointmentToday()).slice(0,7);
+        }
         input.autocomplete = spec.autocomplete || q.autocomplete || 'off';
         input.placeholder = spec.placeholder || q.placeholder || '';
         input.maxLength = type === 'number' ? 14 : spec.maxLength || q.maxLength || 120;
@@ -163,22 +184,27 @@
         if (q.hint) group.append(node('p','field-hint',q.hint));
         const error = createError();
         error.id = 'error-' + q.id;
-        if (q.type === 'choice') {
+        if (q.type === 'choice' || q.type === 'multi') {
             const grid = node('div','answer-grid');
+            const multi = q.type === 'multi';
             grid.setAttribute('role','group');
             grid.setAttribute('aria-label',q.label);
             const options = q.options.map(value => {
                 const el = button('choice',value);
                 const select = () => {
-                    const selected = state.answers[q.id] === value;
+                    const selected = multi ? (state.answers[q.id] || []).includes(value) : state.answers[q.id] === value;
                     el.classList.toggle('is-selected',selected);
                     el.setAttribute('aria-pressed',String(selected));
                 };
                 el.onclick = () => {
                     if (busy) return;
                     trackButton('answer',q.id);
-                    updateAnswer(q,q.id,value);
+                    const selected = multi ? (state.answers[q.id] || []) : [];
+                    const answer = multi ? (selected.includes(value) ? selected.filter(v=>v!==value) : [...selected,value])
+                        : q.optional && state.answers[q.id] === value ? '' : value;
+                    updateAnswer(q,q.id,answer);
                     options.forEach(o => o.select());
+                    if (q.id === 'housing_type') renderHousingQuestions();
                 };
                 select(); grid.append(el); return { select };
             });
@@ -240,9 +266,35 @@
             existing_monthly_yen: Math.round(existing), years, income_type: salary ? copy.result.salaryBasis : copy.result.businessBasis };
     }
     const formatMoney = yen => (Math.round(yen/1000)/10).toLocaleString('ja-JP') + '万円';
-    function moneyValue(yen) {
-        const p = node('p','result-value',(Math.round(yen/1000)/10).toLocaleString('ja-JP'));
-        p.append(node('small','','万円'));
+    function moneyValue(yen, delay = 0) {
+        const target = Math.round(yen/1000)/10;
+        const format = value => value.toLocaleString('ja-JP', {maximumFractionDigits:1});
+        const p = node('p','result-value');
+        const number = node('span','result-number',format(target));
+        number.setAttribute('aria-hidden','true');
+        const unit = node('small','','万円');
+        unit.setAttribute('aria-hidden','true');
+        p.setAttribute('aria-label',format(target)+'万円');
+        p.append(number,unit);
+        if (target > 0 && typeof window.requestAnimationFrame === 'function' &&
+            !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            number.textContent = '0';
+            const duration = 620;
+            let start;
+            function frame(now) {
+                if (!p.isConnected) return;
+                if (start === undefined) start = now;
+                const progress = Math.max(0,Math.min(1,(now-start-delay)/duration));
+                const eased = 1-Math.pow(1-progress,3);
+                number.textContent = format(Math.round(target*eased*10)/10);
+                if (progress < 1) window.requestAnimationFrame(frame);
+                else {
+                    number.textContent = format(target);
+                    p.classList.add('is-recorded');
+                }
+            }
+            window.requestAnimationFrame(frame);
+        }
         return p;
     }
     function detail(list,label,value) {
@@ -268,7 +320,7 @@
         detail(creditDetails,text.period,r.years+'年');
         credit.append(creditDetails);
         const tax = node('section','result-card');
-        tax.append(node('h3','',text.taxTitle),moneyValue(r.tax_saving_yen),node('p','result-description',text.taxDescription));
+        tax.append(node('h3','',text.taxTitle),moneyValue(r.tax_saving_yen,420),node('p','result-description',text.taxDescription));
         const bars = node('div','tax-bars');
         [[text.taxBefore,r.tax_before_yen],[text.taxAfter,r.tax_after_yen]].forEach(([label,value],i)=>{
             const item = node('div'), dl = node('dl');
@@ -293,7 +345,7 @@
         a.onclick=()=>track('link_click',{link_id:'tax_reference'});source.append(a);assumptions.append(source);
         const profile = node('details','result-assumptions');
         profile.append(node('summary','',text.profile)); const list = node('dl','result-details');
-        appointmentQuestions.forEach(q=>{
+        diagnosisQuestions.forEach(q=>{
             const value=state.answers[q.id];
             if (value!==undefined && String(value).trim()!=='') detail(list,q.label,value+(q.unit?' '+q.unit:''));
         });
@@ -305,17 +357,63 @@
         cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go,edit);
         content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),cta);
     }
+    function updateContactResult() {
+        const summary = byId('sim-contact-summary');
+        if (!diagnosisQuestions.every(valid)) {
+            if (summary) summary.hidden = true;
+            return;
+        }
+        state.result = calculate(state.answers);
+        if (!summary) return;
+        const r = state.result;
+        summary.hidden = false;
+        summary.replaceChildren(node('span','',copy.result.creditShort+'：'+formatMoney(r.credit_yen)),
+            node('strong','',copy.result.taxShort+'：'+formatMoney(r.tax_saving_yen)+'/年'));
+    }
+
     function renderContact() {
         content.append(heading(copy.contact.title,copy.contact.description));
-        const r = state.result, summary=node('div','contact-summary');
-        summary.append(node('span','',copy.result.creditShort+'：'+formatMoney(r.credit_yen)),node('strong','',copy.result.taxShort+'：'+formatMoney(r.tax_saving_yen)+'/年'));
+        const summary = node('div','contact-summary');
+        summary.id = 'sim-contact-summary';
         content.append(summary);
+        updateContactResult();
         SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
+        const profile = node('section','extra-profile');
+        profile.append(node('h2','extra-profile-title',copy.contact.profileTitle),
+            node('p','optional-description',copy.contact.profileDescription));
+        [...diagnosisQuestions,SIM_EXPECTATIONS].forEach(q=>profile.append(drawQuestion(q)));
+        fields.append(profile);
         const consent=node('p','consent'), privacy=node('a','',copy.contact.privacyText);
         privacy.href=copy.contact.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
         privacy.onclick=()=>track('link_click',{link_id:'privacy_policy'});
         consent.append(privacy,document.createTextNode(copy.contact.consent));fields.append(consent);
     }
+
+    function renderHousingQuestions() {
+        const group = byId('sim-housing-fields');
+        if (!group) return;
+        const questions = housingQuestions();
+        group.replaceChildren();
+        group.hidden = !questions.length;
+        if (questions.length) {
+            group.append(node('h3','extra-profile-subtitle',state.answers.housing_type === '持ち家' ? copy.appointment.ownedTitle : copy.appointment.rentedTitle));
+            questions.forEach(q=>group.append(drawQuestion(q)));
+        }
+        refreshButton();
+    }
+
+    function renderAppointmentProfile() {
+        const profile = node('section','extra-profile');
+        profile.append(node('h2','extra-profile-title',copy.appointment.profileTitle),
+            node('p','optional-description',copy.appointment.profileDescription));
+        SIM_APPOINTMENT_PROFILE.forEach(q=>profile.append(drawQuestion(q)));
+        const housing = node('div','housing-fields');
+        housing.id = 'sim-housing-fields';
+        profile.append(housing);
+        fields.append(profile);
+        renderHousingQuestions();
+    }
+
     function renderBanner() {
         const wrap=byId('sim-banner');
         wrap.replaceChildren();
@@ -332,18 +430,18 @@
         wrap.append(banner);
     }
     function renderProgress() {
-        const phases=byId('sim-phases'), steps=byId('sim-steps');
-        const phase=state.screen==='appointment'||state.screen==='thanks'?2:state.screen==='contact'?1:0;
-        phases.replaceChildren(...copy.phases.map((label,i)=>{
-            const li=node('li',i===phase&&state.screen!=='thanks'?'active':i<phase||state.screen==='thanks'?'completed':'',label);
-            if(i===phase&&state.screen!=='thanks') li.setAttribute('aria-current','step');
-            return li;
-        }));
-        steps.hidden=state.screen!=='diagnosis';steps.replaceChildren();
-        if(!steps.hidden) SIM_STEPS.forEach((s,i)=>{
-            const li=node('li',i===state.index?'active':i<state.index?'completed':'');
-            li.append(node('span','',i<state.index?'✓':String(i+1)),document.createTextNode(s.title));
-            if(i===state.index) li.setAttribute('aria-current','step');steps.append(li);
+        const steps = byId('sim-steps');
+        steps.hidden = state.screen !== 'diagnosis';
+        steps.replaceChildren();
+        if (steps.hidden) return;
+        SIM_STEPS.forEach((step,i)=>{
+            const li = node('li','step-item'+(i===state.index?' active':i<state.index?' completed':''));
+            li.setAttribute('aria-label','STEP'+(i+1));
+            if (i===state.index) li.setAttribute('aria-current','step');
+            const circle = node('span','step-circle',i<state.index?'✓':'');
+            circle.setAttribute('aria-hidden','true');
+            li.append(node('span','step-label','STEP'+(i+1)),circle);
+            steps.append(li);
         });
     }
     function renderThanks() {
@@ -376,28 +474,38 @@
         else if(state.screen==='contact') { renderContact();next.textContent=copy.contact.submit; }
         else if(state.screen==='appointment') {
             content.append(heading(copy.appointment.title,copy.appointment.description));
-            drawAppointmentPicker(fields);next.textContent=appointment.submitButtonText;
+            drawAppointmentPicker(fields);renderAppointmentProfile();next.textContent=appointment.submitButtonText;
         } else renderThanks();
         if(!form.hidden) refreshButton();
         window.scrollTo({top:0,behavior:'instant'});
     }
 
     // 専用GASへの二段階送信。レスポンスのstatusを確認し、送信先未設定時はデモ動作。
-    function leadPayload() {
+    function questionPayload(questions) {
         const data = {};
-        appointmentQuestions.forEach(q=>{
-            const value=normalized(state.answers[q.id],q.type);
-            data[q.id]=value===''?'':q.type==='number'?Number(value):value;
+        questions.forEach(q=>{
+            if (q.inputs) q.inputs.forEach(input=>{data[input.id]=normalized(state.answers[input.id],'text');});
+            else if (q.type === 'multi') data[q.id] = [...(state.answers[q.id] || [])];
+            else {
+                const value = normalized(state.answers[q.id],q.type);
+                data[q.id] = value === '' ? '' : q.type === 'number' ? Number(value) : value;
+            }
         });
-        for(const q of SIM_CONTACT) {
-            if(q.inputs) q.inputs.forEach(input=>{data[input.id]=normalized(state.answers[input.id],'text');});
-            else data[q.id]=normalized(state.answers[q.id],q.type);
-        }
-        const utm={};
+        return data;
+    }
+    function leadPayload() {
+        const utm = {};
         ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','yclid','fbclid'].forEach(key=>{
             if(params.has(key)) utm[key]=params.get(key);
         });
-        return {...data,...state.result,...utm,simulation_model:model.version,final_consent_given:true};
+        state.result = calculate(state.answers);
+        return {...questionPayload(contactQuestions),...state.result,...utm,simulation_model:model.version,final_consent_given:true};
+    }
+    function additionalPayload() {
+        const data = {...appointmentPayload(),...questionPayload(appointmentProfileQuestions())};
+        // 非表示になった住宅区分の回答は送信しない。過去に選択した区分は空欄で明示。
+        Object.values(SIM_HOUSING).flat().forEach(q=>{if (!(q.id in data)) data[q.id]='';});
+        return data;
     }
     async function submit(additional) {
         if(busy) return;
@@ -405,7 +513,7 @@
         next.textContent=copy.sending;fields.inert=true;refreshButton();showError(submitError);
         try {
             if(!demo) {
-                const payload={...(additional?appointmentPayload():leadPayload()),'Session ID':state.sessionId,form_variant:location.pathname};
+                const payload={...(additional?additionalPayload():leadPayload()),'Session ID':state.sessionId,form_variant:location.pathname};
                 if(additional) payload.isAdditionalData=true;
                 const response=await fetch(config.gasUrl,{method:'POST',mode:'cors',cache:'no-cache',
                     headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
@@ -430,16 +538,20 @@
             if(last) { state.result=calculate(state.answers);state.screen='result'; }
             else state.index++;
             render();
-        } else if(state.screen==='contact'&&SIM_CONTACT.every(valid)) {
+        } else if(state.screen==='contact'&&canAdvance()) {
+            state.result = calculate(state.answers);
             trackButton('request_material');return submit(false);
-        } else if(state.screen==='appointment'&&validAppointments()) {
+        } else if(state.screen==='appointment'&&canAdvance()) {
             trackButton('request_appointment');return submit(true);
         } else showError(submitError,copy.invalid);
     });
     prev.addEventListener('click',()=>{
         if(busy||prev.hidden) return;
         trackButton('back');
-        if(state.screen==='contact') state.screen='result';
+        if(state.screen==='contact') {
+            if (!diagnosisQuestions.every(valid)) { state.screen='diagnosis'; state.index=SIM_STEPS.findIndex(step=>!step.questions.every(valid)); }
+            else { state.result=calculate(state.answers);state.screen='result'; }
+        }
         else if(state.screen==='diagnosis'&&state.index>0) state.index--;
         render();
     });
