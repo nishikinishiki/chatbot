@@ -58,6 +58,7 @@ const STEPS = [
             options: [
                 { label: "500万円未満", value: "0～399万", hideFor: "hideKeywords"},
                 { label: "500万円～", value: "500～599万" },
+                { label: "600万円～", value: "600～699万" },
                 { label: "700万円～", value: "700～799万" },
                 { label: "800万円～", value: "800～899万" },
                 { label: "900万円～", value: "900～999万" },
