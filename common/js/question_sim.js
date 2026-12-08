@@ -34,7 +34,8 @@ const SIM_COPY = {
     required: "必須",
     optional: "任意",
     invalid: "入力内容をご確認ください。",
-    noDebt: "借入なし（すべて0円）",
+    noDebt: "借入なし",
+    approximateDebt: "おおよその金額で構いません。",
     sending: "送信中です…",
     sendError: "送信結果を確認できませんでした。通信状況をご確認のうえ、再度お試しください。",
     result: {
@@ -55,6 +56,18 @@ const SIM_COPY = {
         taxChartNote: "不動産所得の税務上の赤字{loss}を給与所得等から差し引けると仮定した比較です。現金収支の赤字とは異なります。",
         taxReductionRate: "年間税負担の減少率",
         taxChartSaving: "年間税負担の減少額",
+        taxIncome: "所得税等",
+        taxResident: "住民税所得割",
+        taxMonthlySaving: "月平均の税負担減少額",
+        balanceTitle: "借入残高の推移（参考試算）",
+        balanceNote: "試算した追加借入枠を全額借り入れ、固定金利・元利均等返済・繰上返済なしと仮定した残高の推移です。実際の借入・返済計画ではありません。",
+        balanceStart: "借入時",
+        balanceMiddle: "返済期間の中間（{year}年後）",
+        balanceEnd: "完済時",
+        balancePayment: "月々の想定返済額",
+        balanceInterest: "総支払利息（概算）",
+        balanceEmpty: "追加借入枠がないため残高推移は表示されません。",
+        yearsLater: "{year}年後",
         repayment: "月々の追加返済余力",
         existing: "既存ローンの月々の返済額",
         period: "想定借入期間",
@@ -76,7 +89,6 @@ const SIM_COPY = {
         ctaTitle: "ご自身の条件で、さらに詳しく知りたい方へ",
         ctaDescription: "実際の融資条件・物件ごとの収支・税務上の取扱いを確認するため、お客様情報をご入力ください。",
         cta: "詳しいシミュレーションを相談する",
-        edit: "入力条件を変更する",
         notice: "診断結果は融資審査・借入可能額・節税効果を保証するものではありません。実際の融資は金融機関の審査によります。不動産所得が黒字となる場合や損益通算できない場合、税負担は減少しないことがあります。投資の収支・リスクも別途確認が必要です。"
     },
     contact: {
@@ -173,10 +185,10 @@ const SIM_STEPS = [
     { title: "年齢", layout: "numeric", questions: [
         { id: "age", label: "ご年齢は？", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
     ] },
-    { title: "借入状況", allowZeroDebt: true, questions: [
-        { id: "housing_loan_monthly", label: "住宅ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "0" },
-        { id: "car_loan_monthly", label: "車ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "0" },
-        { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "0", hint: "カードローン・教育ローンなど。借入のない項目は0を入力してください。" }
+    { title: "借入状況", questions: [
+        { id: "housing_loan_monthly", label: "住宅ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "10" },
+        { id: "car_loan_monthly", label: "車ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "3" },
+        { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "5", hint: "カードローン・教育ローンなど。" }
     ] },
     { title: "職業", questions: [
         { id: "occupation", label: "ご職業は？", type: "choice", options: [
