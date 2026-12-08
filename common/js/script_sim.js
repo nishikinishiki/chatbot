@@ -632,21 +632,46 @@
         cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
         content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),renderProperties(),cta);
     }
+    // 表示見本の数字だけをマスクする。項目名・単位・グラフの形は残す。
+    function maskPreviewNumbers(root) {
+        const walker = document.createTreeWalker(root, 4); // NodeFilter.SHOW_TEXT
+        const texts = [];
+        while (walker.nextNode()) texts.push(walker.currentNode);
+        texts.forEach(text => {
+            if (!/[0-9]/.test(text.data)) return;
+            const parent = text.parentElement;
+            if (parent.namespaceURI === 'http://www.w3.org/2000/svg') {
+                // SVG軸目盛は数字を伏字にし、文字・単位を残す。
+                text.data = text.data.replace(/[0-9]/g, '●');
+                return;
+            }
+            const fragment = document.createDocumentFragment();
+            text.data.split(/([0-9][0-9,.]*)/g).forEach((part, index) => {
+                if (!part) return;
+                if (index % 2) {
+                    const masked = node('span','preview-number',part.replace(/[0-9]/g,'●'));
+                    masked.setAttribute('aria-hidden','true');
+                    fragment.append(masked);
+                } else fragment.append(document.createTextNode(part));
+            });
+            text.replaceWith(fragment);
+        });
+        root.querySelectorAll('.result-value').forEach(el => el.setAttribute('aria-label',copy.contact.previewUnlock));
+    }
     function renderContact() {
         const text = copy.contact;
+        content.append(heading(text.title,text.description));
+        SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
         const teaser = node('section','result-teaser');
         teaser.append(node('p','teaser-label',text.previewLabel));
-        const frame = node('div','teaser-frame');
-        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false);
-        dashboard.setAttribute('aria-hidden','true');
-        dashboard.inert = true;
-        const overlay = node('div','teaser-overlay');
+        const frame = node('div','teaser-frame'), title = node('div','teaser-heading');
         const lock = decorativeIcon('teaser-lock','<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
-        overlay.append(lock, node('h2','',text.previewTitle), node('p','',text.previewDescription), node('p','teaser-unlock',text.previewUnlock));
-        frame.append(dashboard, overlay);
+        title.append(lock,node('h2','',text.previewTitle));
+        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false);
+        maskPreviewNumbers(dashboard);
+        frame.append(title,dashboard,node('p','teaser-unlock',text.previewUnlock));
         teaser.append(frame);
-        content.append(heading(text.title,text.description), teaser);
-        SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
+        fields.append(teaser);
         const consent=node('p','consent'), privacy=node('a','',text.privacyText);
         privacy.href=text.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
         privacy.onclick=()=>track('link_click',{link_id:'privacy_policy'});
