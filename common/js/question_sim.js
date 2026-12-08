@@ -69,9 +69,6 @@ const SIM_COPY = {
         balanceInterest: "総支払利息（概算）",
         balanceEmpty: "追加借入枠がないため残高推移は表示されません。",
         yearsLater: "{year}年後",
-        repayment: "月々の追加返済余力",
-        existing: "既存ローンの月々の返済額",
-        period: "想定借入期間",
         taxBefore: "不動産投資なし",
         taxAfter: "不動産投資あり",
         detailTitle: "試算条件と注意事項",
@@ -110,9 +107,7 @@ const SIM_COPY = {
         description: "面談日時は仮予約です。担当者からのご連絡をもって確定となります。",
         demoTitle: "入力が完了しました",
         demoDescription: "ご入力ありがとうございました。",
-        details: "ご希望の面談日時",
-        inputDetails: "お申し込み内容",
-        notEntered: "未入力"
+        details: "ご希望の面談日時"
     },
     footer: {
         company: "J.P.RETURNS株式会社",
@@ -159,7 +154,7 @@ const SIM_PROPERTIES = [
         address: "東京都内（想定）", access: "最寄り駅 徒歩5分（想定）",
         area: 25.4, built: "2015年3月", layout: "1K",
         images: { exterior: "", floorPlan: "" },
-            priceYen: 28000000, rentYen: 105000, expensesYen: 22000,
+        priceYen: 28000000, rentYen: 105000, expensesYen: 22000,
         downPaymentYen: 1000000, initialCostsYen: 1000000,
         vacancyRate: 0.05, interest: 0.025, years: 35
     },
@@ -168,17 +163,11 @@ const SIM_PROPERTIES = [
         address: "東京都内（想定）", access: "最寄り駅 徒歩8分（想定）",
         area: 22.8, built: "2010年9月", layout: "1K",
         images: { exterior: "", floorPlan: "" },
-            priceYen: 22000000, rentYen: 88000, expensesYen: 18000,
+        priceYen: 22000000, rentYen: 88000, expensesYen: 18000,
         downPaymentYen: 1000000, initialCostsYen: 800000,
         vacancyRate: 0.05, interest: 0.025, years: 35
     }
 ];
-
-const SIM_EXPECTATIONS = {
-    id: "investment_expectations", label: "不動産投資に期待すること", type: "multi", optional: true,
-    hint: "複数選択可",
-    options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
-};
 
 const SIM_STEPS = [
     { title: "年収", questions: [
@@ -208,13 +197,17 @@ const SIM_CONTACT = [
 
 const SIM_APPOINTMENT_PROFILE = [
     { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
-        { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
-        { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
-        { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
-        { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
-        SIM_EXPECTATIONS,
-        { id: "dependents_count", label: "扶養家族の人数", type: "number", unit: "人", min: 0, max: 99, integer: true, placeholder: "0", optional: true, hint: "扶養しているご家族がいない場合は0人をご入力ください。" },
-        { id: "birth_date", label: "生年月日", type: "date", optional: true }
+    { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
+    { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
+    { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
+    { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
+    {
+        id: "investment_expectations", label: "不動産投資に期待すること", type: "multi", optional: true,
+        hint: "複数選択可",
+        options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
+    },
+    { id: "dependents_count", label: "扶養家族の人数", type: "number", unit: "人", min: 0, max: 99, integer: true, placeholder: "0", optional: true, hint: "扶養しているご家族がいない場合は0人をご入力ください。" },
+    { id: "birth_date", label: "生年月日", type: "date", optional: true }
 ];
 
 const SIM_APPOINTMENT = {
