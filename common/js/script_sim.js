@@ -161,9 +161,18 @@
         if (type === 'email') { input.autocapitalize = 'none'; input.spellcheck = false; }
         input.value = state.answers[id] ?? '';
         let composing = false;
+        const zero = q.zeroOption ? button('debt-zero-option', copy.noDebt) : null;
+        function syncZero() {
+            if (!zero) return;
+            const value = normalized(input.value, type);
+            const selected = value !== '' && Number(value) === 0 && valid(q);
+            zero.classList.toggle('is-selected', selected);
+            zero.setAttribute('aria-pressed', String(selected));
+        }
         function filled() {
             const ok = q.type === 'pair' ? !!input.value.trim() : answered(q);
             input.classList.toggle('is-filled', ok);
+            syncZero();
             return ok;
         }
         function update(finish = false) {
@@ -192,7 +201,17 @@
         });
         wrap.append(input);
         if (q.unit) wrap.append(node('span','input-unit',q.unit));
-        return wrap;
+        if (!zero) return wrap;
+        zero.setAttribute('aria-label', q.label + '：' + copy.noDebt);
+        zero.onclick = () => {
+            if (busy) return;
+            trackButton('no_debt', q.id);
+            input.value = '0';
+            update(true);
+        };
+        const row = node('div', 'debt-answer-row');
+        row.append(wrap, zero);
+        return row;
     }
     function drawQuestion(q) {
         const group = node('section','question');
@@ -200,7 +219,7 @@
         const title = node('h2','question-title',q.label);
         title.append(node('span','field-badge' + (q.optional ? ' optional' : ''),q.optional ? copy.optional : copy.required));
         group.append(title);
-        if (q.hint) group.append(node('p','field-hint',q.hint));
+        if (q.hint || q.zeroOption) group.append(node('p','field-hint', [q.hint, q.zeroOption ? copy.approximateDebt : ''].filter(Boolean).join(' ')));
         const error = createError();
         error.id = 'error-' + q.id;
         if (q.type === 'choice' || q.type === 'multi') {
@@ -263,28 +282,28 @@
     }
     const answerYen = (answers, id) => Number(normalized(answers[id], 'number') || 0) * 10000;
     const monthlyRepaymentLimit = answers => answerYen(answers, 'annual_income') * model.repaymentRatio / 12;
+    function taxBreakdown(answers, loss = 0) {
+        const income = answerYen(answers, 'annual_income');
+        const salary = !['開業医','士業（独立）','自営業・フリーランス'].includes(answers.occupation);
+        const incomeBase = Math.max(0, income - (salary ? salaryDeduction(income) : 0));
+        const insurance = income * model.socialInsuranceRatio;
+        const total = Math.max(0, incomeBase - loss);
+        const incomeTaxYen = incomeTax(total - insurance - basicDeduction(total));
+        const residentDeduction = total > 25000000 ? 0 : total > 24500000 ? 150000 : total > 24000000 ? 290000 : model.residentBasicDeduction;
+        const residentTaxYen = Math.round(Math.max(0, total - insurance - residentDeduction) * model.residentRate);
+        return { income: incomeTaxYen, resident: residentTaxYen, total: incomeTaxYen + residentTaxYen,
+            incomeType: salary ? copy.result.salaryBasis : copy.result.businessBasis };
+    }
     function calculate(answers) {
-        const income = answerYen(answers, 'annual_income'); // 賞与込み。annual_bonus は内訳のみ。
-
         const existing = ['housing_loan_monthly','car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+answerYen(answers,id),0);
         const years = Math.max(0,Math.min(model.maxYears,model.finalAge-Number(answers.age)));
         const monthly = years > 0 ? Math.max(0,monthlyRepaymentLimit(answers)-existing) : 0;
         const rate = model.annualInterest/12, months = years*12;
         const credit = Math.floor((rate ? monthly*(1-Math.pow(1+rate,-months))/rate : monthly*months)/10000)*10000;
-        const salary = !['開業医','士業（独立）','自営業・フリーランス'].includes(answers.occupation);
-        const incomeBase = Math.max(0,income-(salary?salaryDeduction(income):0));
-        const insurance = income * model.socialInsuranceRatio;
-        const tax = loss => {
-            const total = Math.max(0,incomeBase-loss);
-            const incomeTaxYen = incomeTax(total-insurance-basicDeduction(total));
-            const residentDeduction = total > 25000000 ? 0 : total > 24500000 ? 150000 : total > 24000000 ? 290000 : model.residentBasicDeduction;
-            const residentTaxYen = Math.round(Math.max(0,total-insurance-residentDeduction)*model.residentRate);
-            return incomeTaxYen + residentTaxYen;
-        };
-        const before = tax(0), after = tax(model.taxLossYen);
-        return { credit_yen: Math.max(0,credit), tax_saving_yen: Math.max(0,before-after),
-            tax_before_yen: before, tax_after_yen: after, monthly_capacity_yen: Math.round(monthly),
-            existing_monthly_yen: Math.round(existing), years, income_type: salary ? copy.result.salaryBasis : copy.result.businessBasis };
+        const before = taxBreakdown(answers), after = taxBreakdown(answers, model.taxLossYen);
+        return { credit_yen: Math.max(0,credit), tax_saving_yen: Math.max(0,before.total-after.total),
+            tax_before_yen: before.total, tax_after_yen: after.total, monthly_capacity_yen: Math.round(monthly),
+            existing_monthly_yen: Math.round(existing), years, income_type: before.incomeType };
     }
     const formatMoney = yen => (Math.round(yen/1000)/10).toLocaleString('ja-JP') + '万円';
     function moneyValue(yen, delay = 0) {
@@ -373,33 +392,100 @@
     function taxChart(r, text) {
         const card = dashboardCard(text.taxChartTitle, 'chart-card tax-card');
         const plot = node('div', 'tax-plot');
-        const scale = Math.max(0, r.tax_before_yen, r.tax_after_yen);
+        const before = taxBreakdown(state.answers), after = taxBreakdown(state.answers, model.taxLossYen);
+        const scale = Math.max(before.total, after.total);
         const rows = [
-            { label: text.taxBefore, value: r.tax_before_yen, tone: 'muted' },
-            { label: text.taxAfter, value: r.tax_after_yen, tone: 'blue' }
+            { label: text.taxBefore, taxes: before },
+            { label: text.taxAfter, taxes: after }
         ];
-        rows.forEach(({ label, value, tone }) => {
+        rows.forEach(({ label, taxes }) => {
             const column = node('div', 'tax-column');
             const area = node('div', 'tax-column-area');
             const stack = node('div', 'tax-column-stack');
-            stack.style.height = (scale > 0 ? value / scale * 100 : 0) + '%';
-            const bar = node('div', 'tax-column-bar ' + tone);
+            stack.style.height = (scale > 0 ? taxes.total / scale * 100 : 0) + '%';
+            const bar = node('div', 'tax-column-bar');
             bar.setAttribute('aria-hidden', 'true');
-            stack.append(node('span', 'tax-column-value', formatMoney(value)), bar);
+            [['income', 'blue'], ['resident', 'amber']].forEach(([key, tone]) => {
+                const part = node('div', 'tax-segment ' + tone);
+                part.style.height = (taxes.total ? taxes[key] / taxes.total * 100 : 0) + '%';
+                bar.append(part);
+            });
+            stack.append(node('span', 'tax-column-value', formatMoney(taxes.total)), bar);
             area.append(stack);
             column.append(area, node('p', 'tax-column-label', label));
             plot.append(column);
         });
         const saving = node('div', 'tax-saving-summary');
-        const amounts = node('div');
-        amounts.append(node('span', '', text.taxChartSaving), node('strong', '', formatMoney(r.tax_saving_yen) + '/年'));
-        const ratio = node('div');
-        ratio.append(node('span', '', text.taxReductionRate), node('strong', '', formatPercent(percentOf(r.tax_saving_yen, r.tax_before_yen))));
-        saving.append(amounts, ratio);
-        card.append(plot, saving, node('p', 'chart-note', fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
+        [[text.taxChartSaving, formatMoney(r.tax_saving_yen) + '/年'],
+         [text.taxReductionRate, formatPercent(percentOf(r.tax_saving_yen, r.tax_before_yen))],
+         [text.taxMonthlySaving, formatMoney(r.tax_saving_yen / 12) + '/月']].forEach(([label, value]) => {
+            const box = node('div');
+            box.append(node('span', '', label), node('strong', '', value));
+            saving.append(box);
+        });
+        card.append(plot, chartLegend([
+            {label: text.taxIncome, value: formatMoney(before.income) + ' → ' + formatMoney(after.income), tone: 'blue'},
+            {label: text.taxResident, value: formatMoney(before.resident) + ' → ' + formatMoney(after.resident), tone: 'amber'}
+        ]), saving, node('p', 'chart-note', fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
         const details = node('dl', 'result-details');
         detail(details, text.incomeBasis, r.income_type);
         card.append(details);
+        return card;
+    }
+
+    // 借入枠を全額借り入れた仮定。月単位で元利均等返済の残高を算出する。
+    function loanProjection(principal, years, annualRate) {
+        const months = Math.round(years * 12), rate = annualRate / 12;
+        if (principal <= 0 || months <= 0) return null;
+        const payment = rate ? principal * rate / (1 - Math.pow(1 + rate, -months)) : principal / months;
+        const balance = month => month >= months ? 0 : Math.max(0, rate ?
+            principal * (1 - Math.pow(1 + rate, -(months - month))) / (1 - Math.pow(1 + rate, -months)) :
+            principal * (1 - month / months));
+        return { months, payment, balance, interest: Math.max(0, payment * months - principal) };
+    }
+    function svgElement(tag, attrs, text) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, String(value)));
+        if (text !== undefined) el.textContent = text;
+        return el;
+    }
+    function loanBalanceChart(r, text) {
+        const card = dashboardCard(text.balanceTitle, 'chart-card balance-card');
+        const projection = loanProjection(r.credit_yen, r.years, model.annualInterest);
+        if (!projection) {
+            card.append(node('p', 'chart-note', text.balanceEmpty));
+            return card;
+        }
+        const { months, payment, balance, interest } = projection;
+        const w = 420, h = 180, left = 65, right = 400, top = 16, bottom = 146;
+        const x = month => left + (right - left) * month / months;
+        const y = value => bottom - (bottom - top) * value / r.credit_yen;
+        const svg = svgElement('svg', {viewBox: '0 0 ' + w + ' ' + h, class: 'balance-svg', 'aria-hidden': 'true', focusable: 'false'});
+        const gradient = svgElement('linearGradient', {id: 'balance-fill', x1: '0%', y1: '0%', x2: '0%', y2: '100%'});
+        gradient.append(svgElement('stop', {'offset': '0%', 'stop-color': '#1262c6', 'stop-opacity': '.28'}),
+            svgElement('stop', {'offset': '100%', 'stop-color': '#1262c6', 'stop-opacity': '.03'}));
+        const defs = svgElement('defs', {}); defs.append(gradient); svg.append(defs);
+        [0, .5, 1].forEach(f => {
+            const v = r.credit_yen * f, yy = y(v);
+            svg.append(svgElement('line', {x1:left, x2:right, y1:yy, y2:yy, class:'balance-gridline'}),
+                svgElement('text', {x:left-6, y:yy+4, 'text-anchor':'end', class:'balance-axis'}, formatMoney(v)));
+        });
+        const points = Array.from({length:months+1}, (_, m) => x(m).toFixed(2) + ',' + y(balance(m)).toFixed(2));
+        svg.append(svgElement('polygon', {points: left+','+bottom+' '+points.join(' ')+' '+right+','+bottom, fill:'url(#balance-fill)'}),
+            svgElement('polyline', {points:points.join(' '), class:'balance-line'}));
+        const middle = Math.floor(r.years / 2) * 12;
+        [...new Set([0, middle, months])].forEach(m => {
+            svg.append(svgElement('circle', {cx:x(m), cy:y(balance(m)), r:4, class:'balance-point'}),
+                svgElement('text', {x:x(m), y:bottom+21, 'text-anchor': m===0?'start':m===months?'end':'middle', class:'balance-axis'},
+                    m===0?text.balanceStart:fillTemplate(text.yearsLater,{year:m/12})));
+        });
+        const details = node('dl', 'result-details balance-details');
+        detail(details, text.balanceStart, formatMoney(r.credit_yen));
+        if (middle > 0) detail(details, fillTemplate(text.balanceMiddle, {year:middle/12}), formatMoney(balance(middle)));
+        detail(details, text.balanceEnd, formatMoney(0));
+        detail(details, text.balancePayment, formatMoney(payment) + '/月');
+        detail(details, text.balanceInterest, formatMoney(interest));
+        card.append(svg, details, node('p','chart-note',text.balanceNote));
         return card;
     }
     const fillTemplate = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
@@ -498,7 +584,8 @@
             resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric'),
             repaymentChart(r, text),
             resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260),
-            taxChart(r, text)
+            taxChart(r, text),
+            loanBalanceChart(r, text)
         );
         const assumptions = node('details','result-assumptions');
         assumptions.append(node('summary','',text.detailTitle),
@@ -517,9 +604,7 @@
         profile.append(list);
         const cta = node('section','result-cta'), go = button('button button--primary',text.cta);
         go.onclick=()=>{trackButton('request_consultation'); state.screen='contact'; render();};
-        const edit = button('button--text',text.edit);
-        edit.onclick=()=>{trackButton('edit');state.screen='diagnosis';state.index=0;render();};
-        cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go,edit);
+        cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
         content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),renderProperties(),cta);
     }
     function updateContactResult() {
@@ -628,14 +713,6 @@
         if(state.screen==='diagnosis') {
             const step=SIM_STEPS[state.index], last=state.index===SIM_STEPS.length-1;
             if(step.description) fields.append(node('p','optional-description',step.description));
-            if(step.allowZeroDebt) {
-                const zero=button('button button--secondary debt-zero',copy.noDebt);
-                zero.onclick=()=>{
-                    trackButton('no_debt');
-                    step.questions.forEach(q=>updateAnswer(q,q.id,'0'));
-                    render();
-                };fields.append(zero);
-            }
             step.questions.forEach(q=>fields.append(drawQuestion(q)));
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
