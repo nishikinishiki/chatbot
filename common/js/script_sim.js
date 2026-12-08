@@ -683,7 +683,7 @@
             }
             const image = node('img','banner-image');
             image.alt = copy.banner.title;
-            image.addEventListener('error',()=>wrap.replaceChildren(placeholder),{once:true});
+            image.addEventListener('error',()=>{ if (image.parentNode === wrap) wrap.replaceChildren(placeholder); },{once:true});
             wrap.append(image);
             image.src = copy.banner.image;
             return;
