@@ -48,8 +48,15 @@ const SIM_COPY = {
         creditDescription: "既存ローンの返済負担を差し引いた返済余力から、元利均等返済で借入元本を逆算。",
         taxDescription: "不動産所得に損益通算できる赤字が生じ、給与所得等と相殺できた場合に、年間の所得税・住民税がどの程度減るかを試算します。",
         taxChartTitle: "年間の税負担を比較",
-        taxChartNote: "不動産所得の税務上の赤字{loss}を給与所得等から差し引けると仮定した比較です。現金収支の赤字とは異なります。",
-        taxReductionRate: "年間税負担の減少率",
+        taxChartNote: "不動産所得の税務上の赤字（減価償却費等を含む経費によるもの）{loss}を給与所得等から差し引けると仮定した比較です。現金収支の赤字とは異なります。",
+        taxAnnualIncome: "年収（入力額）",
+        taxIncomeComparison: "年収と税負担の内訳",
+        taxNonTax: "年収から対象税額を除いた部分",
+        taxTotal: "年間税額",
+        taxZoom: "税額の比較（拡大）",
+        taxDifference: "年間節税額",
+        taxLossLabel: "減価償却等による赤字の通算額（仮定）",
+        taxIncomeNote: "年収は投資前後で同額と仮定しています。年収から対象税額を除いた部分は、社会保険料や投資収支等を差し引いた手取り額ではありません。",
         taxIncome: "所得税等",
         taxResident: "住民税所得割",
         taxMonthlySaving: "月平均の税負担減少額",
@@ -65,8 +72,8 @@ const SIM_COPY = {
         repayment: "月々の追加返済余力",
         existing: "既存ローンの月々の返済額",
         period: "想定借入期間",
-        taxBefore: "投資なし（比較基準）",
-        taxAfter: "投資あり（赤字を通算した場合）",
+        taxBefore: "不動産投資なし",
+        taxAfter: "不動産投資あり",
         detailTitle: "試算条件と注意事項",
         profile: "今回の入力内容",
         incomeBasis: "所得区分の仮定",
@@ -85,8 +92,8 @@ const SIM_COPY = {
     },
     contact: {
         stepTitle: "お客様情報",
-        description: "お客様情報をご入力いただくと、入力条件に基づく診断結果を確認できます。",
-        previewTitle: "あなたの診断結果",
+        description: "お名前・メールアドレス・電話番号をご入力いただくと、次の画面で診断結果をご確認いただけます。",
+        previewTitle: "診断結果プレビュー",
         previewMasked: "数値は診断結果で表示されます",
         privacyText: "個人情報のお取り扱い",
         privacyUrl: "/privacypolicy.html",
@@ -175,7 +182,7 @@ const SIM_EXPECTATIONS = {
 
 const SIM_STEPS = [
     { title: "年収", questions: [
-        { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" }
+        { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000" }
     ] },
     { title: "年齢", questions: [
         { id: "age", label: "現在のご年齢をご入力ください", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
