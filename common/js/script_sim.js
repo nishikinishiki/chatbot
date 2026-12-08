@@ -19,6 +19,8 @@
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
     const diagnosisQuestions = SIM_STEPS.flatMap(s => s.questions);
     const contactQuestions = [...SIM_CONTACT, ...diagnosisQuestions, SIM_EXPECTATIONS];
+    const diagnosisIds = new Set(diagnosisQuestions.map(q => q.id));
+    const disclaimer = byId('sim-disclaimer');
     const housingQuestions = () => SIM_HOUSING[state.answers.housing_type] || [];
     const appointmentProfileQuestions = () => [...SIM_APPOINTMENT_PROFILE, ...housingQuestions()];
 
@@ -82,6 +84,13 @@
         }
         return v;
     }
+    function numericMax(q) {
+        const source = q.maxFrom ? normalized(state.answers[q.maxFrom], 'number') : '';
+        return source !== '' && Number.isFinite(Number(source)) ? Math.min(q.max, Number(source)) : q.max;
+    }
+    function validationMessage(q) {
+        return q.maxMessage && Number(normalized(state.answers[q.id], 'number')) > numericMax(q) ? q.maxMessage : copy.invalid;
+    }
     function valid(q) {
         if (q.type === 'pair') return q.inputs.every(input => !!normalized(state.answers[input.id], 'text'));
         if (q.type === 'multi') {
@@ -94,7 +103,7 @@
         if (q.type === 'date') return !!parseAppointmentDate(v) && v >= '1900-01-01' && v <= dayString(appointmentToday());
         if (q.type === 'month') return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '1900-01' && v <= dayString(appointmentToday()).slice(0,7);
         if (q.type === 'number') return /^\d+(?:\.\d+)?$/.test(v) &&
-            Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= q.max &&
+            Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= numericMax(q) &&
             (!q.integer || Number.isInteger(Number(v)));
         if (q.type === 'email') return /^[^\s@]+@(?:[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\.)+[A-Za-z]{2,}$/.test(v) && !v.includes('..');
         if (q.type === 'tel') return /^0\d{9,10}$/.test(v) && !/^(.)\1+$/.test(v);
@@ -118,7 +127,17 @@
     function updateAnswer(q, id, value) {
         state.answers[id] = value;
         if (answered(q)) trackComplete(q.id);
-        if (state.screen === 'contact') updateContactResult();
+        if (state.screen === 'contact' && diagnosisIds.has(q.id)) updateContactResult();
+        // 年収を変更した際は、入力済みの賞与も再検証する。
+        diagnosisQuestions.filter(item => item.maxFrom === id).forEach(item => {
+            const input = byId('answer-' + item.id), error = byId('error-' + item.id);
+            if (!input || !error) return;
+            const invalid = !valid(item);
+            input.classList.toggle('is-error', invalid);
+            input.classList.toggle('is-filled', answered(item));
+            input.setAttribute('aria-invalid', String(invalid));
+            showError(error, invalid ? validationMessage(item) : '');
+        });
         showError(submitError);
         refreshButton();
     }
@@ -154,7 +173,7 @@
             const invalid = finish && !valid(q) && (q.type !== 'pair' || !ok);
             input.classList.toggle('is-error', invalid);
             input.setAttribute('aria-invalid', String(invalid));
-            if (finish) showError(error, valid(q) ? '' : copy.invalid);
+            if (finish) showError(error, valid(q) ? '' : validationMessage(q));
             else if (valid(q)) showError(error);
         }
         filled();
@@ -242,12 +261,14 @@
         const [,rate,deduction] = brackets.find(([min]) => base >= min);
         return Math.round(Math.max(0,base*rate-deduction)*1.021);
     }
+    const answerYen = (answers, id) => Number(normalized(answers[id], 'number') || 0) * 10000;
+    const monthlyRepaymentLimit = answers => answerYen(answers, 'annual_income') * model.repaymentRatio / 12;
     function calculate(answers) {
-        const yen = id => Number(normalized(answers[id],'number') || 0)*10000;
-        const income = yen('annual_income');
-        const existing = ['housing_loan_monthly','car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+yen(id),0);
+        const income = answerYen(answers, 'annual_income'); // 賞与込み。annual_bonus は内訳のみ。
+
+        const existing = ['housing_loan_monthly','car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+answerYen(answers,id),0);
         const years = Math.max(0,Math.min(model.maxYears,model.finalAge-Number(answers.age)));
-        const monthly = years > 0 ? Math.max(0,income*model.repaymentRatio/12-existing) : 0;
+        const monthly = years > 0 ? Math.max(0,monthlyRepaymentLimit(answers)-existing) : 0;
         const rate = model.annualInterest/12, months = years*12;
         const credit = Math.floor((rate ? monthly*(1-Math.pow(1+rate,-months))/rate : monthly*months)/10000)*10000;
         const salary = !['開業医','士業（独立）','自営業・フリーランス'].includes(answers.occupation);
@@ -302,6 +323,23 @@
         row.append(node('dt','',label),node('dd','',String(value)));
         list.append(row);
     }
+    // 金額の異なる項目も共通のゼロ起点・最大値で比較する。
+    function comparisonChart(title, rows, note) {
+        const figure = node('figure', 'comparison-chart');
+        figure.append(node('figcaption', '', title));
+        const scale = Math.max(0, ...rows.map(row => row.value));
+        rows.forEach(({label, value, tone, unit = ''}) => {
+            const item = node('div', 'comparison-item'), labels = node('dl');
+            detail(labels, label, formatMoney(value) + unit);
+            const track = node('div', 'comparison-track'), fill = node('div', 'comparison-fill' + (tone ? ' ' + tone : ''));
+            track.setAttribute('aria-hidden', 'true');
+            fill.style.width = (scale ? Math.max(0, value / scale * 100) : 0) + '%';
+            track.append(fill); item.append(labels, track); figure.append(item);
+        });
+        if (note) figure.append(node('p', 'comparison-note', note));
+        return figure;
+    }
+    const fillTemplate = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
     function heading(title,description,eyebrow) {
         const el = node('div','screen-heading');
         if (eyebrow) el.append(node('p','eyebrow',eyebrow));
@@ -396,27 +434,24 @@
         const credit = node('section','result-card');
         credit.append(node('h3','',text.creditTitle),moneyValue(r.credit_yen),node('p','result-description',text.creditDescription));
         const creditDetails = node('dl','result-details');
-        detail(creditDetails,text.repayment,formatMoney(r.monthly_capacity_yen));
-        detail(creditDetails,text.existing,formatMoney(r.existing_monthly_yen));
         detail(creditDetails,text.period,r.years+'年');
-        credit.append(creditDetails);
+        credit.append(comparisonChart(text.creditChartTitle, [
+            {label: text.creditChartLimit, value: Math.round(monthlyRepaymentLimit(state.answers)), unit: '/月', tone: 'muted'},
+            {label: text.existing, value: r.existing_monthly_yen, unit: '/月', tone: 'muted'},
+            {label: text.repayment, value: r.monthly_capacity_yen, unit: '/月'}
+        ], text.creditChartNote), creditDetails);
         const tax = node('section','result-card');
         tax.append(node('h3','',text.taxTitle),moneyValue(r.tax_saving_yen,420),node('p','result-description',text.taxDescription));
-        const bars = node('div','tax-bars');
-        [[text.taxBefore,r.tax_before_yen],[text.taxAfter,r.tax_after_yen]].forEach(([label,value],i)=>{
-            const item = node('div'), dl = node('dl');
-            detail(dl,label,formatMoney(value));
-            const trackEl = node('div','track'), fill = node('div','fill'+(i?' after':''));
-            fill.style.width = (r.tax_before_yen ? Math.min(100,value/r.tax_before_yen*100) : 0)+'%';
-            trackEl.append(fill); item.append(dl,trackEl); bars.append(item);
-        });
-        tax.append(bars,node('p','result-description',text.taxLoss+'：'+formatMoney(model.taxLossYen)+'/年'));
+        tax.append(comparisonChart(text.taxChartTitle, [
+            {label: text.taxBefore, value: r.tax_before_yen, unit: '/年', tone: 'muted'},
+            {label: text.taxAfter, value: r.tax_after_yen, unit: '/年'},
+            {label: text.taxChartSaving, value: r.tax_saving_yen, unit: '/年', tone: 'saving'}
+        ], fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
         const taxDetails = node('dl','result-details');
         detail(taxDetails,text.incomeBasis,r.income_type);
         tax.append(taxDetails);
         grid.append(credit,tax);
         const assumptions = node('details','result-assumptions');
-        const fillTemplate = (template,values) => template.replace(/\{(\w+)\}/g,(_,key)=>String(values[key]??''));
         assumptions.append(node('summary','',text.detailTitle),
             node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
             node('p','',fillTemplate(text.assumptionTax,{insurance:model.socialInsuranceRatio*100})),
@@ -517,7 +552,7 @@
         if (steps.hidden) return;
         SIM_STEPS.forEach((step,i)=>{
             const li = node('li','step-item'+(i===state.index?' active':i<state.index?' completed':''));
-            li.setAttribute('aria-label','STEP'+(i+1));
+            li.setAttribute('aria-label','STEP'+(i+1)+' '+step.title);
             if (i===state.index) li.setAttribute('aria-current','step');
             const circle = node('span','step-circle',i<state.index?'✓':'');
             circle.setAttribute('aria-hidden','true');
@@ -534,6 +569,9 @@
     }
     function render() {
         content.replaceChildren();fields.replaceChildren();showError(submitError);
+        form.dataset.screen = state.screen;
+        form.dataset.step = state.screen === 'diagnosis' ? String(state.index + 1) : '';
+        disclaimer.hidden = state.screen !== 'diagnosis' || state.index !== 0;
         renderBanner();renderProgress();
         form.hidden=state.screen==='result'||state.screen==='thanks';
         prev.hidden=state.screen==='appointment'||(state.screen==='diagnosis'&&state.index===0);
@@ -541,7 +579,7 @@
         if(state.screen==='diagnosis') {
             const step=SIM_STEPS[state.index], last=state.index===SIM_STEPS.length-1;
             if(step.description) fields.append(node('p','optional-description',step.description));
-            if(step.title==='借入状況') {
+            if(step.allowZeroDebt) {
                 const zero=button('button button--secondary debt-zero',copy.noDebt);
                 zero.onclick=()=>{
                     trackButton('no_debt');
@@ -550,11 +588,6 @@
                 };fields.append(zero);
             }
             step.questions.forEach(q=>fields.append(drawQuestion(q)));
-            if (state.index === 0) {
-                const notice = node('aside','initial-disclaimer');
-                notice.append(node('h3','',copy.disclaimer.title),node('p','',copy.disclaimer.text));
-                fields.append(notice);
-            }
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
         else if(state.screen==='contact') { renderContact();next.textContent=copy.contact.submit; }
@@ -625,7 +658,6 @@
             else state.index++;
             render();
         } else if(state.screen==='contact'&&canAdvance()) {
-            state.result = calculate(state.answers);
             trackButton('request_material');return submit(false);
         } else if(state.screen==='appointment'&&canAdvance()) {
             trackButton('request_appointment');return submit(true);
@@ -1037,12 +1069,12 @@
     function initializePreview() {
         if(!preview) return;
         const target=params.get('preview')||'step1';
-        const sample={annual_income:'1200',age:'38',housing_loan_monthly:'8',car_loan_monthly:'0',other_loan_monthly:'0',
+        const sample={annual_income:'1200',annual_bonus:'240',age:'38',housing_loan_monthly:'8',car_loan_monthly:'0',other_loan_monthly:'0',
             occupation:'会社員（上場企業）',savings:'1000',retirement_allowance:'1500',
             investment_amount:'500',employer:'株式会社サンプル',years_employed:'12',
             last_name:'山田',first_name:'太郎',email_address:'preview@example.invalid',phone_number:'09012345678'};
-        const match=/^step([1-5])$/.exec(target);
-        if(match) {
+        const match=/^step([1-9]\d*)$/.exec(target);
+        if(match && Number(match[1]) <= SIM_STEPS.length) {
             state.index=Number(match[1])-1;
             SIM_STEPS.slice(0,state.index).flatMap(s=>s.questions).forEach(q=>{state.answers[q.id]=sample[q.id];});
             return;
@@ -1054,6 +1086,7 @@
             return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
         });
     }
+    disclaimer.append(node('h3','',copy.disclaimer.title),node('p','',copy.disclaimer.text));
     byId('sim-footer').append(node('p','',copy.footer.company),node('p','',copy.footer.copyright));
     initTracking();initializePreview();render();track('form_view');
 })();
