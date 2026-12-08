@@ -156,7 +156,7 @@
         input.placeholder = spec.placeholder || q.placeholder || '';
         input.maxLength = type === 'number' ? 14 : spec.maxLength || q.maxLength || 120;
         input.required = !q.optional;
-        input.setAttribute('aria-label', spec.label || q.label);
+        input.setAttribute('aria-label', (spec.label || q.label) + (q.unit ? '（' + q.unit + '）' : ''));
         input.setAttribute('aria-describedby', error.id);
         if (type === 'email') { input.autocapitalize = 'none'; input.spellcheck = false; }
         input.value = state.answers[id] ?? '';
@@ -360,7 +360,7 @@
             node('span', '', available === null ? text.creditShareUnavailable : text.creditShare));
         chart.append(center);
         card.append(chart, chartLegend([
-            { label: text.creditRemaining, value: formatMoney(r.monthly_capacity_yen) + '/月', tone: 'blue' },
+            { label: text.repayment, value: formatMoney(r.monthly_capacity_yen) + '/月', tone: 'blue' },
             { label: text.creditOther, value: formatMoney(Math.max(0, limit - r.monthly_capacity_yen)) + '/月', tone: 'muted' }
         ]));
         const details = node('dl', 'result-details');
@@ -496,8 +496,8 @@
         const grid = node('div','result-grid');
         grid.append(
             resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric'),
-            resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260),
             repaymentChart(r, text),
+            resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260),
             taxChart(r, text)
         );
         const assumptions = node('details','result-assumptions');
