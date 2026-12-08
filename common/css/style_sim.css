@@ -93,12 +93,11 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .question + .question { margin-top: 28px; }
 .question-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 26px 16px; max-width: 480px; margin-inline: auto; align-items: start; }
 .question-grid > .question { width: 100%; min-width: 0; max-width: none; margin: 0; }
-.question-grid > .question:not([data-question-type="number"]) { grid-column: 1 / -1; }
-.question-grid > .question[data-question-type="number"] .question-title { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 6px; font-size: 15px; min-height: 48px; align-content: center; }
-.question-grid > .question[data-question-type="number"] .input-wrap { --input-inset: 38px; }
-.question-grid > .question[data-question-type="number"] input { min-height: 60px; font-size: clamp(18px,4.5vw,24px); }
-.question-grid > .question[data-question-type="number"] .input-unit { right: 8px; font-size: 11px; }
-.question-grid > .question[data-question-type="number"] .input-status { left: 7px; width: 16px; height: 16px; font-size: 10px; }
+.question-grid > .question .question-title { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 6px; font-size: 15px; min-height: 48px; align-content: center; }
+.question-grid > .question .input-wrap { --input-inset: 38px; }
+.question-grid input[data-kind="number"] { min-height: 60px; font-size: clamp(18px,4.5vw,24px); }
+.question-grid > .question .input-unit { right: 8px; font-size: 11px; }
+.question-grid > .question .input-status { left: 7px; width: 16px; height: 16px; font-size: 10px; }
 .question-title { display: grid; grid-template-columns: minmax(40px,1fr) minmax(0,max-content) minmax(40px,1fr); gap: 5px; align-items: center; text-align: center; font-size: 17px; font-weight: 700; margin-bottom: 12px; }
 .question-label { grid-column: 2; overflow-wrap: anywhere; }
 .question-title .field-badge { grid-column: 3; justify-self: start; }
@@ -119,9 +118,10 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .input-wrap input:focus-visible { outline: none; }
 .input-wrap input[data-kind="number"] { min-height: 66px; font-size: clamp(23px, 6vw, 30px); font-weight: 700; font-variant-numeric: tabular-nums; }
 .input-wrap input:is([type="date"],[type="email"],[type="tel"]) { font-size: 16px; }
-.input-status { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--bg-white); background: var(--primary-color); font-size: 11px; font-weight: 700; line-height: 1; opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.input-status,.input-unit { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.input-status { left: 10px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--bg-white); background: var(--primary-color); font-size: 11px; font-weight: 700; line-height: 1; opacity: 0; transition: opacity .15s ease; }
 .input-wrap:has(input.is-filled) .input-status { opacity: 1; }
-.input-unit { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); white-space: nowrap; color: var(--text-muted); font-size: 13px; font-weight: 500; pointer-events: none; }
+.input-unit { right: 12px; white-space: nowrap; color: var(--text-muted); font-size: 13px; font-weight: 500; }
 .question[data-question-type="pair"] .answer-grid { max-width: 400px; margin-inline: auto; }
 .question[data-question-type="pair"] .input-wrap { min-width: 0; }
 .question[data-question-type="pair"] input { padding-inline: 26px; }
@@ -408,14 +408,8 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
     width: 68px;
 }
 
-.appointment-table th.appointment-time-heading {
-    white-space: nowrap;
-    background: var(--bg-white);
-}
-
-.appointment-table thead th {
-    background: var(--bg-white);
-}
+.appointment-table th.appointment-time-heading { white-space: nowrap; }
+.appointment-table thead th,.appointment-table th.appointment-time-heading { background: var(--bg-white); }
 
 .appointment-month {
     font-size: 12px;
@@ -687,9 +681,9 @@ body.modal-open {
     .debt-zero-option { font-size: 11px; }
     .question + .question { margin-top: 26px; }
     .question-grid { gap: 22px 10px; }
-    .question-grid > .question[data-question-type="number"] .question-title { font-size: 13px; }
-    .question-grid > .question[data-question-type="number"] .input-wrap { --input-inset: 32px; }
-    .question-grid > .question[data-question-type="number"] .input-unit { right: 5px; font-size: 10px; }
+    .question-grid > .question .question-title { font-size: 13px; }
+    .question-grid > .question .input-wrap { --input-inset: 32px; }
+    .question-grid > .question .input-unit { right: 5px; font-size: 10px; }
     .choice { min-height: 50px; }
     .button { padding-inline: 9px; }
     .modal--appointment { --modal-inset: 16px; --modal-top-gap: 4px; --modal-bottom-gap: 10px; }
