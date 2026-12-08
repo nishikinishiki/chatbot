@@ -44,13 +44,18 @@ const SIM_COPY = {
         creditTitle: "休眠信用資産（追加借入枠の試算）",
         taxTitle: "年間の節税可能額（仮定による試算）",
         creditDescription: "既存ローンの返済負担を差し引いた返済余力から、元利均等返済で借入元本を逆算。",
-        taxDescription: "不動産所得に損益通算可能な赤字が生じたと仮定し、所得税・住民税の減少額を比較。",
+        taxDescription: "不動産所得に損益通算できる赤字が生じ、給与所得等と相殺できた場合に、年間の所得税・住民税がどの程度減るかを試算します。",
+        creditChartTitle: "月々の返済負担と追加返済余力",
+        creditChartLimit: "返済負担率から算出した月額上限",
+        creditChartNote: "年収・返済負担率から算出した上限と、既存の返済額・追加返済余力を比較しています。借入期間の制約も追加返済余力に反映します。",
+        taxChartTitle: "年間の税負担を比較",
+        taxChartNote: "不動産所得の赤字{loss}を給与所得等と損益通算できると仮定。実際の現金収支が赤字になることを意味するものではありません。",
+        taxChartSaving: "年間税負担の減少額",
         repayment: "月々の追加返済余力",
         existing: "既存ローンの月々の返済額",
         period: "想定借入期間",
-        taxBefore: "赤字なし（概算）",
-        taxAfter: "赤字あり（概算）",
-        taxLoss: "仮定する損益通算対象の赤字",
+        taxBefore: "不動産投資をしない場合",
+        taxAfter: "不動産所得の赤字を損益通算した場合",
         detailTitle: "試算条件と注意事項",
         profile: "今回の入力内容",
         incomeBasis: "所得区分の仮定",
@@ -61,7 +66,7 @@ const SIM_COPY = {
         assumptionCredit: "追加借入枠：返済負担率{ratio}%、年利{interest}%、最長{years}年、完済年齢{age}歳を仮定。既存借入は月々の返済額で反映し、物件収入・自己資金・金融機関固有の審査基準は未反映。",
         assumptionTax: "節税額：2026年分の所得税の概算（給与所得控除、基礎控除、累進税率、復興特別所得税）と住民税所得割の概算。社会保険料等は年収の{insurance}%と仮定。扶養・住宅ローン控除・他の所得や税額控除などは未反映。住民税の均等割・調整控除等は除外。",
         assumptionLoss: "損益通算できる赤字が生じることを仮定した比較です。土地取得の借入利息等、通算対象外の損失は含みません。節税額は投資利益ではなく、赤字を仮定した税額差です。",
-        assumptionProfile: "職業により給与所得または事業所得を仮定しています。その他は給与所得と仮定。貯金額・退職金額・投資額・勤務先・勤続年数は面談の参考情報であり、今回の数値への加算・補正は行っていません。",
+        assumptionProfile: "職業により給与所得または事業所得を仮定しています。その他は給与所得と仮定。賞与の内訳・貯金額・退職金額・投資額・勤務先・勤続年数は個別診断の参考情報であり、今回の数値への加算・補正は行っていません。",
         taxSource: "国税庁：不動産所得の損益通算",
         taxSourceUrl: "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1391.htm",
         ctaTitle: "ご自身の条件で、さらに詳しく知りたい方へ",
@@ -158,12 +163,13 @@ const SIM_PROPERTIES = [
 
 const SIM_STEPS = [
     { title: "年収", questions: [
-        { id: "annual_income", label: "ご年収は？", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" }
+        { id: "annual_income", label: "ご年収は？", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
+        { id: "annual_bonus", label: "うち、年間のボーナス額", type: "number", unit: "万円", min: 0, max: 100000, maxFrom: "annual_income", maxMessage: "年間ボーナス額は年収以下で入力してください。", placeholder: "200", optional: true, hint: "年収に含まれる税込賞与の年間合計額。賞与がない場合は0、分からない場合は空欄で構いません。" }
     ] },
     { title: "年齢", questions: [
         { id: "age", label: "ご年齢は？", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
     ] },
-    { title: "借入状況", questions: [
+    { title: "借入状況", allowZeroDebt: true, questions: [
         { id: "housing_loan_monthly", label: "住宅ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "0" },
         { id: "car_loan_monthly", label: "車ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "0" },
         { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "0", hint: "カードローン・教育ローンなど。借入のない項目は0を入力してください。" }
@@ -173,7 +179,7 @@ const SIM_STEPS = [
             "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "勤務医", "開業医", "士業（勤務）", "士業（独立）", "自営業・フリーランス", "その他"
         ] }
     ] },
-    { title: "追加情報", optional: true, description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
+    { title: "追加情報", description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
         { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
         { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
         { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
