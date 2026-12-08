@@ -412,7 +412,7 @@
             head.append(node('h5','',label),node('span','tax-income-label',text.taxAnnualIncome),node('strong','tax-income-value',formatMoney(income)));
             heads.append(head);
             const full = node('div','tax-income-column'+position);
-            const area = node('div','tax-income-area');
+            const area = node('div','tax-income-area' + (incomeScale > 0 ? '' : ' is-empty'));
             const remainder = node('div','tax-income-remainder');
             const stack = taxStack(taxes,incomeScale,i);
             area.append(remainder,stack);
