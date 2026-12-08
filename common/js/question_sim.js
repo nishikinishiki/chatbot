@@ -18,10 +18,9 @@ const SIM_CONFIG = {
 
 const SIM_COPY = {
     banner: {
-        image: "", // 実画像に差し替える場合はURLを指定
-        eyebrow: "あなたの信用力を見える化",
-        title: "休眠信用資産・節税シミュレーション",
-        subtitle: "年収やライフステージから、不動産投資に活用できる信用力と税負担の変化を試算。",
+        image: "", // バナー画像のパスを指定（未設定時はプレースホルダー）
+        title: "休眠信用資産・節税シミュレーション", // 画像の代替テキスト
+        placeholder: "バナー画像",
         compact: "休眠信用資産・節税診断"
     },
     disclaimer: {
