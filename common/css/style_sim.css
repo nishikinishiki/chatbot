@@ -40,7 +40,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .step-item.completed:not(:last-child)::after { background: var(--primary-color); }
 .step-circle { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: var(--step-circle-size); height: var(--step-circle-size); font-size: 0; line-height: 1; font-weight: 700; border-radius: 50%; background: var(--bg-white); border: 2px solid var(--border-color); }
 .step-label { margin-bottom: 6px; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--text-muted); }
-.step-item.completed .step-circle { font-size: 13px; color: var(--primary-color); border-color: var(--primary-color); }
+.step-item.completed .step-circle { font-size: 13px; color: var(--bg-white); background: var(--primary-color); border-color: var(--primary-color); }
 .step-item.active .step-circle { border-color: var(--primary-color); }
 .step-item.active .step-label,.step-item.completed .step-label { color: var(--primary-color); font-weight: 700; }
 #investment-form,.result-card,.panel { border: 1px solid #e3e9f2; border-radius: 16px; background: #fff; padding: 24px; box-shadow: 0 5px 18px #203a6510; }
@@ -50,8 +50,8 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .screen-heading p { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
 .question + .question { margin-top: 24px; }
 .question-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 17px; font-weight: 700; margin-bottom: 12px; }
-.field-badge { font-size: 11px; font-weight: 500; padding: 2px 6px; color: #245da3; background: #edf4fd; border-radius: 4px; }
-.field-badge.optional { color: #607086; background: #f1f3f6; }
+.field-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; font-size: 12px; line-height: 1.4; font-weight: 700; padding: 4px 8px; color: #fff; background: #b4232d; border: 1px solid #b4232d; border-radius: 4px; white-space: nowrap; }
+.field-badge.optional { color: #56657c; background: #fff; border-color: #b7c2d1; font-weight: 500; }
 .field-hint { font-size: 12px; color: var(--text-muted); margin: -4px 0 12px; }
 .optional-description { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
 .answer-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
@@ -97,17 +97,25 @@ input.is-error { background: var(--error-bg); border-color: var(--error-color); 
 .button--secondary { border-color: var(--border-color); background: #fff; }
 .button--secondary:disabled { color: var(--disabled); }
 .form-nav .button--secondary { flex: 0 0 27%; }
-.button--text { display: block; margin: 10px auto 0; padding: 6px; background: none; border: 0; color: var(--primary-color); text-decoration: underline; font-size: 13px; }
-.debt-zero { width: 100%; margin-bottom: 20px; font-size: 13px; min-height: 40px; }
+.debt-answer-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(104px, .72fr); gap: 10px; max-width: 440px; }
+.debt-answer-row .input-wrap--unit { max-width: none; }
+.debt-answer-row .input-unit { padding-right: 10px; font-size: 12px; }
+.debt-answer-row input { padding-inline: 8px; }
+.debt-zero-option { min-width: 0; min-height: 48px; padding: 10px 8px; background: #eef5ff; color: var(--primary-color); border: 1px solid var(--primary-color); border-radius: 9px; font-size: 14px; font-weight: 700; }
+.debt-zero-option::before { content: '○'; margin-right: 5px; }
+.debt-zero-option.is-selected { color: #fff; background: var(--primary-color); }
+.debt-zero-option.is-selected::before { content: '✓'; }
+.debt-zero-option:hover:not(.is-selected) { background: #deecff; }
 .consent { margin-top: 22px; font-size: 12px; text-align: center; color: var(--text-muted); }
 .consent a { color: var(--primary-color); text-underline-offset: 3px; }
 .eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .04em; color: var(--primary-color); }
 .sim-shell[data-screen="result"] { max-width: 1000px; }
-.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "credit tax" "repayment tax-chart"; gap: 14px; align-items: stretch; }
+.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "credit tax" "repayment tax-chart" "balance balance"; gap: 14px; align-items: stretch; }
 .credit-metric { grid-area: credit; }
 .tax-metric { grid-area: tax; }
 .repayment-card { grid-area: repayment; }
 .tax-card { grid-area: tax-chart; }
+.balance-card { grid-area: balance; }
 .result-card { padding: clamp(16px, 3vw, 25px); min-width: 0; }
 .metric-card { display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid var(--primary-color); }
 .metric-card.tax-metric { border-top-color: #25766c; }
@@ -136,19 +144,29 @@ input.is-error { background: var(--error-bg); border-color: var(--error-color); 
 .chart-legend-row dd { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .chart-dot { flex: 0 0 9px; height: 9px; border-radius: 50%; background: var(--primary-color); }
 .chart-dot.muted { background: #dbe4f0; }
+.chart-dot.amber { background: #e3a04f; }
 .chart-card .result-details { margin-top: auto; }
 .chart-note { color: var(--text-muted); font-size: 11px; line-height: 1.7; }
 .tax-plot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 20px; }
 .tax-column { min-width: 0; display: grid; grid-template-rows: 150px auto; gap: 8px; }
 .tax-column-area { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border-color); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #e8edf4 calc(25% - 1px) 25%); }
 .tax-column-stack { position: relative; width: 60%; max-width: 88px; }
-.tax-column-bar { height: 100%; border-radius: 6px 6px 0 0; background: var(--primary-color); }
-.tax-column-bar.muted { background: #a7b9d1; }
+.tax-column-bar { height: 100%; display: flex; flex-direction: column-reverse; border-radius: 7px 7px 0 0; overflow: hidden; }
+.tax-segment { flex-shrink: 0; }
+.tax-segment.blue { background: linear-gradient(90deg,#1262c6,#4886df); }
+.tax-segment.amber { background: linear-gradient(90deg,#db9341,#f3bf75); }
 .tax-column-value { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
 .tax-column-label { font-size: 11px; color: var(--text-muted); text-align: center; }
-.tax-saving-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; background: #edf7f5; border-radius: 9px; padding: 12px; }
+.tax-saving-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; background: #edf7f5; border-radius: 9px; padding: 12px; }
 .tax-saving-summary span { display: block; color: var(--text-muted); font-size: 11px; }
 .tax-saving-summary strong { display: block; color: #25766c; font-size: clamp(16px, 2.6vw, 24px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.balance-svg { width: 100%; max-width: 690px; margin: 0 auto; overflow: visible; display: block; }
+.balance-gridline { stroke: #e0e7f1; stroke-width: 1; }
+.balance-axis { fill: var(--text-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.balance-line { fill: none; stroke: var(--primary-color); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.balance-point { fill: #fff; stroke: var(--primary-color); stroke-width: 2; }
+.balance-details { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; }
+.balance-details .result-row { padding: 5px 0; }
 .result-assumptions { margin-top: 15px; font-size: 12px; color: var(--text-muted); }
 .result-assumptions summary { cursor: pointer; font-weight: 700; color: var(--text-dark); }
 .result-assumptions p { margin-top: 10px; }
@@ -558,8 +576,10 @@ body.modal-open {
     :root { --step-circle-size: 24px; }
     .step-bar { width: 100%; margin-bottom: 24px; }
     .sim-shell { padding: 12px 16px 30px; }
-    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "repayment" "tax" "tax-chart"; }
+    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "repayment" "balance" "tax" "tax-chart"; }
     .metric-card .result-value { font-size: clamp(34px, 9vw, 48px); }
+    .balance-details { grid-template-columns: minmax(0,1fr); }
+    .tax-saving-summary strong { font-size: 16px; }
     #investment-form,.result-card,.panel { padding: 18px 16px; }
     .sim-banner { padding: 29px 18px 32px; }
     .sim-banner.compact { padding: 15px 12px; }
