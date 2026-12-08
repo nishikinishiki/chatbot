@@ -675,14 +675,21 @@
         wrap.replaceChildren();
         if (state.screen==='result'||state.screen==='thanks') return;
         const first=state.screen==='diagnosis'&&state.index===0;
-        if (first&&copy.banner.image) {
-            const image=node('img','banner-image');image.src=copy.banner.image;image.alt=copy.banner.title;
-            wrap.append(image);return;
+        if (first) {
+            const placeholder = node('div','banner-placeholder',copy.banner.placeholder);
+            if (!copy.banner.image) {
+                wrap.append(placeholder);
+                return;
+            }
+            const image = node('img','banner-image');
+            image.alt = copy.banner.title;
+            image.addEventListener('error',()=>wrap.replaceChildren(placeholder),{once:true});
+            wrap.append(image);
+            image.src = copy.banner.image;
+            return;
         }
-        const banner=node('div','sim-banner'+(first?'':' compact'));
-        if(first) banner.append(node('span','eyebrow',copy.banner.eyebrow));
-        banner.append(node('h1','',first?copy.banner.title:copy.banner.compact));
-        if(first) banner.append(node('p','',copy.banner.subtitle));
+        const banner = node('div','sim-banner compact');
+        banner.append(node('h1','',copy.banner.compact));
         wrap.append(banner);
     }
     function renderProgress() {
