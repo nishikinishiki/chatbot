@@ -21,7 +21,7 @@
     const form = byId('investment-form'), fields = byId('step-fields'), content = byId('sim-content');
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
     const diagnosisQuestions = SIM_STEPS.flatMap(s => s.questions);
-    const steps = [...SIM_STEPS, {title: copy.contact.stepTitle, layout: 'contact', questions: SIM_CONTACT}];
+    const steps = [...SIM_STEPS, {title: copy.contact.stepTitle, questions: SIM_CONTACT}];
     const leadQuestions = steps.flatMap(step => step.questions);
     // 表示見本は固定の架空条件。未送信の個別診断値は配置しない。
     const sampleDiagnosis = {
@@ -134,6 +134,21 @@
         next.disabled = busy || !canAdvance();
         prev.disabled = busy;
     }
+    // 全入力欄共通：有効な非空値だけを入力済みとし、エラーを優先する。
+    function setInputState(input, filled, invalid = false) {
+        input.classList.toggle('is-filled', filled && !invalid);
+        input.classList.toggle('is-error', invalid);
+        input.setAttribute('aria-invalid', String(invalid));
+    }
+    function inputFrame(input, unit = '') {
+        const wrap = node('div', 'input-wrap' + (unit ? ' input-wrap--unit' : ''));
+        const status = node('span', 'input-status', '✓');
+        status.setAttribute('aria-hidden', 'true');
+        status.title = copy.filled;
+        wrap.append(input, status);
+        if (unit) wrap.append(node('span', 'input-unit', unit));
+        return wrap;
+    }
     function updateAnswer(q, id, value) {
         state.answers[id] = value;
         if (answered(q)) trackComplete(q.id);
@@ -142,9 +157,7 @@
             const input = byId('answer-' + item.id), error = byId('error-' + item.id);
             if (!input || !error) return;
             const invalid = !valid(item);
-            input.classList.toggle('is-error', invalid);
-            input.classList.toggle('is-filled', answered(item));
-            input.setAttribute('aria-invalid', String(invalid));
+            setInputState(input, answered(item), invalid);
             showError(error, invalid ? validationMessage(item) : '');
         });
         showError(submitError);
@@ -152,7 +165,8 @@
     }
     function inputControl(q, spec, error) {
         const id = spec.id, type = q.type === 'pair' ? 'text' : q.type;
-        const wrap = node('div','input-wrap'+(q.unit?' input-wrap--unit':'')), input = node('input');
+        const input = node('input');
+        input.dataset.kind = type;
         input.id = 'answer-' + id;
         input.name = id;
         input.type = type === 'number' ? 'text' : type;
@@ -178,23 +192,20 @@
             zero.classList.toggle('is-selected', selected);
             zero.setAttribute('aria-pressed', String(selected));
         }
-        function filled() {
-            const ok = q.type === 'pair' ? !!input.value.trim() : answered(q);
-            input.classList.toggle('is-filled', ok);
+        function syncInput(finish = false) {
+            const filled = q.type === 'pair' ? !!normalized(input.value, type) : answered(q);
+            const invalid = !filled && !valid(q) && (finish || input.classList.contains('is-error'));
+            setInputState(input, filled, invalid);
             syncZero();
-            return ok;
         }
         function update(finish = false) {
             if (finish) input.value = normalized(input.value, type);
             updateAnswer(q, id, input.value);
-            const ok = filled();
-            const invalid = finish && !valid(q) && (q.type !== 'pair' || !ok);
-            input.classList.toggle('is-error', invalid);
-            input.setAttribute('aria-invalid', String(invalid));
+            syncInput(finish);
             if (finish) showError(error, valid(q) ? '' : validationMessage(q));
             else if (valid(q)) showError(error);
         }
-        filled();
+        syncInput();
         input.addEventListener('compositionstart', () => { composing = true; });
         input.addEventListener('compositionend', () => { composing = false; update(document.activeElement !== input); });
         input.addEventListener('input', () => { if (!composing) update(); });
@@ -208,8 +219,7 @@
             if (all[i+1]) all[i+1].focus();
             else if (!next.disabled) next.focus();
         });
-        wrap.append(input);
-        if (q.unit) wrap.append(node('span','input-unit',q.unit));
+        const wrap = inputFrame(input, q.unit);
         if (!zero) return wrap;
         zero.setAttribute('aria-label', q.label + '：' + copy.noDebt);
         zero.onclick = () => {
@@ -219,12 +229,13 @@
             update(true);
         };
         const row = node('div', 'debt-answer-row');
-        row.append(wrap, zero);
+        row.append(zero, wrap);
         return row;
     }
     function drawQuestion(q) {
         const group = node('section','question');
         group.dataset.questionId = q.id;
+        group.dataset.questionType = q.type;
         const title = node('h2','question-title');
         title.append(node('span','question-label',q.label), node('span','field-badge' + (q.optional ? ' optional' : ''),q.optional ? copy.optional : copy.required));
         group.append(title);
@@ -534,9 +545,7 @@
     function renderPropertyCard(property) {
         const text = SIM_PROPERTY_COPY, r = propertyCashFlow(property);
         const card = node('article','property-card');
-        const photos = node('div','property-photos');
-        photos.append(propertyImage(property.images.exterior,text.exterior,'property-image--exterior'),
-            propertyImage(property.images.entrance,text.entrance),propertyImage(property.images.interior,text.interior));
+        const photo = propertyImage(property.images.exterior,text.exterior,'property-image--exterior');
         const info = node('div','property-info');
         info.append(node('h3','',property.name),node('p','property-price',formatMoney(property.priceYen)),
             node('p','property-location',property.address),node('p','property-location',property.access));
@@ -546,12 +555,6 @@
         });
         const plan = node('div','property-plan');
         plan.append(node('h4','',text.floorPlan),propertyImage(property.images.floorPlan,text.floorPlan,'property-image--plan'));
-        const point = node('div','property-point');
-        point.append(node('span','property-point-label',text.point),node('p','',property.point));
-        const cash = node('details','property-cash');
-        cash.open = true;
-        const summary = node('summary','',text.cashFlow);
-        summary.onclick = ()=>trackButton('property_cash_flow',property.id);
         const panel = node('div','property-cash-panel');
         panel.append(node('h4','',text.cashTitle),node('p','property-tax-label',text.tax));
         const figures = node('dl','property-cash-figures');
@@ -567,14 +570,15 @@
         });
         panel.append(comparison);
         const conditions = node('details','property-conditions');
+        conditions.open = false;
+        conditions.addEventListener('toggle', () => { if (conditions.open) trackButton('property_conditions', property.id); });
         const conditionList = node('dl','property-cash-figures');
         [[text.loan,formatMoney(r.loan)],[text.period,property.years+text.years],[text.interest,(property.interest*100).toFixed(2)+'%'],
             [text.repayment,formatMoney(r.repayment)+text.perMonth],[text.expenses,formatMoney(property.expensesYen)+text.perMonth],
             [text.vacancy,(property.vacancyRate*100).toFixed(1)+'%']].forEach(([label,value])=>detail(conditionList,label,value));
         conditions.append(node('summary','',text.conditions),conditionList);
         panel.append(conditions,node('p','property-note',text.note));
-        cash.append(summary,panel);
-        card.append(photos,info,facts,plan,point,cash);
+        card.append(photo,info,facts,plan,panel);
         return card;
     }
     function renderProperties() {
@@ -610,10 +614,7 @@
         a.onclick=()=>track('link_click',{link_id:'tax_reference'});source.append(a);assumptions.append(source);
         const profile = node('details','result-assumptions');
         profile.append(node('summary','',text.profile)); const list = node('dl','result-details');
-        diagnosisQuestions.forEach(q=>{
-            const value=state.answers[q.id];
-            if (value!==undefined && String(value).trim()!=='') detail(list,q.label,value+(q.unit?' '+q.unit:''));
-        });
+        appendAnswers(list, diagnosisQuestions, false);
         profile.append(list);
         const cta = node('section','result-cta'), go = button('button button--primary',text.cta);
         go.onclick=()=>{trackButton('request_consultation'); state.screen='appointment'; render();};
@@ -696,19 +697,63 @@
             bar.append(li);
         });
     }
+    // 入力設定をそのまま確認画面に使い、項目追加時の二重管理を避ける。
+    function answerDisplay(q) {
+        const value = q.type === 'pair'
+            ? q.inputs.map(input => normalized(state.answers[input.id], 'text')).filter(Boolean).join(' ')
+            : q.type === 'multi' ? (state.answers[q.id] || []).join('、')
+            : normalized(state.answers[q.id], q.type);
+        if (value === '') return '';
+        return value + (q.unit ? ' ' + q.unit : '');
+    }
+    function appendAnswers(list, questions, includeEmpty = true) {
+        questions.forEach(q => {
+            const value = answerDisplay(q);
+            if (value || includeEmpty) detail(list, q.label, value || copy.thanks.notEntered);
+        });
+    }
+    function thanksSection(title, questions) {
+        const panel = node('section','panel thanks-summary');
+        const list = node('dl','thanks-answer-list');
+        panel.append(node('h3','',title),list);
+        appendAnswers(list, questions);
+        return panel;
+    }
     function renderThanks() {
         content.append(heading(demo?copy.thanks.demoTitle:copy.thanks.title,demo?copy.thanks.demoDescription:copy.thanks.description));
-        const panel=node('section','panel'), list=node('dl','result-details');
+        const panel=node('section','panel thanks-summary'), list=node('dl','thanks-answer-list');
         panel.append(node('h3','',copy.thanks.details));
         appointment.preferences.forEach((pref,i)=>detail(list,pref.label,formatAppointment(state.appointments[i],true)));
-        panel.append(list);content.append(panel);
+        panel.append(list);
+        content.append(panel, node('h2','thanks-input-heading',copy.thanks.inputDetails),
+            thanksSection(copy.contact.stepTitle, SIM_CONTACT),
+            ...SIM_STEPS.map(step => thanksSection(step.title, step.questions)),
+            thanksSection(copy.appointment.profileTitle, SIM_APPOINTMENT_PROFILE));
+        const housing = housingQuestions();
+        if (housing.length) content.append(thanksSection(
+            state.answers.housing_type === '持ち家' ? copy.appointment.ownedTitle : copy.appointment.rentedTitle, housing));
+    }
+    function renderFooter() {
+        const footer = byId('sim-footer'), config = copy.footer;
+        const expanded = state.screen === 'result' || state.screen === 'thanks';
+        if (footer.dataset.expanded === String(expanded)) return;
+        footer.dataset.expanded = String(expanded);
+        const body = node('div','sim-footer-content');
+        body.append(node('p','sim-footer-company',config.company));
+        if (expanded) {
+            body.append(node('address','sim-footer-address',config.address));
+            const licenses = node('p','sim-footer-licenses');
+            config.licenses.forEach(line => licenses.append(node('span','',line)));
+            body.append(licenses);
+        }
+        body.append(node('small','sim-footer-copyright',config.copyright));
+        footer.replaceChildren(body);
     }
     function render() {
         content.replaceChildren();fields.replaceChildren();showError(submitError);
-        form.dataset.layout = state.screen === 'diagnosis' ? steps[state.index].layout || '' : '';
         byId('sim-main').dataset.screen = state.screen;
         disclaimer.hidden = state.screen !== 'diagnosis' || state.index !== 0;
-        renderBanner();renderProgress();
+        renderBanner();renderProgress();renderFooter();
         form.hidden=state.screen==='result'||state.screen==='thanks';
         prev.hidden=state.screen==='appointment'||(state.screen==='diagnosis'&&state.index===0);
         prev.textContent=copy.back;
@@ -920,7 +965,7 @@
         otherError.id = 'appointment-other-error';
         otherInput.setAttribute('aria-describedby', otherError.id);
         const confirm = button('button button--primary appointment-other-confirm', appointment.other.confirm);
-        otherField.append(otherLabel, otherInput, otherError, confirm);
+        otherField.append(otherLabel, inputFrame(otherInput), otherError, confirm);
         otherField.hidden = true;
         body.append(calendar, otherField);
         dialog.append(close, body);
@@ -998,7 +1043,7 @@
 
         function setOtherError(message = '') {
             showError(otherError, message);
-            otherInput.classList.toggle('is-error', !!message);
+            setInputState(otherInput, !!otherInput.value.trim(), !!message);
         }
 
         function openCalendar(index) {
@@ -1206,12 +1251,14 @@
         if(!['result','appointment','thanks'].includes(target)) return;
         state.answers={...sample};state.result=calculate(state.answers);state.screen=target;
         state.index=steps.length-1;
-        if(target==='thanks') state.appointments=appointment.preferences.map((_,i)=>{
+        if(target==='thanks') {
+            Object.assign(state.answers, {family_structure:'夫婦のみ', birth_date:'1988-06-15', housing_type:'持ち家', home_purchase_date:'2020-04', home_purchase_price:'4500', home_loan_balance:'3200', home_loan_monthly:'8', investment_expectations:['節税','年金対策']});
+            state.appointments=appointment.preferences.map((_,i)=>{
             const date=appointmentToday();date.setDate(date.getDate()+i+1);
-            return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
-        });
+                return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
+            });
+        }
     }
     disclaimer.append(node('h3','',copy.disclaimer.title),node('p','',copy.disclaimer.text));
-    byId('sim-footer').append(node('p','',copy.footer.company),node('p','',copy.footer.copyright));
     initTracking();initializePreview();render();track('form_view');
 })();
