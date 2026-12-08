@@ -25,8 +25,7 @@
     const leadQuestions = steps.flatMap(step => step.questions);
     // 表示見本は固定の架空条件。未送信の個別診断値は配置しない。
     const sampleDiagnosis = {
-        annual_income:'1200', age:'38', housing_car_loan_monthly:'8',
-        other_loan_monthly:'0', occupation:'会社員（上場企業）'
+        annual_income:'1200', age:'38', existing_loan_monthly:'8', occupation:'会社員（上場企業）'
     };
     const disclaimer = byId('sim-disclaimer');
 
@@ -304,7 +303,7 @@
             incomeType: salary ? copy.result.salaryBasis : copy.result.businessBasis };
     }
     function calculate(answers) {
-        const existing = ['housing_car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+answerYen(answers,id),0);
+        const existing = answerYen(answers,'existing_loan_monthly');
         const years = Math.max(0,Math.min(model.maxYears,model.finalAge-Number(answers.age)));
         const monthly = years > 0 ? Math.max(0,monthlyRepaymentLimit(answers)-existing) : 0;
         const rate = model.annualInterest/12, months = years*12;
@@ -562,13 +561,13 @@
         return section;
     }
 
-    function resultDashboard(r, answers, animate = true) {
+    function resultDashboard(r, answers, animate = true, includeBalance = true) {
         const text = copy.result, grid = node('div','result-grid' + (animate ? ' is-animated' : ''));
         grid.append(
             resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric', 0, animate),
-            taxChart(r, text, answers, animate),
-            loanBalanceChart(r, text)
+            taxChart(r, text, answers, animate)
         );
+        if (includeBalance) grid.append(loanBalanceChart(r, text));
         return grid;
     }
     function consultationCTA(position) {
@@ -594,45 +593,41 @@
         profile.append(list);
         content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
     }
-    // 表示見本の数字だけをマスクする。項目名・単位・グラフの形は残す。
+    // 数値を淡色のプレースホルダーへ置換する。実数値を隠して保持する方式ではない。
     function maskPreviewNumbers(root) {
         const walker = document.createTreeWalker(root, 4); // NodeFilter.SHOW_TEXT
         const texts = [];
         while (walker.nextNode()) texts.push(walker.currentNode);
         texts.forEach(text => {
             if (!/[0-9]/.test(text.data)) return;
-            const parent = text.parentElement;
-            if (parent.namespaceURI === 'http://www.w3.org/2000/svg') {
-                // SVG軸目盛は数字を伏字にし、文字・単位を残す。
-                text.data = text.data.replace(/[0-9]/g, '●');
-                return;
-            }
             const fragment = document.createDocumentFragment();
             text.data.split(/([0-9][0-9,.]*)/g).forEach((part, index) => {
                 if (!part) return;
                 if (index % 2) {
-                    const masked = node('span','preview-number',part.replace(/[0-9]/g,'●'));
-                    masked.setAttribute('aria-hidden','true');
+                    const masked = node('span','preview-number');
+                    masked.style.setProperty('--mask-width', Math.max(1.5,part.length * .52) + 'em');
+                    masked.setAttribute('aria-label',copy.contact.previewMasked);
                     fragment.append(masked);
                 } else fragment.append(document.createTextNode(part));
             });
             text.replaceWith(fragment);
         });
-        root.querySelectorAll('.result-value').forEach(el => el.setAttribute('aria-label',copy.contact.previewUnlock));
+        root.querySelectorAll('.result-value').forEach(el => el.setAttribute('aria-label',copy.contact.previewMasked));
     }
     function renderContact() {
         const text = copy.contact;
         const teaser = node('section','result-teaser');
-        teaser.append(node('p','teaser-label',text.previewLabel));
         const frame = node('div','teaser-frame'), title = node('div','teaser-heading');
         const lock = decorativeIcon('teaser-lock','<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
         title.append(lock,node('h2','',text.previewTitle));
-        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false);
+        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false, false);
         maskPreviewNumbers(dashboard);
-        frame.append(title,dashboard,node('p','teaser-unlock',text.previewUnlock));
+        frame.append(title,dashboard);
         teaser.append(frame);
         content.append(teaser);
-        SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
+        const contactFields = node('div','contact-questions');
+        SIM_CONTACT.forEach(q=>contactFields.append(drawQuestion(q)));
+        fields.append(contactFields);
         const consent=node('p','consent'), privacy=node('a','',text.privacyText);
         privacy.href=text.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
         privacy.onclick=()=>track('link_click',{link_id:'privacy_policy'});
