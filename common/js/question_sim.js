@@ -24,6 +24,10 @@ const SIM_COPY = {
         subtitle: "年収やライフステージから、不動産投資に活用できる信用力と税負担の変化を試算。",
         compact: "休眠信用資産・節税診断"
     },
+    disclaimer: {
+        title: "免責事項",
+        text: "本シミュレーションは入力情報と仮定に基づく参考試算です。融資の可否・借入可能額・節税効果・投資成果を保証するものではありません。物件・収支例は架空の参考例であり、実際の販売物件ではありません。空室、賃料変動、金利上昇、修繕等により収支が悪化する可能性があります。"
+    },
     next: "次へ",
     back: "戻る",
     calculate: "診断結果を見る",
@@ -93,6 +97,64 @@ const SIM_COPY = {
     },
     footer: { company: "J.P.RETURNS株式会社", copyright: "©J.P.RETURNS. All rights reserved." }
 };
+
+// 物件・収支例。実物件に差し替える際は名称・写真・数値・説明を一緒に更新する。
+// 金額は円、面積は㎡、期間は年。現在は全件架空の参考例。
+const SIM_PROPERTY_COPY = {
+    eyebrow: "PROPERTY & CASH FLOW",
+    title: "物件情報と収支シミュレーション",
+    description: "不動産投資を始めた場合の物件・毎月の収支イメージをご確認いただけます。",
+    sample: "※架空の物件・条件による参考例です。販売実績や販売中の物件、個別の融資提案ではありません。",
+    exterior: "外観写真",
+    entrance: "エントランス写真",
+    interior: "室内写真",
+    floorPlan: "間取り図",
+    area: "専有面積",
+    built: "築年月",
+    layout: "間取り",
+    point: "POINT",
+    cashFlow: "収支イメージを見る",
+    cashTitle: "運用中とローン完済後の収支例",
+    initial: "初期費用・頭金",
+    rent: "想定月額賃料",
+    yield: "表面利回り",
+    monthly: "運用中の月間収支",
+    after: "ローン完済後の月間収支",
+    loan: "借入金額",
+    repayment: "月々のローン返済額",
+    expenses: "月々の運営費等",
+    vacancy: "空室等による賃料減少の仮定",
+    period: "融資期間",
+    interest: "想定金利",
+    conditions: "試算条件",
+    tax: "税引前・概算",
+    note: "元利均等返済・金利一定で試算。運営費等は管理費・修繕積立金・賃貸管理費・固定資産税等の概算、空室等の影響は想定賃料から控除。大規模修繕、突発的支出、取得・売却時の税務等は別途考慮が必要です。完済後も同じ賃料・費用を仮定しており、将来の収支や物件価値を保証しません。",
+    perMonth: " / 月",
+    years: "年"
+};
+
+const SIM_PROPERTIES = [
+    {
+        id: "sample_1", name: "都心アクセス型マンション（参考例）",
+        address: "東京都内（想定）", access: "最寄り駅 徒歩5分（想定）",
+        area: 25.4, built: "2015年3月", layout: "1K",
+        images: { exterior: "", entrance: "", interior: "", floorPlan: "" },
+        point: "駅からの距離や都心へのアクセスを重視した単身者向けの想定例。賃貸需要や空室期間、管理状況などの確認が重要です。",
+        priceYen: 28000000, rentYen: 105000, expensesYen: 22000,
+        downPaymentYen: 1000000, initialCostsYen: 1000000,
+        vacancyRate: 0.05, interest: 0.025, years: 35
+    },
+    {
+        id: "sample_2", name: "住宅エリア型マンション（参考例）",
+        address: "東京都内（想定）", access: "最寄り駅 徒歩8分（想定）",
+        area: 22.8, built: "2010年9月", layout: "1K",
+        images: { exterior: "", entrance: "", interior: "", floorPlan: "" },
+        point: "購入金額を抑えた単身者向けの想定例。周辺の賃料相場や修繕計画を確認し、長期的な収支を検討することが重要です。",
+        priceYen: 22000000, rentYen: 88000, expensesYen: 18000,
+        downPaymentYen: 1000000, initialCostsYen: 800000,
+        vacancyRate: 0.05, interest: 0.025, years: 35
+    }
+];
 
 const SIM_STEPS = [
     { title: "年収", questions: [

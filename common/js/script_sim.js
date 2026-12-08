@@ -309,6 +309,87 @@
         if (description) el.append(node('p','',description));
         return el;
     }
+    // 物件例は診断結果・借入枠とは独立した参考シナリオ。
+    function propertyCashFlow(property) {
+        const loan = Math.max(0, property.priceYen - property.downPaymentYen);
+        const rate = property.interest / 12, months = property.years * 12;
+        const repayment = months > 0 ? Math.round(rate ? loan * rate / (1 - Math.pow(1 + rate, -months)) : loan / months) : 0;
+        const vacancy = Math.round(property.rentYen * property.vacancyRate);
+        const after = property.rentYen - vacancy - property.expensesYen;
+        return { loan, repayment, vacancy, after, monthly: after - repayment,
+            initial: property.downPaymentYen + property.initialCostsYen,
+            yield: property.priceYen > 0 ? property.rentYen * 12 / property.priceYen * 100 : 0 };
+    }
+    function propertyImage(src, label, cls = '') {
+        const frame = node('div','property-image '+cls);
+        const placeholder = node('span','property-placeholder',label);
+        frame.append(placeholder);
+        if (src) {
+            const image = node('img');
+            image.alt = label;
+            image.loading = 'lazy';
+            image.addEventListener('error',()=>{ image.hidden=true;placeholder.hidden=false; });
+            image.addEventListener('load',()=>{ placeholder.hidden=true; });
+            image.src = src;
+            frame.append(image);
+        }
+        return frame;
+    }
+    function renderPropertyCard(property) {
+        const text = SIM_PROPERTY_COPY, r = propertyCashFlow(property);
+        const card = node('article','property-card');
+        const photos = node('div','property-photos');
+        photos.append(propertyImage(property.images.exterior,text.exterior,'property-image--exterior'),
+            propertyImage(property.images.entrance,text.entrance),propertyImage(property.images.interior,text.interior));
+        const info = node('div','property-info');
+        info.append(node('h3','',property.name),node('p','property-price',formatMoney(property.priceYen)),
+            node('p','property-location',property.address),node('p','property-location',property.access));
+        const facts = node('dl','property-facts');
+        [[text.area,property.area+'㎡'],[text.built,property.built],[text.layout,property.layout]].forEach(([label,value])=>{
+            const item=node('div');item.append(node('dt','',label),node('dd','',value));facts.append(item);
+        });
+        const plan = node('div','property-plan');
+        plan.append(node('h4','',text.floorPlan),propertyImage(property.images.floorPlan,text.floorPlan,'property-image--plan'));
+        const point = node('div','property-point');
+        point.append(node('span','property-point-label',text.point),node('p','',property.point));
+        const cash = node('details','property-cash');
+        cash.open = true;
+        const summary = node('summary','',text.cashFlow);
+        summary.onclick = ()=>trackButton('property_cash_flow',property.id);
+        const panel = node('div','property-cash-panel');
+        panel.append(node('h4','',text.cashTitle),node('p','property-tax-label',text.tax));
+        const figures = node('dl','property-cash-figures');
+        detail(figures,text.initial,formatMoney(r.initial));
+        detail(figures,text.rent,formatMoney(property.rentYen)+text.perMonth);
+        detail(figures,text.yield,r.yield.toFixed(2)+'%');
+        panel.append(figures);
+        const comparison = node('div','property-comparison');
+        [[text.monthly,r.monthly],[text.after,r.after]].forEach(([label,value],i)=>{
+            const box = node('div','property-cash-box'+(i?' after':''));
+            box.append(node('p','',label),node('strong',value<0?'negative':'',formatMoney(value)),node('span','',text.perMonth.trim()));
+            comparison.append(box);
+        });
+        panel.append(comparison);
+        const conditions = node('details','property-conditions');
+        const conditionList = node('dl','property-cash-figures');
+        [[text.loan,formatMoney(r.loan)],[text.period,property.years+text.years],[text.interest,(property.interest*100).toFixed(2)+'%'],
+            [text.repayment,formatMoney(r.repayment)+text.perMonth],[text.expenses,formatMoney(property.expensesYen)+text.perMonth],
+            [text.vacancy,(property.vacancyRate*100).toFixed(1)+'%']].forEach(([label,value])=>detail(conditionList,label,value));
+        conditions.append(node('summary','',text.conditions),conditionList);
+        panel.append(conditions,node('p','property-note',text.note));
+        cash.append(summary,panel);
+        card.append(photos,info,facts,plan,point,cash);
+        return card;
+    }
+    function renderProperties() {
+        const text = SIM_PROPERTY_COPY, section = node('section','property-section');
+        section.append(heading(text.title,text.description,text.eyebrow),node('p','property-sample-note',text.sample));
+        const grid = node('div','property-grid');
+        SIM_PROPERTIES.forEach(property=>grid.append(renderPropertyCard(property)));
+        section.append(grid);
+        return section;
+    }
+
     function renderResult() {
         const r = state.result, text = copy.result;
         const grid = node('div','result-grid');
@@ -355,7 +436,7 @@
         const edit = button('button--text',text.edit);
         edit.onclick=()=>{trackButton('edit');state.screen='diagnosis';state.index=0;render();};
         cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go,edit);
-        content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),cta);
+        content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),renderProperties(),cta);
     }
     function updateContactResult() {
         const summary = byId('sim-contact-summary');
@@ -469,6 +550,11 @@
                 };fields.append(zero);
             }
             step.questions.forEach(q=>fields.append(drawQuestion(q)));
+            if (state.index === 0) {
+                const notice = node('aside','initial-disclaimer');
+                notice.append(node('h3','',copy.disclaimer.title),node('p','',copy.disclaimer.text));
+                fields.append(notice);
+            }
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
         else if(state.screen==='contact') { renderContact();next.textContent=copy.contact.submit; }

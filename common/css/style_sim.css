@@ -116,6 +116,54 @@ input.is-error { background: var(--error-bg); border-color: var(--error-color); 
 .decorative-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #sim-footer { color: #6a788d; font-size: 11px; text-align: center; padding: 20px; border-top: 1px solid #e1e8f1; }
 #sim-footer p + p { margin-top: 5px; }
+/* STEP1の免責事項・診断結果の物件例 */
+.initial-disclaimer { margin-top: 22px; padding: 13px 14px; border: 1px solid #e3e9f2; border-radius: 8px; background: #f8fafc; color: var(--text-muted); }
+.initial-disclaimer h3 { font-size: 12px; color: var(--text-dark); margin-bottom: 5px; }
+.initial-disclaimer p { font-size: 11px; line-height: 1.75; }
+.property-section { margin-top: 32px; }
+.property-section .screen-heading { margin-bottom: 8px; }
+.property-sample-note { text-align: center; font-size: 11px; color: var(--text-muted); margin-bottom: 18px; }
+.property-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+.property-card { min-width: 0; display: grid; gap: 14px; padding: 14px; background: #fff; border: 1px solid #e3e9f2; border-radius: 12px; box-shadow: 0 4px 14px #203a650b; }
+.property-photos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+.property-image { position: relative; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: 4px; background: #edf1f6; border: 1px dashed #cbd6e3; }
+.property-image--exterior { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+.property-image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.property-placeholder { font-size: 11px; color: #687c94; text-align: center; padding: 5px; }
+.property-info h3 { font-size: 15px; line-height: 1.5; }
+.property-price { margin: 5px 0 6px; font-weight: 800; font-size: 22px; color: var(--text-dark); }
+.property-location { font-size: 12px; color: var(--text-muted); }
+.property-facts { display: flex; flex-wrap: wrap; gap: 5px; }
+.property-facts div { display: flex; gap: 5px; align-items: center; font-size: 11px; }
+.property-facts dt { padding: 1px 4px; border: 1px solid #d7e0ed; color: var(--text-muted); border-radius: 3px; }
+.property-facts dd { color: var(--text-dark); }
+.property-plan h4 { font-size: 13px; margin-bottom: 8px; }
+.property-image--plan { aspect-ratio: 4 / 3; background: #f8fafc; }
+.property-image--plan img { object-fit: contain; }
+.property-point { padding: 13px; background: #edf5ff; border-radius: 7px; font-size: 12px; color: var(--text-dark); }
+.property-point-label { display: inline-block; border-radius: 99px; padding: 3px 9px; background: var(--primary-color); color: #fff; font-weight: 700; font-size: 10px; margin-bottom: 7px; }
+.property-cash > summary,.property-conditions > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--primary-color); }
+.property-cash > summary { text-align: center; padding: 8px 0 12px; }
+.property-cash-panel { border: 1px solid #e3e9f2; border-radius: 8px; padding: 12px; }
+.property-cash-panel h4 { font-size: 14px; color: var(--primary-color); }
+.property-tax-label { margin: 3px 0 10px; color: var(--text-muted); font-size: 10px; }
+.property-cash-figures { display: grid; gap: 6px; margin: 10px 0; }
+.property-cash-figures .result-row { font-size: 11px; gap: 6px; }
+.property-comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 13px 0; }
+.property-cash-box { display: flex; flex-direction: column; justify-content: space-between; padding: 9px 5px; background: #f0f4f9; border-radius: 6px; text-align: center; min-width: 0; }
+.property-cash-box.after { background: #e9f3ff; color: var(--primary-color); }
+.property-cash-box p { font-size: 10px; font-weight: 700; }
+.property-cash-box strong { display: block; margin-top: 6px; font-size: clamp(14px,2.8vw,19px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.property-cash-box strong.negative { color: #b4232d; }
+.property-cash-box span { font-size: 10px; }
+.property-conditions { margin-top: 10px; }
+.property-note { color: var(--text-muted); font-size: 10px; margin-top: 10px; line-height: 1.7; }
+@media (max-width: 560px) {
+    .property-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
+    .property-card { padding: 16px; }
+    .property-cash-box strong { font-size: 21px; }
+}
+
 /* 面談希望日時 */
 
 .appointment-title {
