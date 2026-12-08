@@ -128,13 +128,8 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .question[data-question-type="pair"] .answer-grid { max-width: 400px; margin-inline: auto; }
 .question[data-question-type="pair"] .input-wrap { min-width: 0; }
 .question[data-question-type="pair"] input { padding-inline: 26px; }
-.question[data-question-id="annual_bonus"] { padding-top: 20px; border-top: 1px solid var(--border-color); }
-.question[data-question-id="annual_bonus"] .input-wrap--unit { max-width: 240px; }
-.question[data-question-id="annual_bonus"] input[data-kind="number"] { min-height: 54px; font-size: 23px; font-weight: 500; }
 .extra-profile { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--surface-border); }
 .extra-profile-title { font-size: 18px; margin-bottom: 8px; }
-.extra-profile-subtitle { font-size: 15px; margin-bottom: 15px; color: var(--primary-color); }
-.housing-fields { margin-top: 22px; padding: 16px 12px; border-radius: 10px; background: var(--page-bg); }
 input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--border-color); border-radius: 9px; font-size: 16px; background: var(--bg-white); color: var(--text-dark); }
 .input-wrap input.is-filled:not(.is-error),.input-wrap input.is-error { background: transparent; }
 .input-wrap input:autofill { box-shadow: 0 0 0 1000px var(--bg-white) inset; }
@@ -161,10 +156,8 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .consent a { color: var(--primary-color); text-underline-offset: 3px; }
 .eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .04em; color: var(--primary-color); }
 .sim-shell[data-screen="result"] { max-width: 1000px; }
-.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "credit tax" "repayment tax-chart" "balance balance"; gap: 14px; align-items: stretch; }
+.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "credit credit" "tax-chart tax-chart" "balance balance"; gap: 14px; align-items: stretch; }
 .credit-metric { grid-area: credit; }
-.tax-metric { grid-area: tax; }
-.repayment-card { grid-area: repayment; }
 .tax-card { grid-area: tax-chart; }
 .balance-card { grid-area: balance; }
 .result-card { padding: clamp(16px, 3vw, 25px); min-width: 0; }
@@ -182,11 +175,6 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .result-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
 .result-row dt { color: var(--text-muted); }
 .result-row dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-.donut-chart { --share: 0%; width: min(178px, 72%); aspect-ratio: 1; margin: 3px auto; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--primary-color) 0 var(--share), var(--chart-muted) var(--share) 100%); }
-.donut-chart.is-empty { background: var(--chart-grid); }
-.donut-center { width: 76%; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-white); }
-.donut-center strong { color: var(--primary-color); font-size: clamp(23px, 4vw, 34px); font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.donut-center span { font-size: 10px; color: var(--text-muted); margin-top: 6px; text-align: center; }
 .chart-legend { display: grid; gap: 9px; }
 .chart-legend-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; }
 .chart-legend-row dt { display: flex; gap: 6px; align-items: center; color: var(--text-muted); }
@@ -196,7 +184,23 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .chart-dot.accent { background: var(--accent-color); }
 .chart-card .result-details { margin-top: auto; }
 .chart-note { color: var(--text-muted); font-size: 11px; line-height: 1.7; }
-.tax-plot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 20px; }
+.tax-compare-title { font-size: 14px; color: var(--text-dark); margin-top: 10px; }
+.tax-plot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 22px; }
+.tax-change { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 12px; background: var(--bg-light); border-radius: 9px; color: var(--primary-color); }
+.tax-change span { font-size: 12px; }
+.tax-change strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tax-change strong::before { content: '↓ '; }
+.result-grid.is-animated .tax-before { animation: tax-rise .65s cubic-bezier(.2,.65,.3,1) both; }
+.result-grid.is-animated .tax-after { animation: tax-rise .65s cubic-bezier(.2,.65,.3,1) both, tax-reduce .85s .85s cubic-bezier(.2,.65,.3,1) forwards; }
+@keyframes tax-rise { from { height: 0%; } to { height: var(--tax-start); } }
+@keyframes tax-reduce { from { height: var(--tax-start); } to { height: var(--tax-height); } }
+.result-grid.is-animated .tax-change { animation: result-enter .5s 1.35s both; }
+.result-grid.is-animated .balance-area,.result-grid.is-animated .balance-line,.result-grid.is-animated .balance-point { animation: chart-reveal 1.3s .25s ease-out both; }
+@keyframes chart-reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes result-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.result-grid.is-animated .result-card { animation: result-enter .5s ease-out both; }
+.result-grid.is-animated .tax-card { animation-delay: .12s; }
+.result-grid.is-animated .balance-card { animation-delay: .24s; }
 .tax-column { min-width: 0; display: grid; grid-template-rows: 150px auto; gap: 8px; }
 .tax-column-area { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border-color); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--chart-grid) calc(25% - 1px) 25%); }
 .tax-column-stack { position: relative; width: 60%; max-width: 88px; }
@@ -206,7 +210,7 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .tax-segment.accent { background: var(--accent-color); }
 .tax-column-value { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
 .tax-column-label { font-size: 11px; color: var(--text-muted); text-align: center; }
-.tax-saving-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; background: var(--bg-light); border-radius: 9px; padding: 12px; }
+.tax-saving-summary { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; background: var(--bg-light); border-radius: 9px; padding: 12px; }
 .tax-saving-summary span { display: block; color: var(--text-muted); font-size: 11px; }
 .tax-saving-summary strong { display: block; color: var(--primary-color); font-size: clamp(16px, 2.6vw, 24px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .balance-svg { width: 100%; max-width: 690px; margin: 0 auto; overflow: visible; display: block; }
@@ -225,23 +229,20 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .result-cta h3 { font-size: 18px; }
 .result-cta p { font-size: 13px; color: var(--text-muted); margin: 10px 0 17px; }
 .result-cta .button { width: 100%; }
-.result-teaser { max-width: 480px; margin: 30px auto 0; }
+.result-teaser { max-width: 540px; margin: 0 auto 20px; }
 .teaser-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 8px; }
 .teaser-frame { padding: 12px; border-radius: 14px; background: var(--bg-light); }
 .teaser-heading { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--primary-color); margin-bottom: 12px; }
 .teaser-heading h2 { font-size: 16px; }
 .teaser-lock { width: 17px; height: 17px; flex-shrink: 0; color: var(--primary-color); }
-.teaser-frame .result-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "credit tax" "repayment tax-chart" "balance balance"; gap: 8px; }
+.teaser-frame .result-grid { grid-template-columns: minmax(0,1fr); grid-template-areas: "credit" "tax-chart" "balance"; gap: 8px; }
 .teaser-frame .result-card { padding: 12px; box-shadow: none; border: 0; border-radius: 10px; }
 .teaser-frame .result-card h3 { font-size: 12px; line-height: 1.5; }
 .teaser-frame .result-value { font-size: clamp(20px,5vw,29px); margin: 9px 0 3px; }
 .teaser-frame .result-value small { font-size: 11px; margin-left: 3px; }
 .teaser-frame .result-description,.teaser-frame .chart-note,.teaser-frame .result-details { display: none; }
 .teaser-frame .chart-card { gap: 9px; }
-.teaser-frame .donut-chart { width: min(100px, 80%); }
-.teaser-frame .donut-center strong { font-size: 21px; }
-.teaser-frame .donut-center span { font-size: 9px; margin-top: 2px; }
-.teaser-frame .tax-column { grid-template-rows: 80px auto; }
+.teaser-frame .tax-column { grid-template-rows: 66px auto; }
 .teaser-frame .tax-plot { gap: 6px; padding-top: 16px; }
 .teaser-frame .tax-column-value,.teaser-frame .tax-column-label { font-size: 10px; }
 .teaser-frame .chart-legend-row { font-size: 10px; flex-wrap: wrap; gap: 2px 5px; }
@@ -249,7 +250,12 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .teaser-frame .tax-saving-summary span { font-size: 10px; }
 .teaser-frame .tax-saving-summary strong { font-size: 15px; }
 .teaser-frame .tax-saving-summary > div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
-.teaser-frame .balance-svg { max-height: 115px; }
+.teaser-frame .balance-svg { max-height: 90px; }
+.teaser-frame .tax-compare-title { font-size: 11px; margin-top: 0; }
+.teaser-frame .tax-change { padding: 5px 8px; }
+.teaser-frame .tax-change strong { font-size: 15px; }
+.teaser-frame .tax-change span { font-size: 10px; }
+.extra-profile .question-grid + .question { margin-top: 28px; }
 .teaser-frame .result-card .preview-number { display: inline-block; font-size: inherit; font-weight: inherit; color: inherit; margin: 0; filter: blur(3.5px); user-select: none; pointer-events: none; }
 .teaser-unlock { margin-top: 12px; font-size: 12px; color: var(--primary-color); font-weight: 700; text-align: center; }
 @media (max-width: 360px) {
@@ -666,7 +672,7 @@ body.modal-open {
     :root { --step-circle-size: 24px; }
     .step-bar { width: 100%; margin-bottom: 24px; }
     .sim-shell { padding: 12px 16px 30px; }
-    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "repayment" "tax" "tax-chart" "balance"; }
+    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "tax-chart" "balance"; }
     .metric-card .result-value { font-size: clamp(34px, 9vw, 48px); }
     .balance-details { grid-template-columns: minmax(0,1fr); }
     .tax-saving-summary strong { font-size: 16px; }
