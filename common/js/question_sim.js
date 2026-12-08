@@ -25,7 +25,6 @@ const SIM_COPY = {
         compact: "休眠信用資産・節税診断"
     },
     phases: ["シミュレーション", "お客様情報", "面談希望日時"],
-    demo: "デモ画面です。テストデータでお試しください。入力内容の外部送信・計測は行いません。",
     next: "次へ",
     back: "戻る",
     calculate: "診断結果を見る",
@@ -83,8 +82,8 @@ const SIM_COPY = {
     thanks: {
         title: "面談希望日時を承りました",
         description: "面談日時は仮予約です。担当者からのご連絡をもって確定となります。",
-        demoTitle: "デモの入力が完了しました",
-        demoDescription: "診断から面談希望日時の入力まで確認できました。実際の申し込み・データ送信は行っていません。",
+        demoTitle: "入力が完了しました",
+        demoDescription: "ご入力ありがとうございました。",
         details: "ご希望の面談日時"
     },
     footer: { company: "J.P.RETURNS株式会社", copyright: "©J.P.RETURNS. All rights reserved." }

@@ -25,7 +25,6 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .site-header { position: sticky; top: 0; z-index: 10; padding: 13px 20px; background: #fff; border-bottom: 1px solid #e5ebf4; }
 .brand-logo { display: block; height: 20px; width: auto; margin: auto; }
 .sim-shell { max-width: 680px; margin: 0 auto; padding: 18px 24px 40px; }
-.demo-note { margin-bottom: 12px; padding: 9px 12px; font-size: 12px; text-align: center; color: #704b12; background: #fff5da; border-radius: 8px; }
 .sim-banner { overflow: hidden; position: relative; isolation: isolate; padding: 38px 25px 44px; border-radius: 16px; text-align: center; background: linear-gradient(125deg,#d3eafc 0%,#e8efff 52%,#e0ddfa 100%); color: #124b9e; }
 .sim-banner::after { content: ""; position: absolute; z-index: -1; width: 230px; height: 230px; top: 48%; right: -40px; border: 1px solid #ffffffa6; border-radius: 50%; box-shadow: 0 0 0 32px #ffffff35, 0 0 0 66px #ffffff20; }
 .sim-banner .eyebrow { display: inline-block; border-radius: 999px; background: #fff; padding: 5px 14px; font-weight: 700; font-size: 12px; margin-bottom: 10px; }

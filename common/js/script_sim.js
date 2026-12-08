@@ -856,7 +856,6 @@
             return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
         });
     }
-    byId('sim-demo').hidden=!demo;byId('sim-demo').textContent=copy.demo;
     byId('sim-footer').append(node('p','',copy.footer.company),node('p','',copy.footer.copyright));
     initTracking();initializePreview();render();track('form_view');
 })();
