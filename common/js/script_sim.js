@@ -25,16 +25,11 @@
     const leadQuestions = steps.flatMap(step => step.questions);
     // 表示見本は固定の架空条件。未送信の個別診断値は配置しない。
     const sampleDiagnosis = {
-        annual_income:'1200', annual_bonus:'240', age:'38', housing_loan_monthly:'8',
-        car_loan_monthly:'0', other_loan_monthly:'0', occupation:'会社員（上場企業）',
-        savings:'1000', retirement_allowance:'1500', investment_amount:'500',
-        employer:'株式会社サンプル', years_employed:'12'
+        annual_income:'1200', age:'38', housing_car_loan_monthly:'8',
+        other_loan_monthly:'0', occupation:'会社員（上場企業）'
     };
     const disclaimer = byId('sim-disclaimer');
-    const housingQuestions = () => SIM_HOUSING[state.answers.housing_type] || [];
-    const appointmentProfileQuestions = () => [...SIM_APPOINTMENT_PROFILE, ...housingQuestions()];
 
-    // DOM部品・計測
     function node(tag, cls = '', text) {
         const el = document.createElement(tag);
         if (cls) el.className = cls;
@@ -94,13 +89,6 @@
         }
         return v;
     }
-    function numericMax(q) {
-        const source = q.maxFrom ? normalized(state.answers[q.maxFrom], 'number') : '';
-        return source !== '' && Number.isFinite(Number(source)) ? Math.min(q.max, Number(source)) : q.max;
-    }
-    function validationMessage(q) {
-        return q.maxMessage && Number(normalized(state.answers[q.id], 'number')) > numericMax(q) ? q.maxMessage : copy.invalid;
-    }
     function valid(q) {
         if (q.type === 'pair') return q.inputs.every(input => !!normalized(state.answers[input.id], 'text'));
         if (q.type === 'multi') {
@@ -113,7 +101,7 @@
         if (q.type === 'date') return !!parseAppointmentDate(v) && v >= '1900-01-01' && v <= dayString(appointmentToday());
         if (q.type === 'month') return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '1900-01' && v <= dayString(appointmentToday()).slice(0,7);
         if (q.type === 'number') return /^\d+(?:\.\d+)?$/.test(v) &&
-            Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= numericMax(q) &&
+            Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= q.max &&
             (!q.integer || Number.isInteger(Number(v)));
         if (q.type === 'email') return /^[^\s@]+@(?:[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\.)+[A-Za-z]{2,}$/.test(v) && !v.includes('..');
         if (q.type === 'tel') return /^0\d{9,10}$/.test(v) && !/^(.)\1+$/.test(v);
@@ -123,7 +111,7 @@
         return valid(q) && (q.type === 'pair' || (q.type === 'multi' ? !!state.answers[q.id]?.length : !!normalized(state.answers[q.id], q.type)));
     }
     function currentQuestions() {
-        if (state.screen === 'appointment') return appointmentProfileQuestions();
+        if (state.screen === 'appointment') return SIM_APPOINTMENT_PROFILE;
         if (state.screen !== 'diagnosis') return [];
         return state.index === steps.length - 1 ? leadQuestions : steps[state.index].questions;
     }
@@ -152,15 +140,6 @@
     function updateAnswer(q, id, value, committed = true) {
         state.answers[id] = value;
         if (committed && answered(q)) trackComplete(q.id);
-        // 年収を変更した際は、入力済みの賞与も再検証する。
-        if (committed) diagnosisQuestions.filter(item => item.maxFrom === id).forEach(item => {
-            const input = byId('answer-' + item.id), error = byId('error-' + item.id);
-            if (!input || !error) return;
-            const invalid = !valid(item);
-            const confirmed = input.dataset.committed === 'true';
-            setInputState(input, confirmed && answered(item), confirmed && invalid);
-            showError(error, confirmed && invalid ? validationMessage(item) : '');
-        });
         showError(submitError);
         refreshButton();
     }
@@ -213,7 +192,7 @@
             input.dataset.committed = String(finish);
             updateAnswer(q, id, input.value, finish);
             syncInput(finish);
-            if (finish) showError(error, valid(q) ? '' : validationMessage(q));
+            if (finish) showError(error, valid(q) ? '' : copy.invalid);
         }
         syncInput();
         input.addEventListener('compositionstart', () => { composing = true; beginEdit(); });
@@ -273,7 +252,6 @@
                         : q.optional && state.answers[q.id] === value ? '' : value;
                     updateAnswer(q,q.id,answer);
                     options.forEach(o => o.select());
-                    if (q.id === 'housing_type') renderHousingQuestions();
                 };
                 select(); grid.append(el); return { select };
             });
@@ -326,7 +304,7 @@
             incomeType: salary ? copy.result.salaryBasis : copy.result.businessBasis };
     }
     function calculate(answers) {
-        const existing = ['housing_loan_monthly','car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+answerYen(answers,id),0);
+        const existing = ['housing_car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+answerYen(answers,id),0);
         const years = Math.max(0,Math.min(model.maxYears,model.finalAge-Number(answers.age)));
         const monthly = years > 0 ? Math.max(0,monthlyRepaymentLimit(answers)-existing) : 0;
         const rate = model.annualInterest/12, months = years*12;
@@ -399,29 +377,9 @@
         });
         return list;
     }
-    function repaymentChart(r, text, answers) {
-        const limit = Math.max(0, monthlyRepaymentLimit(answers));
-        const available = percentOf(r.monthly_capacity_yen, limit);
-        const card = dashboardCard(text.creditChartTitle, 'chart-card repayment-card');
-        const chart = node('div', 'donut-chart' + (available === null ? ' is-empty' : ''));
-        chart.style.setProperty('--share', (available ?? 0) + '%');
-        const center = node('div', 'donut-center');
-        center.append(node('strong', '', formatPercent(available)),
-            node('span', '', available === null ? text.creditShareUnavailable : text.creditShare));
-        chart.append(center);
-        card.append(chart, chartLegend([
-            { label: text.repayment, value: formatMoney(r.monthly_capacity_yen) + '/月', tone: 'primary' },
-            { label: text.creditOther, value: formatMoney(Math.max(0, limit - r.monthly_capacity_yen)) + '/月', tone: 'muted' }
-        ]));
-        const details = node('dl', 'result-details');
-        detail(details, text.creditChartLimit, formatMoney(limit) + '/月');
-        detail(details, text.existing, formatMoney(r.existing_monthly_yen) + '/月');
-        detail(details, text.period, r.years + '年');
-        card.append(details, node('p', 'chart-note', text.creditChartNote));
-        return card;
-    }
-    function taxChart(r, text, answers) {
-        const card = dashboardCard(text.taxChartTitle, 'chart-card tax-card');
+    function taxChart(r, text, answers, animate = true) {
+        const card = dashboardCard(text.taxTitle, 'chart-card tax-card');
+        card.append(moneyValue(r.tax_saving_yen, 220, animate), node('p', 'result-description', text.taxDescription), node('h4','tax-compare-title',text.taxChartTitle));
         const plot = node('div', 'tax-plot');
         const before = taxBreakdown(answers), after = taxBreakdown(answers, model.taxLossYen);
         const scale = Math.max(before.total, after.total);
@@ -429,11 +387,14 @@
             { label: text.taxBefore, taxes: before },
             { label: text.taxAfter, taxes: after }
         ];
-        rows.forEach(({ label, taxes }) => {
+        rows.forEach(({ label, taxes }, i) => {
             const column = node('div', 'tax-column');
             const area = node('div', 'tax-column-area');
-            const stack = node('div', 'tax-column-stack');
-            stack.style.height = (scale > 0 ? taxes.total / scale * 100 : 0) + '%';
+            const stack = node('div', 'tax-column-stack' + (i ? ' tax-after' : ' tax-before'));
+            const height = (scale > 0 ? taxes.total / scale * 100 : 0) + '%';
+            stack.style.height = height;
+            stack.style.setProperty('--tax-height', height);
+            stack.style.setProperty('--tax-start', scale > 0 ? '100%' : '0%');
             const bar = node('div', 'tax-column-bar');
             bar.setAttribute('aria-hidden', 'true');
             [['income', 'primary'], ['resident', 'accent']].forEach(([key, tone]) => {
@@ -447,14 +408,14 @@
             plot.append(column);
         });
         const saving = node('div', 'tax-saving-summary');
-        [[text.taxChartSaving, formatMoney(r.tax_saving_yen) + '/年'],
-         [text.taxReductionRate, formatPercent(percentOf(r.tax_saving_yen, r.tax_before_yen))],
-         [text.taxMonthlySaving, formatMoney(r.tax_saving_yen / 12) + '/月']].forEach(([label, value]) => {
+        [[text.taxMonthlySaving, formatMoney(r.tax_saving_yen / 12) + '/月']].forEach(([label, value]) => {
             const box = node('div');
             box.append(node('span', '', label), node('strong', '', value));
             saving.append(box);
         });
-        card.append(plot, chartLegend([
+        const change = node('div','tax-change');
+        change.append(node('span','',text.taxReductionRate), node('strong','',formatPercent(percentOf(r.tax_saving_yen, r.tax_before_yen))));
+        card.append(plot, change, chartLegend([
             {label: text.taxIncome, value: formatMoney(before.income) + ' → ' + formatMoney(after.income), tone: 'primary'},
             {label: text.taxResident, value: formatMoney(before.resident) + ' → ' + formatMoney(after.resident), tone: 'accent'}
         ]), saving, node('p', 'chart-note', fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
@@ -502,7 +463,7 @@
                 svgElement('text', {x:left-6, y:yy+4, 'text-anchor':'end', class:'balance-axis'}, formatMoney(v)));
         });
         const points = Array.from({length:months+1}, (_, m) => x(m).toFixed(2) + ',' + y(balance(m)).toFixed(2));
-        svg.append(svgElement('polygon', {points: left+','+bottom+' '+points.join(' ')+' '+right+','+bottom, fill:'url(#balance-fill)'}),
+        svg.append(svgElement('polygon', {points: left+','+bottom+' '+points.join(' ')+' '+right+','+bottom, fill:'url(#balance-fill)', class:'balance-area'}),
             svgElement('polyline', {points:points.join(' '), class:'balance-line'}));
         const middle = Math.floor(r.years / 2) * 12;
         [...new Set([0, middle, months])].forEach(m => {
@@ -602,15 +563,19 @@
     }
 
     function resultDashboard(r, answers, animate = true) {
-        const text = copy.result, grid = node('div','result-grid');
+        const text = copy.result, grid = node('div','result-grid' + (animate ? ' is-animated' : ''));
         grid.append(
             resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric', 0, animate),
-            repaymentChart(r, text, answers),
-            resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260, animate),
-            taxChart(r, text, answers),
+            taxChart(r, text, answers, animate),
             loanBalanceChart(r, text)
         );
         return grid;
+    }
+    function consultationCTA(position) {
+        const text = copy.result, cta = node('section','result-cta'), go = button('button button--primary',text.cta);
+        go.onclick=()=>{trackButton('request_consultation',position); state.screen='appointment'; render();};
+        cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
+        return cta;
     }
     function renderResult() {
         const r = state.result, text = copy.result;
@@ -627,10 +592,7 @@
         profile.append(node('summary','',text.profile)); const list = node('dl','result-details');
         appendAnswers(list, diagnosisQuestions, false);
         profile.append(list);
-        const cta = node('section','result-cta'), go = button('button button--primary',text.cta);
-        go.onclick=()=>{trackButton('request_consultation'); state.screen='appointment'; render();};
-        cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
-        content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),renderProperties(),cta);
+        content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
     }
     // 表示見本の数字だけをマスクする。項目名・単位・グラフの形は残す。
     function maskPreviewNumbers(root) {
@@ -660,8 +622,6 @@
     }
     function renderContact() {
         const text = copy.contact;
-        content.append(heading(text.title,text.description));
-        SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
         const teaser = node('section','result-teaser');
         teaser.append(node('p','teaser-label',text.previewLabel));
         const frame = node('div','teaser-frame'), title = node('div','teaser-heading');
@@ -671,36 +631,23 @@
         maskPreviewNumbers(dashboard);
         frame.append(title,dashboard,node('p','teaser-unlock',text.previewUnlock));
         teaser.append(frame);
-        fields.append(teaser);
+        content.append(teaser);
+        SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
         const consent=node('p','consent'), privacy=node('a','',text.privacyText);
         privacy.href=text.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
         privacy.onclick=()=>track('link_click',{link_id:'privacy_policy'});
         consent.append(privacy,document.createTextNode(text.consent));fields.append(consent);
     }
 
-    function renderHousingQuestions() {
-        const group = byId('sim-housing-fields');
-        if (!group) return;
-        const questions = housingQuestions();
-        group.replaceChildren();
-        group.hidden = !questions.length;
-        if (questions.length) {
-            group.append(node('h3','extra-profile-subtitle',state.answers.housing_type === '持ち家' ? copy.appointment.ownedTitle : copy.appointment.rentedTitle));
-            questions.forEach(q=>group.append(drawQuestion(q)));
-        }
-        refreshButton();
-    }
-
     function renderAppointmentProfile() {
         const profile = node('section','extra-profile');
         profile.append(node('h2','extra-profile-title',copy.appointment.profileTitle),
             node('p','optional-description',copy.appointment.profileDescription));
-        SIM_APPOINTMENT_PROFILE.forEach(q=>profile.append(drawQuestion(q)));
-        const housing = node('div','housing-fields');
-        housing.id = 'sim-housing-fields';
-        profile.append(housing);
+        const grid = node('div','question-grid');
+        SIM_APPOINTMENT_PROFILE.slice(0,4).forEach(q=>grid.append(drawQuestion(q)));
+        profile.append(grid);
+        SIM_APPOINTMENT_PROFILE.slice(4).forEach(q=>profile.append(drawQuestion(q)));
         fields.append(profile);
-        renderHousingQuestions();
     }
 
     function renderBanner() {
@@ -761,13 +708,10 @@
         panel.append(node('h3','',copy.thanks.details));
         appointment.preferences.forEach((pref,i)=>detail(list,pref.label,formatAppointment(state.appointments[i],true)));
         panel.append(list);
-        content.append(panel, node('h2','thanks-input-heading',copy.thanks.inputDetails),
+        content.append(panel, heading(copy.result.title,copy.result.description,copy.result.eyebrow), resultDashboard(state.result,state.answers), node('p','result-notice',copy.result.notice), node('h2','thanks-input-heading',copy.thanks.inputDetails),
             thanksSection(copy.contact.stepTitle, SIM_CONTACT),
             ...SIM_STEPS.map(step => thanksSection(step.title, step.questions)),
             thanksSection(copy.appointment.profileTitle, SIM_APPOINTMENT_PROFILE));
-        const housing = housingQuestions();
-        if (housing.length) content.append(thanksSection(
-            state.answers.housing_type === '持ち家' ? copy.appointment.ownedTitle : copy.appointment.rentedTitle, housing));
     }
     function renderFooter() {
         const footer = byId('sim-footer'), config = copy.footer;
@@ -797,10 +741,7 @@
             const step=steps[state.index], last=state.index===steps.length-1;
             if(last) renderContact();
             else {
-                if(step.description) fields.append(node('p','optional-description',step.description));
-                const target = step.columns === 2 ? node('div','question-grid') : fields;
-                step.questions.forEach(q=>target.append(drawQuestion(q)));
-                if (target !== fields) fields.append(target);
+                step.questions.forEach(q=>fields.append(drawQuestion(q)));
             }
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
@@ -834,10 +775,7 @@
         return {...questionPayload(leadQuestions),...state.result,...utm,simulation_model:model.version,final_consent_given:true};
     }
     function additionalPayload() {
-        const data = {...appointmentPayload(),...questionPayload(appointmentProfileQuestions())};
-        // 非表示になった住宅区分の回答は送信しない。過去に選択した区分は空欄で明示。
-        Object.values(SIM_HOUSING).flat().forEach(q=>{if (!(q.id in data)) data[q.id]='';});
-        return data;
+        return {...appointmentPayload(),...questionPayload(SIM_APPOINTMENT_PROFILE)};
     }
     async function submit(additional) {
         if(busy) return;
@@ -1282,8 +1220,8 @@
         const target=params.get('preview')||'step1';
         const sample={...sampleDiagnosis, last_name:'山田',first_name:'太郎',email_address:'preview@example.invalid',phone_number:'09012345678'};
         const match=/^step([1-9]\d*)$/.exec(target);
-        if(target==='contact' || (match && Number(match[1]) <= steps.length)) {
-            state.index=target==='contact' ? steps.length-1 : Number(match[1])-1;
+        if(target==='contact' || target==='step6' || (match && Number(match[1]) <= steps.length)) {
+            state.index=target==='contact' || target==='step6' ? steps.length-1 : Number(match[1])-1;
             steps.slice(0,state.index).flatMap(s=>s.questions).forEach(q=>{
                 if (sample[q.id] !== undefined) state.answers[q.id]=sample[q.id];
             });
@@ -1293,7 +1231,7 @@
         state.answers={...sample};state.result=calculate(state.answers);state.screen=target;
         state.index=steps.length-1;
         if(target==='thanks') {
-            Object.assign(state.answers, {family_structure:'夫婦のみ', birth_date:'1988-06-15', housing_type:'持ち家', home_purchase_date:'2020-04', home_purchase_price:'4500', home_loan_balance:'3200', home_loan_monthly:'8', investment_expectations:['節税','年金対策']});
+            Object.assign(state.answers, {savings:'1000',retirement_allowance:'1500',investment_amount:'500',years_employed:'12',employer:'株式会社サンプル',dependents_count:'1',birth_date:'1988-06-15',investment_expectations:['節税','年金対策']});
             state.appointments=appointment.preferences.map((_,i)=>{
             const date=appointmentToday();date.setDate(date.getDate()+i+1);
                 return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
