@@ -86,9 +86,8 @@ const SIM_COPY = {
     contact: {
         stepTitle: "お客様情報",
         description: "お客様情報をご入力いただくと、入力条件に基づく診断結果を確認できます。",
-        previewLabel: "診断結果の表示イメージ",
         previewTitle: "あなたの診断結果",
-        previewUnlock: "お客様情報を入力して結果を見る",
+        previewMasked: "数値は診断結果で表示されます",
         privacyText: "個人情報のお取り扱い",
         privacyUrl: "/privacypolicy.html",
         consent: "をご確認のうえ、診断結果の表示および当社からの不動産投資に関するご案内のためにお客様情報を送信することに同意してお進みください。"
@@ -187,8 +186,7 @@ const SIM_STEPS = [
         ] }
     ] },
     { title: "借入状況", questions: [
-        { id: "housing_car_loan_monthly", label: "住宅・自動車ローンの月々の返済額（合計）", type: "number", unit: "万円 / 月", min: 0, max: 20000, zeroOption: true, placeholder: "10" },
-        { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "5", hint: "カードローン・教育ローンなど。" }
+        { id: "existing_loan_monthly", label: "現在の借入の月々の返済額（合計）", type: "number", unit: "万円 / 月", min: 0, max: 30000, zeroOption: true, placeholder: "10", hint: "住宅ローン・自動車ローン・カードローン・教育ローンなど、すべての借入の合計額。" }
     ] }
 ];
 
