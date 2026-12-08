@@ -47,16 +47,9 @@ const SIM_COPY = {
         taxTitle: "年間の節税可能額（仮定による試算）",
         creditDescription: "既存ローンの返済負担を差し引いた返済余力から、元利均等返済で借入元本を逆算。",
         taxDescription: "不動産所得に損益通算できる赤字が生じ、給与所得等と相殺できた場合に、年間の所得税・住民税がどの程度減るかを試算します。",
-        creditChartTitle: "月々の返済余力",
-        creditShare: "返済余力の割合",
-        creditShareUnavailable: "算出対象外",
-        creditOther: "既存返済・期間制約等",
-        creditChartLimit: "返済負担率から算出した月額上限",
-        creditChartNote: "年収と仮定の返済負担率から算出した月額上限に対する追加返済余力の割合です。融資の承認率ではありません。",
         taxChartTitle: "年間の税負担を比較",
         taxChartNote: "不動産所得の税務上の赤字{loss}を給与所得等から差し引けると仮定した比較です。現金収支の赤字とは異なります。",
         taxReductionRate: "年間税負担の減少率",
-        taxChartSaving: "年間税負担の減少額",
         taxIncome: "所得税等",
         taxResident: "住民税所得割",
         taxMonthlySaving: "月平均の税負担減少額",
@@ -79,12 +72,10 @@ const SIM_COPY = {
         incomeBasis: "所得区分の仮定",
         salaryBasis: "給与所得",
         businessBasis: "事業所得（経費控除後）",
-        creditShort: "追加借入枠",
-        taxShort: "節税試算",
         assumptionCredit: "追加借入枠：返済負担率{ratio}%、年利{interest}%、最長{years}年、完済年齢{age}歳を仮定。既存借入は月々の返済額で反映し、物件収入・自己資金・金融機関固有の審査基準は未反映。",
         assumptionTax: "節税額：2026年分の所得税の概算（給与所得控除、基礎控除、累進税率、復興特別所得税）と住民税所得割の概算。社会保険料等は年収の{insurance}%と仮定。扶養・住宅ローン控除・他の所得や税額控除などは未反映。住民税の均等割・調整控除等は除外。",
         assumptionLoss: "損益通算できる赤字が生じることを仮定した比較です。土地取得の借入利息等、通算対象外の損失は含みません。節税額は投資利益ではなく、赤字を仮定した税額差です。",
-        assumptionProfile: "職業により給与所得または事業所得を仮定しています。その他は給与所得と仮定。賞与の内訳・貯金額・退職金額・投資額・勤務先・勤続年数は個別診断の参考情報であり、今回の数値への加算・補正は行っていません。",
+        assumptionProfile: "職業により給与所得または事業所得を仮定しています。その他は給与所得と仮定。扶養家族の人数・生年月日・貯金額・退職金額・投資額・勤務先・勤続年数等は個別診断の参考情報であり、今回の数値への加算・補正は行っていません。",
         taxSource: "国税庁：不動産所得の損益通算",
         taxSourceUrl: "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1391.htm",
         ctaTitle: "ご自身の条件で、さらに詳しく知りたい方へ",
@@ -94,11 +85,9 @@ const SIM_COPY = {
     },
     contact: {
         stepTitle: "お客様情報",
-        title: "診断結果をご覧いただけます",
         description: "お客様情報をご入力いただくと、入力条件に基づく診断結果を確認できます。",
         previewLabel: "診断結果の表示イメージ",
         previewTitle: "あなたの診断結果",
-        previewDescription: "追加借入枠・節税可能額・借入残高の推移など",
         previewUnlock: "お客様情報を入力して結果を見る",
         privacyText: "個人情報のお取り扱い",
         privacyUrl: "/privacypolicy.html",
@@ -108,9 +97,7 @@ const SIM_COPY = {
         title: "無料相談のご希望日時",
         description: "コンサルタントとの面談希望日時をご入力ください。",
         profileTitle: "より詳しいご状況（任意）",
-        profileDescription: "ご状況に合わせたシミュレーションに役立ちます。分からない項目は空欄で構いません。",
-        ownedTitle: "持ち家について",
-        rentedTitle: "賃貸住宅について"
+        profileDescription: "ご状況に合わせたシミュレーションに役立ちます。分からない項目は空欄で構いません。"
     },
     thanks: {
         title: "面談希望日時を承りました",
@@ -189,29 +176,19 @@ const SIM_EXPECTATIONS = {
 
 const SIM_STEPS = [
     { title: "年収", questions: [
-        { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
-        { id: "annual_bonus", label: "うち、年間ボーナス額", type: "number", unit: "万円", min: 0, max: 100000, maxFrom: "annual_income", maxMessage: "年間ボーナス額は年収以下で入力してください。", placeholder: "200", optional: true, hint: "年収に含まれる税込賞与の年間合計額。賞与がない場合は0、分からない場合は空欄で構いません。" }
+        { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" }
     ] },
     { title: "年齢", questions: [
         { id: "age", label: "現在のご年齢をご入力ください", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
-    ] },
-    { title: "借入状況", questions: [
-        { id: "housing_loan_monthly", label: "住宅ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "10" },
-        { id: "car_loan_monthly", label: "自動車ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "3" },
-        { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "5", hint: "カードローン・教育ローンなど。" }
     ] },
     { title: "職業", questions: [
         { id: "occupation", label: "現在のご職業をご入力ください", type: "choice", options: [
             "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "医師", "士業（弁護士、税理士等）", "その他"
         ] }
     ] },
-    { title: "追加情報", columns: 2, description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
-        { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
-        { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
-        { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
-        { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
-        { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
-        SIM_EXPECTATIONS
+    { title: "借入状況", questions: [
+        { id: "housing_car_loan_monthly", label: "住宅・自動車ローンの月々の返済額（合計）", type: "number", unit: "万円 / 月", min: 0, max: 20000, zeroOption: true, placeholder: "10" },
+        { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "5", hint: "カードローン・教育ローンなど。" }
     ] }
 ];
 
@@ -225,26 +202,15 @@ const SIM_CONTACT = [
 ];
 
 const SIM_APPOINTMENT_PROFILE = [
-    { id: "family_structure", label: "家族構成", type: "choice", optional: true,
-        options: ["独身", "夫婦のみ", "夫婦と子ども", "ひとり親と子ども", "その他"] },
-    { id: "birth_date", label: "生年月日", type: "date", optional: true },
-    { id: "housing_type", label: "現在のお住まい", type: "choice", optional: true,
-        options: ["持ち家", "賃貸", "その他"] }
+    { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
+        { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
+        { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
+        { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
+        { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
+        SIM_EXPECTATIONS,
+        { id: "dependents_count", label: "扶養家族の人数", type: "number", unit: "人", min: 0, max: 99, integer: true, placeholder: "0", optional: true, hint: "扶養しているご家族がいない場合は0人をご入力ください。" },
+        { id: "birth_date", label: "生年月日", type: "date", optional: true }
 ];
-
-const SIM_HOUSING = {
-    "持ち家": [
-        { id: "home_purchase_date", label: "購入時期", type: "month", optional: true },
-        { id: "home_purchase_price", label: "購入金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "5000", optional: true },
-        { id: "home_loan_balance", label: "住宅ローン残債", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "3000", optional: true },
-        { id: "home_loan_monthly", label: "月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "10", optional: true }
-    ],
-    "賃貸": [
-        { id: "rent_monthly", label: "月々の賃料", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "15", optional: true },
-        { id: "rent_allowance_monthly", label: "月々の家賃手当", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "5", optional: true },
-        { id: "rent_self_pay_monthly", label: "月々の自己負担額", type: "number", unit: "万円 / 月", min: 0, max: 10000, placeholder: "10", optional: true }
-    ]
-};
 
 const SIM_APPOINTMENT = {
     "consultation": {
