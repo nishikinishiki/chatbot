@@ -34,6 +34,7 @@ const SIM_COPY = {
     required: "必須",
     optional: "任意",
     invalid: "入力内容をご確認ください。",
+    filled: "入力済み",
     noDebt: "借入なし",
     approximateDebt: "おおよその金額で構いません。",
     sending: "送信中です…",
@@ -116,9 +117,16 @@ const SIM_COPY = {
         description: "面談日時は仮予約です。担当者からのご連絡をもって確定となります。",
         demoTitle: "入力が完了しました",
         demoDescription: "ご入力ありがとうございました。",
-        details: "ご希望の面談日時"
+        details: "ご希望の面談日時",
+        inputDetails: "お申し込み内容",
+        notEntered: "未入力"
     },
-    footer: { company: "J.P.RETURNS株式会社", copyright: "©J.P.RETURNS. All rights reserved." }
+    footer: {
+        company: "J.P.RETURNS株式会社",
+        address: "東京都千代田区丸の内2-6-1 丸の内パークビルディング23階",
+        licenses: ["宅地建物取引業 国土交通大臣(1)第10826号", "賃貸住宅管理業者 国土交通大臣(02)第000889号"],
+        copyright: "©J.P.RETURNS. All rights reserved."
+    }
 };
 
 // 物件・収支例。実物件に差し替える際は名称・写真・数値・説明を一緒に更新する。
@@ -129,14 +137,10 @@ const SIM_PROPERTY_COPY = {
     description: "不動産投資を始めた場合の物件・毎月の収支イメージをご確認いただけます。",
     sample: "※架空の物件・条件による参考例です。販売実績や販売中の物件、個別の融資提案ではありません。",
     exterior: "外観写真",
-    entrance: "エントランス写真",
-    interior: "室内写真",
     floorPlan: "間取り図",
     area: "専有面積",
     built: "築年月",
     layout: "間取り",
-    point: "POINT",
-    cashFlow: "収支イメージを見る",
     cashTitle: "運用中とローン完済後の収支例",
     initial: "初期費用・頭金",
     rent: "想定月額賃料",
@@ -161,9 +165,8 @@ const SIM_PROPERTIES = [
         id: "sample_1", name: "都心アクセス型マンション（参考例）",
         address: "東京都内（想定）", access: "最寄り駅 徒歩5分（想定）",
         area: 25.4, built: "2015年3月", layout: "1K",
-        images: { exterior: "", entrance: "", interior: "", floorPlan: "" },
-        point: "駅からの距離や都心へのアクセスを重視した単身者向けの想定例。賃貸需要や空室期間、管理状況などの確認が重要です。",
-        priceYen: 28000000, rentYen: 105000, expensesYen: 22000,
+        images: { exterior: "", floorPlan: "" },
+            priceYen: 28000000, rentYen: 105000, expensesYen: 22000,
         downPaymentYen: 1000000, initialCostsYen: 1000000,
         vacancyRate: 0.05, interest: 0.025, years: 35
     },
@@ -171,9 +174,8 @@ const SIM_PROPERTIES = [
         id: "sample_2", name: "住宅エリア型マンション（参考例）",
         address: "東京都内（想定）", access: "最寄り駅 徒歩8分（想定）",
         area: 22.8, built: "2010年9月", layout: "1K",
-        images: { exterior: "", entrance: "", interior: "", floorPlan: "" },
-        point: "購入金額を抑えた単身者向けの想定例。周辺の賃料相場や修繕計画を確認し、長期的な収支を検討することが重要です。",
-        priceYen: 22000000, rentYen: 88000, expensesYen: 18000,
+        images: { exterior: "", floorPlan: "" },
+            priceYen: 22000000, rentYen: 88000, expensesYen: 18000,
         downPaymentYen: 1000000, initialCostsYen: 800000,
         vacancyRate: 0.05, interest: 0.025, years: 35
     }
@@ -186,11 +188,11 @@ const SIM_EXPECTATIONS = {
 };
 
 const SIM_STEPS = [
-    { title: "年収", layout: "numeric", questions: [
+    { title: "年収", questions: [
         { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
         { id: "annual_bonus", label: "うち、年間ボーナス額", type: "number", unit: "万円", min: 0, max: 100000, maxFrom: "annual_income", maxMessage: "年間ボーナス額は年収以下で入力してください。", placeholder: "200", optional: true, hint: "年収に含まれる税込賞与の年間合計額。賞与がない場合は0、分からない場合は空欄で構いません。" }
     ] },
-    { title: "年齢", layout: "numeric", questions: [
+    { title: "年齢", questions: [
         { id: "age", label: "現在のご年齢をご入力ください", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
     ] },
     { title: "借入状況", questions: [
