@@ -187,20 +187,20 @@ const SIM_EXPECTATIONS = {
 
 const SIM_STEPS = [
     { title: "年収", layout: "numeric", questions: [
-        { id: "annual_income", label: "ご年収は？", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
+        { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
         { id: "annual_bonus", label: "うち、年間ボーナス額", type: "number", unit: "万円", min: 0, max: 100000, maxFrom: "annual_income", maxMessage: "年間ボーナス額は年収以下で入力してください。", placeholder: "200", optional: true, hint: "年収に含まれる税込賞与の年間合計額。賞与がない場合は0、分からない場合は空欄で構いません。" }
     ] },
     { title: "年齢", layout: "numeric", questions: [
-        { id: "age", label: "ご年齢は？", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
+        { id: "age", label: "現在のご年齢をご入力ください", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
     ] },
     { title: "借入状況", questions: [
         { id: "housing_loan_monthly", label: "住宅ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "10" },
-        { id: "car_loan_monthly", label: "車ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "3" },
+        { id: "car_loan_monthly", label: "自動車ローンの月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "3" },
         { id: "other_loan_monthly", label: "その他の借入の月々の返済額", type: "number", unit: "万円 / 月", min: 0, max: 10000, zeroOption: true, placeholder: "5", hint: "カードローン・教育ローンなど。" }
     ] },
     { title: "職業", questions: [
-        { id: "occupation", label: "ご職業は？", type: "choice", options: [
-            "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "勤務医", "開業医", "士業（勤務）", "士業（独立）", "自営業・フリーランス", "その他"
+        { id: "occupation", label: "現在のご職業をご入力ください", type: "choice", options: [
+            "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "医師", "士業（弁護士、税理士等）", "その他"
         ] }
     ] },
     { title: "追加情報", description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
