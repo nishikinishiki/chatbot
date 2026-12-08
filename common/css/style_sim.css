@@ -185,31 +185,54 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .chart-card .result-details { margin-top: auto; }
 .chart-note { color: var(--text-muted); font-size: 11px; line-height: 1.7; }
 .tax-compare-title { font-size: 14px; color: var(--text-dark); margin-top: 10px; }
-.tax-plot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 22px; }
-.tax-change { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 12px; background: var(--bg-light); border-radius: 9px; color: var(--primary-color); }
-.tax-change span { font-size: 12px; }
-.tax-change strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.tax-change strong::before { content: '↓ '; }
-.result-grid.is-animated .tax-before { animation: tax-rise .65s cubic-bezier(.2,.65,.3,1) both; }
-.result-grid.is-animated .tax-after { animation: tax-rise .65s cubic-bezier(.2,.65,.3,1) both, tax-reduce .85s .85s cubic-bezier(.2,.65,.3,1) forwards; }
-@keyframes tax-rise { from { height: 0%; } to { height: var(--tax-start); } }
+.tax-comparison { display: flex; flex-direction: column; gap: 10px; }
+.tax-compare-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(76px,.66fr) minmax(0,1fr); align-items: start; }
+.tax-side-before { grid-column: 1; grid-row: 1; }
+.tax-side-after { grid-column: 3; grid-row: 1; }
+.tax-side-heading { text-align: center; min-width: 0; }
+.tax-side-heading h5 { font-size: clamp(11px,2.5vw,14px); color: var(--text-dark); margin: 0 0 6px; line-height: 1.4; }
+.tax-income-label { display: block; font-size: 10px; color: var(--text-muted); }
+.tax-income-value { display: block; font-size: clamp(13px,3.5vw,20px); font-variant-numeric: tabular-nums; color: var(--primary-color); overflow-wrap: anywhere; }
+.tax-scale-title { color: var(--text-muted); font-size: 11px; font-weight: 700; text-align: center; }
+.tax-income-area { height: 136px; max-width: 108px; margin: auto; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 7px; overflow: hidden; background: var(--surface-subtle); }
+.tax-income-remainder { flex: 1; min-height: 0; background: var(--surface-subtle); }
+.tax-income-area .tax-column-stack { flex-shrink: 0; width: 100%; max-width: none; }
+.tax-income-area .tax-column-bar { border-radius: 0; }
+.tax-income-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 10px; color: var(--text-muted); }
+.tax-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.chart-dot.remainder { background: var(--surface-subtle); box-shadow: inset 0 0 0 1px var(--surface-border); }
+.tax-loss-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; font-size: 11px; color: var(--text-muted); padding: 8px; background: var(--bg-light); border-radius: 8px; }
+.tax-loss-note strong { color: var(--primary-color); font-size: 12px; }
+.tax-zoom-title { margin-top: 8px; }
+.tax-detail-plot { padding-top: 18px; --tax-plot-height: 145px; }
+.tax-detail-column { min-width: 0; }
+.tax-difference { grid-column: 2; grid-row: 1; min-width: 0; }
+.tax-difference-area { position: relative; height: var(--tax-plot-height); display: flex; align-items: center; justify-content: center; }
+.tax-difference-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tax-difference-path { fill: none; stroke: var(--accent-color); stroke-width: 1.4; stroke-dasharray: 3 2; }
+.tax-difference-callout { position: relative; text-align: center; width: 100%; padding: 5px 2px; background: var(--bg-white); color: var(--primary-color); }
+.tax-difference-callout span { display: block; font-size: 10px; line-height: 1.35; }
+.tax-difference-callout strong { display: block; font-size: clamp(12px,3.2vw,19px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tax-difference-callout .tax-difference-down { font-size: 20px; line-height: 1; color: var(--accent-color); }
+.result-grid.is-animated .tax-after { animation: tax-reduce .95s .65s cubic-bezier(.2,.65,.3,1) both; }
+.result-grid.is-animated .tax-after .tax-segment { animation: tax-segment-reduce .95s .65s cubic-bezier(.2,.65,.3,1) both; }
 @keyframes tax-reduce { from { height: var(--tax-start); } to { height: var(--tax-height); } }
-.result-grid.is-animated .tax-change { animation: result-enter .5s 1.35s both; }
+@keyframes tax-segment-reduce { from { height: var(--segment-start); } to { height: var(--segment-height); } }
+.result-grid.is-animated .tax-difference { animation: result-enter .45s 1.55s both; }
 .result-grid.is-animated .balance-area,.result-grid.is-animated .balance-line,.result-grid.is-animated .balance-point { animation: chart-reveal 1.3s .25s ease-out both; }
 @keyframes chart-reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes result-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .result-grid.is-animated .result-card { animation: result-enter .5s ease-out both; }
 .result-grid.is-animated .tax-card { animation-delay: .12s; }
 .result-grid.is-animated .balance-card { animation-delay: .24s; }
-.tax-column { min-width: 0; display: grid; grid-template-rows: 150px auto; gap: 8px; }
-.tax-column-area { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border-color); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--chart-grid) calc(25% - 1px) 25%); }
-.tax-column-stack { position: relative; width: 60%; max-width: 88px; }
+.tax-column-area { height: var(--tax-plot-height); display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border-color); background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--chart-grid) calc(25% - 1px) 25%); }
+.tax-column-stack { position: relative; width: 100%; max-width: 108px; }
 .tax-column-bar { height: 100%; display: flex; flex-direction: column-reverse; border-radius: 7px 7px 0 0; overflow: hidden; }
 .tax-segment { flex-shrink: 0; }
 .tax-segment.primary { background: var(--primary-color); }
 .tax-segment.accent { background: var(--accent-color); }
-.tax-column-value { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
-.tax-column-label { font-size: 11px; color: var(--text-muted); text-align: center; }
+.tax-column-value { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: clamp(10px,2.6vw,13px); font-variant-numeric: tabular-nums; }
+.tax-column-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 7px; }
 .tax-saving-summary { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; background: var(--bg-light); border-radius: 9px; padding: 12px; }
 .tax-saving-summary span { display: block; color: var(--text-muted); font-size: 11px; }
 .tax-saving-summary strong { display: block; color: var(--primary-color); font-size: clamp(16px, 2.6vw, 24px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -233,6 +256,7 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .teaser-frame { padding: 12px; border-radius: 14px; background: var(--bg-light); }
 .teaser-heading { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--primary-color); margin-bottom: 12px; }
 .teaser-heading h2 { font-size: 16px; }
+.teaser-description { margin: -4px auto 12px; max-width: 380px; font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.7; }
 .teaser-lock { width: 17px; height: 17px; flex-shrink: 0; color: var(--primary-color); }
 .teaser-frame .result-grid { grid-template-columns: minmax(0,1fr); grid-template-areas: "credit" "tax-chart"; gap: 8px; }
 .teaser-frame .result-card { padding: 12px; box-shadow: none; border: 0; border-radius: 10px; }
@@ -241,8 +265,15 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .teaser-frame .result-value small { font-size: 11px; margin-left: 3px; }
 .teaser-frame .result-description,.teaser-frame .chart-note,.teaser-frame .result-details { display: none; }
 .teaser-frame .chart-card { gap: 9px; }
-.teaser-frame .tax-column { grid-template-rows: 66px auto; }
-.teaser-frame .tax-plot { gap: 6px; padding-top: 16px; }
+.teaser-frame .tax-income-area { height: 70px; }
+.teaser-frame .tax-detail-plot { --tax-plot-height: 68px; }
+.teaser-frame .tax-comparison { gap: 6px; }
+.teaser-frame .tax-compare-grid { grid-template-columns: minmax(0,1fr) minmax(60px,.62fr) minmax(0,1fr); }
+.teaser-frame .tax-side-heading h5 { font-size: 10px; }
+.teaser-frame .tax-income-value { font-size: 13px; }
+.teaser-frame .tax-loss-note { padding: 5px; font-size: 10px; }
+.teaser-frame .tax-difference-callout strong { font-size: 12px; }
+.teaser-frame .tax-difference-callout span { font-size: 9px; }
 .teaser-frame .tax-column-value,.teaser-frame .tax-column-label { font-size: 10px; }
 .teaser-frame .chart-legend-row { font-size: 10px; flex-wrap: wrap; gap: 2px 5px; }
 .teaser-frame .tax-saving-summary { grid-template-columns: 1fr; padding: 7px; gap: 5px; }
@@ -250,9 +281,6 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .teaser-frame .tax-saving-summary strong { font-size: 15px; }
 .teaser-frame .tax-saving-summary > div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .teaser-frame .tax-compare-title { font-size: 11px; margin-top: 0; }
-.teaser-frame .tax-change { padding: 5px 8px; }
-.teaser-frame .tax-change strong { font-size: 15px; }
-.teaser-frame .tax-change span { font-size: 10px; }
 .extra-profile .question-grid + .question { margin-top: 28px; }
 .teaser-frame .result-card .preview-number { display: inline-block; width: var(--mask-width,2.5em); height: .72em; vertical-align: .03em; font-size: inherit; margin: 0; border-radius: .22em; background: linear-gradient(110deg, var(--banner-start), var(--banner-middle) 55%, var(--banner-end)); user-select: none; pointer-events: none; }
 .contact-questions { max-width: 400px; margin-inline: auto; }
