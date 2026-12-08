@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>休眠信用資産・節税シミュレーション | J.P.Returns</title>
+    <meta name="description" content="年収や借入状況から追加借入枠と節税額を参考試算します。">
+    <link rel="icon" href="/common/images/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/common/css/style_sim.css">
+</head>
+<body>
+    <header class="site-header">
+        <img src="/common/images/logo.png" alt="J.P.Returns株式会社" class="brand-logo">
+    </header>
+    <main class="sim-shell" id="sim-main">
+        <p id="sim-demo" class="demo-note" hidden></p>
+        <div id="sim-banner"></div>
+        <ol id="sim-phases" class="phase-bar" aria-label="診断の進行状況"></ol>
+        <ol id="sim-steps" class="step-bar" aria-label="入力ステップ"></ol>
+        <section id="sim-content" aria-live="polite"></section>
+        <form id="investment-form" novalidate>
+            <div id="step-fields"></div>
+            <p id="submit-error" class="error-text-message" role="alert" hidden></p>
+            <div class="form-nav" id="step-nav">
+                <button type="button" class="button button--secondary" id="btn-prev"></button>
+                <button type="button" class="button button--primary" id="btn-next"></button>
+            </div>
+        </form>
+    </main>
+    <footer id="sim-footer"></footer>
+    <script src="/common/js/question_sim.js"></script>
+    <script src="/common/js/script_sim.js"></script>
+</body>
+</html>

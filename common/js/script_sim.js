@@ -1,0 +1,862 @@
+// sim専用。step・既存チャットボットの状態、CSS、送信先を共有しない。
+(() => {
+    'use strict';
+    const copy = SIM_COPY, config = SIM_CONFIG, model = config.model;
+    const appointment = SIM_APPOINTMENT;
+    const timeSlots = [...appointment.timeSlots, appointment.other];
+    const params = new URLSearchParams(location.search);
+    const preview = params.has('preview');
+    const demo = preview || !config.gasUrl.trim();
+    const state = {
+        screen: 'diagnosis', index: 0, answers: {}, result: null,
+        sessionId: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        appointments: appointment.preferences.map(() => ({ date: '', time: '', other: '' }))
+    };
+    let busy = false;
+    const completed = new Set();
+    const byId = id => document.getElementById(id);
+    const form = byId('investment-form'), fields = byId('step-fields'), content = byId('sim-content');
+    const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
+    const appointmentQuestions = SIM_STEPS.flatMap(s => s.questions);
+
+    // DOM部品・計測
+    function node(tag, cls = '', text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        return el;
+    }
+    function button(cls, text) {
+        const el = node('button', cls, text);
+        el.type = 'button';
+        return el;
+    }
+    function createError(cls = 'error-text-message') {
+        const el = node('p', cls);
+        el.setAttribute('role', 'alert');
+        el.hidden = true;
+        return el;
+    }
+    function showError(el, message = '') { el.textContent = message; el.hidden = !message; }
+    function decorativeIcon(cls, paths) {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        icon.setAttribute('class','decorative-icon ' + cls);
+        icon.setAttribute('aria-hidden','true');
+        icon.setAttribute('viewBox','0 0 24 24');
+        icon.innerHTML = paths; // 固定のSVG文字列のみ
+        return icon;
+    }
+    function formStep() { return state.screen === 'diagnosis' ? 'step' + (state.index + 1) : state.screen; }
+    function track(event, ids = {}) {
+        if (demo || !config.gtmId || !window.dataLayer) return;
+        window.dataLayer.push({ event, form_variant: location.pathname, form_step: formStep(),
+            question_id: null, button_id: null, link_id: null, ...ids });
+    }
+    function trackButton(id, questionId = null) { track('button_click', { button_id: id, question_id: questionId }); }
+    function trackComplete(id) {
+        if (completed.has(id)) return;
+        completed.add(id);
+        track('question_complete', { question_id: id });
+    }
+    function initTracking() {
+        if (demo || !/^GTM-[A-Z0-9]+$/.test(config.gtmId)) return;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+        const tag = node('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(config.gtmId);
+        document.head.append(tag);
+    }
+
+    // 回答・入力整形
+    function normalized(value, type) {
+        let v = String(value ?? '').trim();
+        if (['number','email','tel'].includes(type)) v = v.normalize('NFKC');
+        if (type === 'number') v = v.replace(/[,，\s]/g,'');
+        if (type === 'tel') {
+            v = v.replace(/[ー－‐\-\s]/g,'');
+            if (v.startsWith('+81')) v = '0' + v.slice(3);
+        }
+        return v;
+    }
+    function valid(q) {
+        if (q.type === 'pair') return q.inputs.every(input => !!normalized(state.answers[input.id], 'text'));
+        const v = normalized(state.answers[q.id], q.type);
+        if (!v) return !!q.optional;
+        if (q.type === 'choice') return q.options.includes(v);
+        if (q.type === 'number') return /^\d+(?:\.\d+)?$/.test(v) &&
+            Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= q.max &&
+            (!q.integer || Number.isInteger(Number(v)));
+        if (q.type === 'email') return /^[^\s@]+@(?:[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\.)+[A-Za-z]{2,}$/.test(v) && !v.includes('..');
+        if (q.type === 'tel') return /^0\d{9,10}$/.test(v) && !/^(.)\1+$/.test(v);
+        return v.length <= (q.maxLength || 120);
+    }
+    function answered(q) {
+        return valid(q) && (q.type === 'pair' || !!normalized(state.answers[q.id], q.type));
+    }
+    function currentQuestions() { return state.screen === 'contact' ? SIM_CONTACT : SIM_STEPS[state.index].questions; }
+    function refreshButton() {
+        next.disabled = busy || (state.screen === 'appointment' ? !validAppointments() : !currentQuestions().every(valid));
+        prev.disabled = busy;
+    }
+    function updateAnswer(q, id, value) {
+        state.answers[id] = value;
+        if (answered(q)) trackComplete(q.id);
+        showError(submitError);
+        refreshButton();
+    }
+    function inputControl(q, spec, error) {
+        const id = spec.id, type = q.type === 'pair' ? 'text' : q.type;
+        const wrap = node('div','input-wrap'), input = node('input');
+        input.id = 'answer-' + id;
+        input.name = id;
+        input.type = type === 'number' ? 'text' : type;
+        if (type === 'number') input.inputMode = q.integer ? 'numeric' : 'decimal';
+        input.autocomplete = spec.autocomplete || q.autocomplete || 'off';
+        input.placeholder = spec.placeholder || q.placeholder || '';
+        input.maxLength = type === 'number' ? 14 : spec.maxLength || q.maxLength || 120;
+        input.required = !q.optional;
+        input.setAttribute('aria-label', spec.label || q.label);
+        input.setAttribute('aria-describedby', error.id);
+        if (type === 'email') { input.autocapitalize = 'none'; input.spellcheck = false; }
+        input.value = state.answers[id] ?? '';
+        let composing = false;
+        function filled() {
+            const ok = q.type === 'pair' ? !!input.value.trim() : answered(q);
+            input.classList.toggle('is-filled', ok);
+            return ok;
+        }
+        function update(finish = false) {
+            if (finish) input.value = normalized(input.value, type);
+            updateAnswer(q, id, input.value);
+            const ok = filled();
+            const invalid = finish && !valid(q) && (q.type !== 'pair' || !ok);
+            input.classList.toggle('is-error', invalid);
+            input.setAttribute('aria-invalid', String(invalid));
+            if (finish) showError(error, valid(q) ? '' : copy.invalid);
+            else if (valid(q)) showError(error);
+        }
+        filled();
+        input.addEventListener('compositionstart', () => { composing = true; });
+        input.addEventListener('compositionend', () => { composing = false; update(document.activeElement !== input); });
+        input.addEventListener('input', () => { if (!composing) update(); });
+        input.addEventListener('change', () => { if (!composing) update(); });
+        input.addEventListener('blur', () => { composing = false; update(true); });
+        input.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            const all = [...fields.querySelectorAll('input')], i = all.indexOf(input);
+            input.blur();
+            if (all[i+1]) all[i+1].focus();
+            else if (!next.disabled) next.focus();
+        });
+        wrap.append(input);
+        if (q.unit) wrap.append(node('span','input-unit',q.unit));
+        return wrap;
+    }
+    function drawQuestion(q) {
+        const group = node('section','question');
+        group.dataset.questionId = q.id;
+        const title = node('h2','question-title',q.label);
+        title.append(node('span','field-badge' + (q.optional ? ' optional' : ''),q.optional ? copy.optional : copy.required));
+        group.append(title);
+        if (q.hint) group.append(node('p','field-hint',q.hint));
+        const error = createError();
+        error.id = 'error-' + q.id;
+        if (q.type === 'choice') {
+            const grid = node('div','answer-grid');
+            grid.setAttribute('role','group');
+            grid.setAttribute('aria-label',q.label);
+            const options = q.options.map(value => {
+                const el = button('choice',value);
+                const select = () => {
+                    const selected = state.answers[q.id] === value;
+                    el.classList.toggle('is-selected',selected);
+                    el.setAttribute('aria-pressed',String(selected));
+                };
+                el.onclick = () => {
+                    if (busy) return;
+                    trackButton('answer',q.id);
+                    updateAnswer(q,q.id,value);
+                    options.forEach(o => o.select());
+                };
+                select(); grid.append(el); return { select };
+            });
+            group.append(grid);
+        } else if (q.type === 'pair') {
+            const grid = node('div','answer-grid');
+            q.inputs.forEach(spec => grid.append(inputControl(q,spec,error)));
+            group.append(grid);
+        } else group.append(inputControl(q,q,error));
+        group.append(error);
+        return group;
+    }
+
+    // 参考試算（万円入力を円に変換）。実際の金融機関の審査基準ではない。
+    function salaryDeduction(yen) {
+        if (yen <= 2200000) return Math.min(yen,740000);
+        if (yen <= 3600000) return yen * .3 + 80000;
+        if (yen <= 6600000) return yen * .2 + 440000;
+        if (yen <= 8500000) return yen * .1 + 1100000;
+        return 1950000;
+    }
+    function basicDeduction(income) {
+        if (income <= 4890000) return 1040000;
+        if (income <= 6550000) return 670000;
+        if (income <= 23500000) return 620000;
+        if (income <= 24000000) return 480000;
+        if (income <= 24500000) return 320000;
+        if (income <= 25000000) return 160000;
+        return 0;
+    }
+    function incomeTax(taxable) {
+        const base = Math.floor(Math.max(0,taxable)/1000)*1000;
+        const brackets = [[40000000,.45,4796000],[18000000,.40,2796000],[9000000,.33,1536000],
+            [6950000,.23,636000],[3300000,.20,427500],[1950000,.10,97500],[0,.05,0]];
+        const [,rate,deduction] = brackets.find(([min]) => base >= min);
+        return Math.round(Math.max(0,base*rate-deduction)*1.021);
+    }
+    function calculate(answers) {
+        const yen = id => Number(normalized(answers[id],'number') || 0)*10000;
+        const income = yen('annual_income');
+        const existing = ['housing_loan_monthly','car_loan_monthly','other_loan_monthly'].reduce((sum,id)=>sum+yen(id),0);
+        const years = Math.max(0,Math.min(model.maxYears,model.finalAge-Number(answers.age)));
+        const monthly = years > 0 ? Math.max(0,income*model.repaymentRatio/12-existing) : 0;
+        const rate = model.annualInterest/12, months = years*12;
+        const credit = Math.floor((rate ? monthly*(1-Math.pow(1+rate,-months))/rate : monthly*months)/10000)*10000;
+        const salary = !['開業医','士業（独立）','自営業・フリーランス'].includes(answers.occupation);
+        const incomeBase = Math.max(0,income-(salary?salaryDeduction(income):0));
+        const insurance = income * model.socialInsuranceRatio;
+        const tax = loss => {
+            const total = Math.max(0,incomeBase-loss);
+            const incomeTaxYen = incomeTax(total-insurance-basicDeduction(total));
+            const residentDeduction = total > 25000000 ? 0 : total > 24500000 ? 150000 : total > 24000000 ? 290000 : model.residentBasicDeduction;
+            const residentTaxYen = Math.round(Math.max(0,total-insurance-residentDeduction)*model.residentRate);
+            return incomeTaxYen + residentTaxYen;
+        };
+        const before = tax(0), after = tax(model.taxLossYen);
+        return { credit_yen: Math.max(0,credit), tax_saving_yen: Math.max(0,before-after),
+            tax_before_yen: before, tax_after_yen: after, monthly_capacity_yen: Math.round(monthly),
+            existing_monthly_yen: Math.round(existing), years, income_type: salary ? copy.result.salaryBasis : copy.result.businessBasis };
+    }
+    const formatMoney = yen => (Math.round(yen/1000)/10).toLocaleString('ja-JP') + '万円';
+    function moneyValue(yen) {
+        const p = node('p','result-value',(Math.round(yen/1000)/10).toLocaleString('ja-JP'));
+        p.append(node('small','','万円'));
+        return p;
+    }
+    function detail(list,label,value) {
+        const row = node('div','result-row');
+        row.append(node('dt','',label),node('dd','',String(value)));
+        list.append(row);
+    }
+    function heading(title,description,eyebrow) {
+        const el = node('div','screen-heading');
+        if (eyebrow) el.append(node('p','eyebrow',eyebrow));
+        el.append(node('h2','',title));
+        if (description) el.append(node('p','',description));
+        return el;
+    }
+    function renderResult() {
+        const r = state.result, text = copy.result;
+        const grid = node('div','result-grid');
+        const credit = node('section','result-card');
+        credit.append(node('h3','',text.creditTitle),moneyValue(r.credit_yen),node('p','result-description',text.creditDescription));
+        const creditDetails = node('dl','result-details');
+        detail(creditDetails,text.repayment,formatMoney(r.monthly_capacity_yen));
+        detail(creditDetails,text.existing,formatMoney(r.existing_monthly_yen));
+        detail(creditDetails,text.period,r.years+'年');
+        credit.append(creditDetails);
+        const tax = node('section','result-card');
+        tax.append(node('h3','',text.taxTitle),moneyValue(r.tax_saving_yen),node('p','result-description',text.taxDescription));
+        const bars = node('div','tax-bars');
+        [[text.taxBefore,r.tax_before_yen],[text.taxAfter,r.tax_after_yen]].forEach(([label,value],i)=>{
+            const item = node('div'), dl = node('dl');
+            detail(dl,label,formatMoney(value));
+            const trackEl = node('div','track'), fill = node('div','fill'+(i?' after':''));
+            fill.style.width = (r.tax_before_yen ? Math.min(100,value/r.tax_before_yen*100) : 0)+'%';
+            trackEl.append(fill); item.append(dl,trackEl); bars.append(item);
+        });
+        tax.append(bars,node('p','result-description',text.taxLoss+'：'+formatMoney(model.taxLossYen)+'/年'));
+        const taxDetails = node('dl','result-details');
+        detail(taxDetails,text.incomeBasis,r.income_type);
+        tax.append(taxDetails);
+        grid.append(credit,tax);
+        const assumptions = node('details','result-assumptions');
+        const fillTemplate = (template,values) => template.replace(/\{(\w+)\}/g,(_,key)=>String(values[key]??''));
+        assumptions.append(node('summary','',text.detailTitle),
+            node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
+            node('p','',fillTemplate(text.assumptionTax,{insurance:model.socialInsuranceRatio*100})),
+            node('p','',text.assumptionLoss),node('p','',text.assumptionProfile));
+        const source = node('p'); const a = node('a','',text.taxSource);
+        a.href=text.taxSourceUrl;a.target='_blank';a.rel='noopener noreferrer';
+        a.onclick=()=>track('link_click',{link_id:'tax_reference'});source.append(a);assumptions.append(source);
+        const profile = node('details','result-assumptions');
+        profile.append(node('summary','',text.profile)); const list = node('dl','result-details');
+        appointmentQuestions.forEach(q=>{
+            const value=state.answers[q.id];
+            if (value!==undefined && String(value).trim()!=='') detail(list,q.label,value+(q.unit?' '+q.unit:''));
+        });
+        profile.append(list);
+        const cta = node('section','result-cta'), go = button('button button--primary',text.cta);
+        go.onclick=()=>{trackButton('request_consultation'); state.screen='contact'; render();};
+        const edit = button('button--text',text.edit);
+        edit.onclick=()=>{trackButton('edit');state.screen='diagnosis';state.index=0;render();};
+        cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go,edit);
+        content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),cta);
+    }
+    function renderContact() {
+        content.append(heading(copy.contact.title,copy.contact.description));
+        const r = state.result, summary=node('div','contact-summary');
+        summary.append(node('span','',copy.result.creditShort+'：'+formatMoney(r.credit_yen)),node('strong','',copy.result.taxShort+'：'+formatMoney(r.tax_saving_yen)+'/年'));
+        content.append(summary);
+        SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
+        const consent=node('p','consent'), privacy=node('a','',copy.contact.privacyText);
+        privacy.href=copy.contact.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
+        privacy.onclick=()=>track('link_click',{link_id:'privacy_policy'});
+        consent.append(privacy,document.createTextNode(copy.contact.consent));fields.append(consent);
+    }
+    function renderBanner() {
+        const wrap=byId('sim-banner');
+        wrap.replaceChildren();
+        if (state.screen==='result'||state.screen==='thanks') return;
+        const first=state.screen==='diagnosis'&&state.index===0;
+        if (first&&copy.banner.image) {
+            const image=node('img','banner-image');image.src=copy.banner.image;image.alt=copy.banner.title;
+            wrap.append(image);return;
+        }
+        const banner=node('div','sim-banner'+(first?'':' compact'));
+        if(first) banner.append(node('span','eyebrow',copy.banner.eyebrow));
+        banner.append(node('h1','',first?copy.banner.title:copy.banner.compact));
+        if(first) banner.append(node('p','',copy.banner.subtitle));
+        wrap.append(banner);
+    }
+    function renderProgress() {
+        const phases=byId('sim-phases'), steps=byId('sim-steps');
+        const phase=state.screen==='appointment'||state.screen==='thanks'?2:state.screen==='contact'?1:0;
+        phases.replaceChildren(...copy.phases.map((label,i)=>{
+            const li=node('li',i===phase&&state.screen!=='thanks'?'active':i<phase||state.screen==='thanks'?'completed':'',label);
+            if(i===phase&&state.screen!=='thanks') li.setAttribute('aria-current','step');
+            return li;
+        }));
+        steps.hidden=state.screen!=='diagnosis';steps.replaceChildren();
+        if(!steps.hidden) SIM_STEPS.forEach((s,i)=>{
+            const li=node('li',i===state.index?'active':i<state.index?'completed':'');
+            li.append(node('span','',i<state.index?'✓':String(i+1)),document.createTextNode(s.title));
+            if(i===state.index) li.setAttribute('aria-current','step');steps.append(li);
+        });
+    }
+    function renderThanks() {
+        content.append(heading(demo?copy.thanks.demoTitle:copy.thanks.title,demo?copy.thanks.demoDescription:copy.thanks.description));
+        const panel=node('section','panel'), list=node('dl','result-details');
+        panel.append(node('h3','',copy.thanks.details));
+        appointment.preferences.forEach((pref,i)=>detail(list,pref.label,formatAppointment(state.appointments[i],true)));
+        panel.append(list);content.append(panel);
+    }
+    function render() {
+        content.replaceChildren();fields.replaceChildren();showError(submitError);
+        renderBanner();renderProgress();
+        form.hidden=state.screen==='result'||state.screen==='thanks';
+        prev.hidden=state.screen==='appointment'||(state.screen==='diagnosis'&&state.index===0);
+        prev.textContent=copy.back;
+        if(state.screen==='diagnosis') {
+            const step=SIM_STEPS[state.index], last=state.index===SIM_STEPS.length-1;
+            if(step.description) fields.append(node('p','optional-description',step.description));
+            if(step.title==='借入状況') {
+                const zero=button('button button--secondary debt-zero',copy.noDebt);
+                zero.onclick=()=>{
+                    trackButton('no_debt');
+                    step.questions.forEach(q=>updateAnswer(q,q.id,'0'));
+                    render();
+                };fields.append(zero);
+            }
+            step.questions.forEach(q=>fields.append(drawQuestion(q)));
+            next.textContent=last?copy.calculate:copy.next;
+        } else if(state.screen==='result') renderResult();
+        else if(state.screen==='contact') { renderContact();next.textContent=copy.contact.submit; }
+        else if(state.screen==='appointment') {
+            content.append(heading(copy.appointment.title,copy.appointment.description));
+            drawAppointmentPicker(fields);next.textContent=appointment.submitButtonText;
+        } else renderThanks();
+        if(!form.hidden) refreshButton();
+        window.scrollTo({top:0,behavior:'instant'});
+    }
+
+    // 専用GASへの二段階送信。レスポンスのstatusを確認し、送信先未設定時はデモ動作。
+    function leadPayload() {
+        const data = {};
+        appointmentQuestions.forEach(q=>{
+            const value=normalized(state.answers[q.id],q.type);
+            data[q.id]=value===''?'':q.type==='number'?Number(value):value;
+        });
+        for(const q of SIM_CONTACT) {
+            if(q.inputs) q.inputs.forEach(input=>{data[input.id]=normalized(state.answers[input.id],'text');});
+            else data[q.id]=normalized(state.answers[q.id],q.type);
+        }
+        const utm={};
+        ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','yclid','fbclid'].forEach(key=>{
+            if(params.has(key)) utm[key]=params.get(key);
+        });
+        return {...data,...state.result,...utm,simulation_model:model.version,final_consent_given:true};
+    }
+    async function submit(additional) {
+        if(busy) return;
+        busy=true; const label=next.textContent;
+        next.textContent=copy.sending;fields.inert=true;refreshButton();showError(submitError);
+        try {
+            if(!demo) {
+                const payload={...(additional?appointmentPayload():leadPayload()),'Session ID':state.sessionId,form_variant:location.pathname};
+                if(additional) payload.isAdditionalData=true;
+                const response=await fetch(config.gasUrl,{method:'POST',mode:'cors',cache:'no-cache',
+                    headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+                const result=await response.json();
+                if(!response.ok||result.status!=='success') throw new Error('Submission not confirmed');
+            }
+            state.screen=additional?'thanks':'appointment';
+        } catch(e) {
+            showError(submitError,copy.sendError);
+            return;
+        } finally {
+            busy=false;fields.inert=false;next.textContent=label;refreshButton();
+        }
+        render();
+    }
+    next.addEventListener('click',()=>{
+        if(busy||next.disabled||form.hidden) return;
+        if(state.screen==='diagnosis') {
+            if(!currentQuestions().every(valid)) return;
+            const last=state.index===SIM_STEPS.length-1;
+            trackButton(last?'calculate':'next');
+            if(last) { state.result=calculate(state.answers);state.screen='result'; }
+            else state.index++;
+            render();
+        } else if(state.screen==='contact'&&SIM_CONTACT.every(valid)) {
+            trackButton('request_material');return submit(false);
+        } else if(state.screen==='appointment'&&validAppointments()) {
+            trackButton('request_appointment');return submit(true);
+        } else showError(submitError,copy.invalid);
+    });
+    prev.addEventListener('click',()=>{
+        if(busy||prev.hidden) return;
+        trackButton('back');
+        if(state.screen==='contact') state.screen='result';
+        else if(state.screen==='diagnosis'&&state.index>0) state.index--;
+        render();
+    });
+    form.addEventListener('submit',e=>e.preventDefault());
+
+    // 共通モーダル・面談日時（既存stepのUIを独立実装として移植）
+    function openModal(dialog,closeButton) { document.body.classList.add('modal-open');dialog.showModal();closeButton.focus({preventScroll:true}); }
+    function closeModal(dialog,trigger) { if(!dialog.open)return;dialog.close();document.body.classList.remove('modal-open');trigger?.focus({preventScroll:true}); }
+    function bindModal(dialog,closeButton,onClose,questionId=()=>null) {
+        closeButton.setAttribute('aria-label','閉じる');
+        closeButton.onclick=()=>{if(dialog.open){trackButton('close_modal',questionId());onClose();}};
+        dialog.addEventListener('cancel',e=>{e.preventDefault();onClose();});
+        dialog.addEventListener('click',e=>{if(e.target===dialog)onClose();});
+    }
+    function jstNow() {
+        const utc = new Date(Date.now()+9*60*60*1000);
+        return new Date(utc.getUTCFullYear(),utc.getUTCMonth(),utc.getUTCDate(),utc.getUTCHours(),utc.getUTCMinutes());
+    }
+    const weekdays = '日月火水木金土';
+
+    function appointmentToday() {
+        const d = jstNow();
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
+    function dayString(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function parseAppointmentDate(value) {
+        const parts = String(value || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(n => !Number.isInteger(n))) return null;
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+        return dayString(date) === value ? date : null;
+    }
+
+    function shortDate(date) {
+        return (date.getMonth() + 1) + '月' + date.getDate() + '日';
+    }
+
+    function availableTime(date, time) {
+        const today = appointmentToday();
+        if (!date || date < today) return false;
+        if (date > today || time === appointment.other.value) return true;
+        const hour = parseInt(time, 10);
+        return Number.isFinite(hour) && jstNow().getHours() < hour;
+    }
+
+    // 前半・最終Thanks共通の日時表記
+    function formatAppointment(value, includeYear = false) {
+        const date = parseAppointmentDate(value.date);
+        if (!date) return appointment.unselected;
+        const day = (includeYear ? date.getFullYear() + '年' : '') + shortDate(date) +
+            '（' + weekdays[date.getDay()] + '）';
+        if (!value.time) return day + ' ' + appointment.unselected;
+        const slot = timeSlots.find(item => item.value === value.time);
+        const time = value.time === appointment.other.value
+            ? (includeYear ? value.other : value.other.trim() || appointment.missingTime)
+            : slot?.label || value.time;
+        return day + (includeYear ? '' : ' ') + time;
+    }
+
+    function duplicateAppointment(a, b) {
+        if (!a.date || !a.time || a.date !== b.date || a.time !== b.time) return false;
+        if (a.time !== appointment.other.value) return true;
+        return !!a.other.trim() && !!b.other.trim() &&
+            a.other.trim().normalize('NFKC') === b.other.trim().normalize('NFKC');
+    }
+
+    function validAppointments() {
+        return state.appointments.every(value =>
+            timeSlots.some(slot => slot.value === value.time) &&
+            availableTime(parseAppointmentDate(value.date), value.time) &&
+            (value.time !== appointment.other.value || !!value.other.trim())) &&
+            !duplicateAppointment(...state.appointments);
+    }
+
+    // 送信時だけ既存GASのキーに変換する。
+    function appointmentPayload() {
+        const payload = {};
+        appointment.preferences.forEach(({ key }, i) => {
+            const { date, time, other } = state.appointments[i];
+            payload[key + '_date'] = date;
+            payload[key + '_time'] = time;
+            if (time === appointment.other.value) payload[key + '_time_other'] = other;
+        });
+        return payload;
+    }
+
+    function drawAppointmentPicker(panel) {
+        const prefs = appointment.preferences;
+        let appointmentWeek = 0;
+        let preferredIndex = null;
+        let pendingOtherDate = '';
+        let cells = [];
+        const info = appointment.consultation;
+        const consultation = node('section', 'appointment-consultation');
+        consultation.append(node('h2', 'consultation-title', info.title),
+            node('p', 'consultation-description', info.description));
+        panel.append(consultation, node('h2', 'appointment-title', appointment.title));
+
+        const summary = node('div', 'appointment-summary');
+        const error = createError('error-text-message appointment-error');
+
+        // ネイティブdialogで背景操作・フォーカス移動をブラウザに任せる。
+        const dialog = node('dialog', 'modal modal--appointment');
+        dialog.id = 'appointment-dialog';
+        dialog.setAttribute('aria-label', appointment.title);
+        const close = button('modal-close', '');
+        const body = node('div', 'modal-body');
+        const calendar = node('div', 'appointment-calendar');
+        const scroller = node('div', 'appointment-table-scroll');
+        const otherField = node('div', 'appointment-other');
+        const otherLabel = node('label', 'appointment-subtitle', appointment.other.title);
+        otherLabel.htmlFor = 'appointment-other-input';
+        const otherInput = node('input');
+        otherInput.id = 'appointment-other-input';
+        otherInput.type = 'text';
+        otherInput.autocomplete = 'off';
+        otherInput.placeholder = appointment.other.placeholder;
+        const otherError = createError();
+        otherError.id = 'appointment-other-error';
+        otherInput.setAttribute('aria-describedby', otherError.id);
+        const confirm = button('button button--primary appointment-other-confirm', appointment.other.confirm);
+        otherField.append(otherLabel, otherInput, otherError, confirm);
+        otherField.hidden = true;
+        body.append(calendar, otherField);
+        dialog.append(close, body);
+        panel.append(summary, error, dialog);
+
+        const summaryRows = prefs.map((pref, index) => {
+            const row = button('appointment-summary-row', '');
+            row.setAttribute('aria-haspopup', 'dialog');
+            row.setAttribute('aria-controls', dialog.id);
+            const value = node('span', 'appointment-summary-value');
+            row.append(node('span', 'appointment-summary-label', pref.label), value,
+                decorativeIcon('appointment-summary-icon', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'));
+            row.onclick = () => openCalendar(index);
+            summary.append(row);
+            return { row, value };
+        });
+
+        function updateSummary() {
+            state.appointments.forEach((selected, index) => {
+                const { row, value } = summaryRows[index];
+                value.textContent = formatAppointment(selected);
+                row.classList.toggle('is-filled', !!selected.date && !!selected.time);
+            });
+            const duplicate = duplicateAppointment(...state.appointments);
+            showError(error, duplicate ? appointment.duplicateMessage : '');
+        }
+
+        function cellState(date, time, index, blocked) {
+            if (index >= 0 && index !== preferredIndex) return 'occupied';
+            if (index === preferredIndex && !pendingOtherDate) return 'selected';
+            if (pendingOtherDate === date && time === appointment.other.value) return 'pending';
+            return blocked ? 'blocked' : 'available';
+        }
+
+        function updateSelectedCells() {
+            cells.forEach(({ el, day, date, slot }) => {
+                const index = state.appointments.findIndex(value => value.date === date && value.time === slot.value);
+                const blocked = !availableTime(day, slot.value);
+                const status = cellState(date, slot.value, index, blocked);
+                const selected = status === 'selected' || status === 'pending';
+                const occupied = status === 'occupied';
+                let label = date + ' ' + slot.label;
+                let mark = blocked ? '―' : '○';
+                if (status === 'selected' || occupied) {
+                    mark = String(index + 1);
+                    label += '（' + prefs[index].label + '・選択済み）';
+                } else {
+                    if (status === 'pending') mark = String(preferredIndex + 1);
+                    if (blocked) label += '（選択不可）';
+                }
+                el.textContent = mark;
+                el.classList.toggle('is-selected', selected);
+                el.classList.toggle('is-occupied', occupied);
+                el.disabled = occupied || blocked;
+                el.setAttribute('aria-pressed', String(selected));
+                el.setAttribute('aria-label', label);
+            });
+        }
+
+        const viewport = window.visualViewport;
+        function updateViewport() {
+            if (!dialog.open) return;
+            if (viewport) {
+                dialog.style.setProperty('--appointment-viewport-height', viewport.height + 'px');
+                dialog.style.setProperty('--appointment-viewport-top', viewport.offsetTop + 'px');
+            }
+            if (document.activeElement === otherInput) {
+                const rect = otherInput.getBoundingClientRect();
+                const bounds = body.getBoundingClientRect();
+                if (rect.bottom > bounds.bottom - 12 || rect.top < bounds.top + 12) {
+                    body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
+                }
+            }
+        }
+
+        function setOtherError(message = '') {
+            showError(otherError, message);
+            otherInput.classList.toggle('is-error', !!message);
+        }
+
+        function openCalendar(index) {
+            if (busy || dialog.open) return;
+            trackButton('open_calendar', prefs[index].key);
+            preferredIndex = index;
+            pendingOtherDate = '';
+            otherField.hidden = true;
+            otherInput.value = '';
+            setOtherError();
+            const selected = state.appointments[index];
+            const date = parseAppointmentDate(selected.date);
+            const today = appointmentToday();
+            const days = date ? (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+                Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000 : 0;
+            appointmentWeek = Math.max(0, Math.floor(days / 7));
+            renderCalendar();
+            openModal(dialog, close);
+            viewport?.addEventListener('resize', updateViewport);
+            viewport?.addEventListener('scroll', updateViewport);
+            body.scrollTop = 0;
+            updateViewport();
+            // 開いた時点で選択済みの枠が見える位置に合わせる。
+            const selectedCell = cells.find(({ el }) => el.classList.contains('is-selected'))?.el;
+            if (selectedCell) {
+                const rect = selectedCell.getBoundingClientRect();
+                const bounds = body.getBoundingClientRect();
+                if (rect.bottom > bounds.bottom || rect.top < bounds.top) {
+                    body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
+                }
+            }
+        }
+
+        function closeCalendar() {
+            if (!dialog.open) return;
+            const index = preferredIndex;
+            preferredIndex = null;
+            pendingOtherDate = '';
+            viewport?.removeEventListener('resize', updateViewport);
+            viewport?.removeEventListener('scroll', updateViewport);
+            closeModal(dialog, summaryRows[index]?.row);
+            dialog.style.removeProperty('--appointment-viewport-height');
+            dialog.style.removeProperty('--appointment-viewport-top');
+        }
+
+        function saveSelection(date, time, other = '') {
+            if (preferredIndex === null || busy) return;
+            if (!availableTime(parseAppointmentDate(date), time)) {
+                updateSelectedCells();
+                return;
+            }
+            state.appointments[preferredIndex] = { date, time, other };
+            trackComplete(prefs[preferredIndex].key);
+            showError(submitError);
+            updateSummary();
+            closeCalendar();
+            refreshButton();
+        }
+
+        function selectSlot(el, date, slot) {
+            if (busy || el.disabled || preferredIndex === null) return;
+            trackButton('answer', prefs[preferredIndex].key);
+            if (slot.value !== appointment.other.value) {
+                saveSelection(date, slot.value);
+                return;
+            }
+            const selected = state.appointments[preferredIndex];
+            if (pendingOtherDate !== date) {
+                otherInput.value = selected.date === date && selected.time === appointment.other.value
+                    ? selected.other : '';
+            }
+            pendingOtherDate = date;
+            setOtherError();
+            otherField.hidden = false;
+            confirm.disabled = !otherInput.value.trim();
+            updateSelectedCells();
+            otherInput.focus({ preventScroll: true });
+            body.scrollTop = body.scrollHeight;
+            updateViewport();
+        }
+
+        otherInput.addEventListener('input', () => {
+            confirm.disabled = !otherInput.value.trim();
+            setOtherError();
+        });
+        confirm.onclick = () => {
+            if (preferredIndex === null || !pendingOtherDate || confirm.disabled || busy) return;
+            trackButton('confirm_other_time', prefs[preferredIndex].key);
+            const value = otherInput.value.trim();
+            if (!value) return;
+            if (duplicateAppointment({ date: pendingOtherDate, time: appointment.other.value, other: value },
+                state.appointments[1 - preferredIndex])) {
+                setOtherError(appointment.duplicateMessage);
+                return;
+            }
+            saveSelection(pendingOtherDate, appointment.other.value, value);
+        };
+        otherInput.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!confirm.disabled) confirm.onclick();
+        });
+        bindModal(dialog, close, closeCalendar, () => prefs[preferredIndex]?.key);
+
+        const weekNav = node('div', 'appointment-week-nav');
+        const back = button('button button--secondary button--week', '‹ 前の一週間');
+        const forward = button('button button--secondary button--week', '次の一週間 ›');
+        function changeWeek(delta) {
+            if (busy || appointmentWeek + delta < 0 || preferredIndex === null) return;
+            trackButton(delta < 0 ? 'previous_week' : 'next_week', prefs[preferredIndex].key);
+            appointmentWeek += delta;
+            renderCalendar();
+            (delta < 0 && !back.disabled ? back : forward).focus({ preventScroll: true });
+        }
+        back.onclick = () => changeWeek(-1);
+        forward.onclick = () => changeWeek(1);
+        weekNav.append(back, forward);
+        calendar.append(weekNav, scroller, node('p', 'appointment-table-legend', appointment.legend));
+
+        // 週の変更時は日時表のみ再生成する。
+        function renderCalendar() {
+            back.disabled = appointmentWeek === 0;
+            cells = [];
+            const start = appointmentToday();
+            start.setDate(start.getDate() + appointmentWeek * 7);
+            const dates = Array.from({ length: 7 }, (_, i) => {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                return d;
+            });
+            const table = node('table', 'appointment-table');
+            table.setAttribute('aria-label', 'ご相談希望日時');
+            const columns = node('colgroup');
+            columns.append(node('col', 'appointment-time-column'));
+            const dayColumns = node('col');
+            dayColumns.span = 7;
+            columns.append(dayColumns);
+            table.append(columns);
+            const thead = table.createTHead();
+            const monthRow = thead.insertRow();
+            const corner = node('th', 'appointment-time-heading', '時間');
+            corner.rowSpan = 2;
+            corner.scope = 'col';
+            monthRow.append(corner);
+            // 月・年をまたぐ週は、対応する日付の列数で月見出しを分割する。
+            dates.forEach(day => {
+                const month = day.getFullYear() + '年' + (day.getMonth() + 1) + '月';
+                const previous = monthRow.lastElementChild;
+                if (previous?.textContent === month) previous.colSpan++;
+                else {
+                    const th = node('th', 'appointment-month', month);
+                    th.colSpan = 1;
+                    monthRow.append(th);
+                }
+            });
+            const head = thead.insertRow();
+            dates.forEach(day => {
+                const th = node('th', day.getDay() === 0 ? 'sunday' : day.getDay() === 6 ? 'saturday' : '');
+                th.scope = 'col';
+                th.append(node('span', 'appointment-date-number', String(day.getDate())),
+                    node('span', 'appointment-date-weekday', '(' + weekdays[day.getDay()] + ')'));
+                head.append(th);
+            });
+            const body = table.createTBody();
+            timeSlots.forEach(slot => {
+                const row = body.insertRow();
+                const time = node('th', 'appointment-time-heading', slot.label);
+                time.scope = 'row';
+                row.append(time);
+                dates.forEach(day => {
+                    const date = dayString(day);
+                    const cell = row.insertCell();
+                    const el = button('appointment-cell', '');
+                    el.dataset.date = date;
+                    el.dataset.time = slot.value;
+                    el.onclick = () => selectSlot(el, date, slot);
+                    cells.push({ el, day, date, slot });
+                    cell.append(el);
+                });
+            });
+            scroller.replaceChildren(table);
+            scroller.scrollLeft = 0;
+            updateSelectedCells();
+        }
+
+        updateSummary();
+        refreshButton();
+    }
+
+
+    // preview=step1〜step5/result/contact/appointment/thanks。デモデータのみ。
+    function initializePreview() {
+        if(!preview) return;
+        const target=params.get('preview')||'step1';
+        const sample={annual_income:'1200',age:'38',housing_loan_monthly:'8',car_loan_monthly:'0',other_loan_monthly:'0',
+            occupation:'会社員（上場企業）',savings:'1000',retirement_allowance:'1500',
+            investment_amount:'500',employer:'株式会社サンプル',years_employed:'12',
+            last_name:'山田',first_name:'太郎',email_address:'preview@example.invalid',phone_number:'09012345678'};
+        const match=/^step([1-5])$/.exec(target);
+        if(match) {
+            state.index=Number(match[1])-1;
+            SIM_STEPS.slice(0,state.index).flatMap(s=>s.questions).forEach(q=>{state.answers[q.id]=sample[q.id];});
+            return;
+        }
+        if(!['result','contact','appointment','thanks'].includes(target)) return;
+        state.answers={...sample};state.result=calculate(state.answers);state.screen=target;
+        if(target==='thanks') state.appointments=appointment.preferences.map((_,i)=>{
+            const date=appointmentToday();date.setDate(date.getDate()+i+1);
+            return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
+        });
+    }
+    byId('sim-demo').hidden=!demo;byId('sim-demo').textContent=copy.demo;
+    byId('sim-footer').append(node('p','',copy.footer.company),node('p','',copy.footer.copyright));
+    initTracking();initializePreview();render();track('form_view');
+})();
