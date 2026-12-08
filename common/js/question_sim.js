@@ -205,12 +205,12 @@ const SIM_STEPS = [
             "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "医師", "士業（弁護士、税理士等）", "その他"
         ] }
     ] },
-    { title: "追加情報", description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
+    { title: "追加情報", columns: 2, description: "より精度の高い個別診断に役立つ情報です。分からない項目は空欄のまま進めます。", questions: [
         { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
         { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
         { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
-        { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
         { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
+        { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
         SIM_EXPECTATIONS
     ] }
 ];
