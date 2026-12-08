@@ -76,12 +76,13 @@ const STEPS = [
             id: "assets", item: "保有金融資産", question: "ご保有金融資産は？",
             answer_method: "single-choice", columns: 2,
             options: [
-                { label: "100万円未満", value: "0～99万" },
+                { label: "～99万円", value: "0～99万" },
                 { label: "100万円～", value: "100～499万" },
                 { label: "500万円〜", value: "500〜999万" },
                 { label: "1000万円〜", value: "1000〜2999万" },
                 { label: "3000万円〜", value: "3000〜4999万" },
-                { label: "5000万円〜", value: "5000〜9999万" }
+                { label: "5000万円〜", value: "5000〜9999万" },
+                { label: "1億円〜", value: "10000万〜" }
             ]
         },
         {
