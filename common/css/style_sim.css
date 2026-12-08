@@ -20,7 +20,7 @@
     --step-line-gap: 2px;
 
     --primary-hover-color: color-mix(in srgb, var(--primary-color) 86%, black);
-    --accent-ink: color-mix(in srgb, var(--accent-color) 76%, var(--text-dark));
+    --accent-ink: color-mix(in srgb, var(--accent-color) 58%, var(--text-dark));
     --bg-light: color-mix(in srgb, var(--accent-color) 9%, white);
     --page-bg: color-mix(in srgb, var(--accent-color) 4%, white);
     --surface-subtle: color-mix(in srgb, var(--primary-color) 5%, white);
