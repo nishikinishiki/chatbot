@@ -1,11 +1,11 @@
 @charset "UTF-8";
 :root {
     /* 配色の原色はこの2色。以下のUIカラーは原色・ニュートラルから派生。 */
-    --primary-color: #3d4654;
-    --accent-color: #7c8da6;
-    --banner-start: #dbe9f1;
-    --banner-middle: #eef1f7;
-    --banner-end: #dce2f0;
+    --primary-color: #47465f;
+    --accent-color: #7768a5;
+    --banner-start: #d3eafc;
+    --banner-middle: #e8efff;
+    --banner-end: #e0ddfa;
 
     --bg-white: #ffffff;
     --text-dark: #292b36;
@@ -37,12 +37,12 @@
     --optional-ink: var(--text-muted);
 }
 /* プレビューで比較する配色候補。採用時は :root の2色とバナーを更新する。 */
-:root[data-theme="lavender"] {
-    --primary-color: #47465f;
-    --accent-color: #7768a5;
-    --banner-start: #d3eafc;
-    --banner-middle: #e8efff;
-    --banner-end: #e0ddfa;
+:root[data-theme="mist"] {
+    --primary-color: #3d4654;
+    --accent-color: #7c8da6;
+    --banner-start: #dbe9f1;
+    --banner-middle: #eef1f7;
+    --banner-end: #dce2f0;
 }
 :root[data-theme="mauve"] {
     --primary-color: #514657;
@@ -225,23 +225,39 @@ input { min-width: 0; width: 100%; padding: 14px 12px; border: 1px solid var(--b
 .result-cta h3 { font-size: 18px; }
 .result-cta p { font-size: 13px; color: var(--text-muted); margin: 10px 0 17px; }
 .result-cta .button { width: 100%; }
-.result-teaser { max-width: 630px; margin: 0 auto; }
-.teaser-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 7px; }
-.teaser-frame { position: relative; isolation: isolate; overflow: hidden; height: clamp(230px, 49vw, 310px); border-radius: 16px; background: var(--bg-light); }
-.teaser-frame .result-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "credit tax" "repayment tax-chart" "balance balance"; gap: 8px; padding: 10px; filter: blur(6px); opacity: .72; pointer-events: none; user-select: none; }
-.teaser-frame .metric-card { padding: 14px; }
-.teaser-frame .metric-card h3 { font-size: 12px; }
-.teaser-frame .result-value { font-size: clamp(22px,6vw,38px); }
-.teaser-frame .result-description { display: none; }
-.teaser-frame .chart-card { gap: 8px; padding: 14px; }
-.teaser-frame .chart-card h3 { font-size: 12px; }
-.teaser-frame .donut-chart { width: min(110px, 80%); }
-.teaser-frame .tax-column { grid-template-rows: 85px auto; }
-.teaser-overlay { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px; background: linear-gradient(180deg, color-mix(in srgb,var(--bg-white) 28%,transparent), color-mix(in srgb,var(--bg-white) 86%,transparent)); color: var(--text-dark); }
-.teaser-overlay h2 { font-size: 21px; }
-.teaser-overlay p { font-size: 12px; color: var(--text-muted); }
-.teaser-overlay .teaser-unlock { color: var(--primary-color); font-weight: 700; font-size: 13px; }
-.teaser-lock { width: 32px; height: 32px; color: var(--primary-color); margin-bottom: 3px; }
+.result-teaser { max-width: 480px; margin: 30px auto 0; }
+.teaser-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 8px; }
+.teaser-frame { padding: 12px; border-radius: 14px; background: var(--bg-light); }
+.teaser-heading { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--primary-color); margin-bottom: 12px; }
+.teaser-heading h2 { font-size: 16px; }
+.teaser-lock { width: 17px; height: 17px; flex-shrink: 0; color: var(--primary-color); }
+.teaser-frame .result-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "credit tax" "repayment tax-chart" "balance balance"; gap: 8px; }
+.teaser-frame .result-card { padding: 12px; box-shadow: none; border: 0; border-radius: 10px; }
+.teaser-frame .result-card h3 { font-size: 12px; line-height: 1.5; }
+.teaser-frame .result-value { font-size: clamp(20px,5vw,29px); margin: 9px 0 3px; }
+.teaser-frame .result-value small { font-size: 11px; margin-left: 3px; }
+.teaser-frame .result-description,.teaser-frame .chart-note,.teaser-frame .result-details { display: none; }
+.teaser-frame .chart-card { gap: 9px; }
+.teaser-frame .donut-chart { width: min(100px, 80%); }
+.teaser-frame .donut-center strong { font-size: 21px; }
+.teaser-frame .donut-center span { font-size: 9px; margin-top: 2px; }
+.teaser-frame .tax-column { grid-template-rows: 80px auto; }
+.teaser-frame .tax-plot { gap: 6px; padding-top: 16px; }
+.teaser-frame .tax-column-value,.teaser-frame .tax-column-label { font-size: 10px; }
+.teaser-frame .chart-legend-row { font-size: 10px; flex-wrap: wrap; gap: 2px 5px; }
+.teaser-frame .tax-saving-summary { grid-template-columns: 1fr; padding: 7px; gap: 5px; }
+.teaser-frame .tax-saving-summary span { font-size: 10px; }
+.teaser-frame .tax-saving-summary strong { font-size: 15px; }
+.teaser-frame .tax-saving-summary > div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.teaser-frame .balance-svg { max-height: 115px; }
+.preview-number { display: inline-block; filter: blur(3.5px); user-select: none; pointer-events: none; }
+.teaser-unlock { margin-top: 12px; font-size: 12px; color: var(--primary-color); font-weight: 700; text-align: center; }
+@media (max-width: 360px) {
+    .teaser-frame { padding: 8px; }
+    .teaser-frame .result-card { padding: 9px; }
+    .teaser-frame .result-card h3 { font-size: 11px; }
+    .teaser-frame .result-value { font-size: 19px; }
+}
 .decorative-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #sim-footer { color: var(--text-muted); font-size: 11px; text-align: center; padding: 20px; border-top: 1px solid var(--surface-border); }
 .sim-footer-copyright { display: block; margin-top: 5px; font-size: 11px; }
