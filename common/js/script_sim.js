@@ -98,7 +98,6 @@
         if (!v) return !!q.optional;
         if (q.type === 'choice') return q.options.includes(v);
         if (q.type === 'date') return !!parseAppointmentDate(v) && v >= '1900-01-01' && v <= dayString(appointmentToday());
-        if (q.type === 'month') return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= '1900-01' && v <= dayString(appointmentToday()).slice(0,7);
         if (q.type === 'number') return /^\d+(?:\.\d+)?$/.test(v) &&
             Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= q.max &&
             (!q.integer || Number.isInteger(Number(v)));
@@ -150,9 +149,9 @@
         input.name = id;
         input.type = type === 'number' ? 'text' : type;
         if (type === 'number') input.inputMode = q.integer ? 'numeric' : 'decimal';
-        if (type === 'date' || type === 'month') {
-            input.min = type === 'date' ? '1900-01-01' : '1900-01';
-            input.max = type === 'date' ? dayString(appointmentToday()) : dayString(appointmentToday()).slice(0,7);
+        if (type === 'date') {
+            input.min = '1900-01-01';
+            input.max = dayString(appointmentToday());
         }
         input.autocomplete = spec.autocomplete || q.autocomplete || 'off';
         input.placeholder = spec.placeholder || q.placeholder || '';
@@ -187,17 +186,17 @@
         }
         function update(finish = false) {
             if (finish) input.value = normalized(input.value, type);
-            else beginEdit();
             input.dataset.committed = String(finish);
             updateAnswer(q, id, input.value, finish);
-            syncInput(finish);
+            if (finish) syncInput(true);
+            else beginEdit();
             if (finish) showError(error, valid(q) ? '' : copy.invalid);
         }
         syncInput();
         input.addEventListener('compositionstart', () => { composing = true; beginEdit(); });
         input.addEventListener('compositionend', () => { composing = false; update(document.activeElement !== input); });
         input.addEventListener('input', () => { if (!composing) update(); });
-        input.addEventListener('change', () => { if (!composing && (type === 'date' || type === 'month' || document.activeElement !== input)) update(true); });
+        input.addEventListener('change', () => { if (!composing && (type === 'date' || document.activeElement !== input)) update(true); });
         input.addEventListener('blur', () => { composing = false; update(true); });
         input.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
@@ -250,9 +249,9 @@
                     const answer = multi ? (selected.includes(value) ? selected.filter(v=>v!==value) : [...selected,value])
                         : q.optional && state.answers[q.id] === value ? '' : value;
                     updateAnswer(q,q.id,answer);
-                    options.forEach(o => o.select());
+                    options.forEach(select => select());
                 };
-                select(); grid.append(el); return { select };
+                select(); grid.append(el); return select;
             });
             group.append(grid);
         } else if (q.type === 'pair') {
@@ -385,8 +384,8 @@
         const share = (value, scale) => (scale > 0 ? value / scale * 100 : 0) + '%';
         const rows = [{ label: text.taxBefore, taxes: before }, { label: text.taxAfter, taxes: after }];
         const chart = node('div','tax-comparison');
-        const heads = node('div','tax-compare-grid tax-compare-heads');
-        const incomePlot = node('div','tax-compare-grid tax-income-plot');
+        const heads = node('div','tax-compare-grid');
+        const incomePlot = node('div','tax-compare-grid');
         const taxPlot = node('div','tax-compare-grid tax-detail-plot');
         function taxStack(taxes, scale, index) {
             const stack = node('div','tax-column-stack' + (index ? ' tax-after' : ' tax-before'));
@@ -411,13 +410,9 @@
             const head = node('div','tax-side-heading'+position);
             head.append(node('h5','',label),node('span','tax-income-label',text.taxAnnualIncome),node('strong','tax-income-value',formatMoney(income)));
             heads.append(head);
-            const full = node('div','tax-income-column'+position);
-            const area = node('div','tax-income-area' + (incomeScale > 0 ? '' : ' is-empty'));
-            const remainder = node('div','tax-income-remainder');
-            const stack = taxStack(taxes,incomeScale,i);
-            area.append(remainder,stack);
-            full.append(area);
-            incomePlot.append(full);
+            const area = node('div','tax-income-area'+position+(incomeScale > 0 ? '' : ' is-empty'));
+            area.append(taxStack(taxes,incomeScale,i));
+            incomePlot.append(area);
             const column = node('div','tax-detail-column'+position);
             const taxArea = node('div','tax-column-area');
             const detailStack = taxStack(taxes,taxScale,i);
@@ -428,15 +423,13 @@
         });
         // 拡大グラフの棒の上端を結び、差分の金額をグラフ内に表示。
         const difference = node('div','tax-difference');
-        const deltaArea = node('div','tax-difference-area');
         const yBefore = taxScale > 0 ? 100 - before.total / taxScale * 100 : 100;
         const yAfter = taxScale > 0 ? 100 - after.total / taxScale * 100 : 100;
         const lines = svgElement('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none',class:'tax-difference-lines','aria-hidden':'true'});
         lines.append(svgElement('path',{d:'M0 '+yBefore+' H50 V'+yAfter+' H100',class:'tax-difference-path','vector-effect':'non-scaling-stroke'}));
         const callout = node('div','tax-difference-callout');
         callout.append(node('span','',text.taxDifference),node('strong','',formatMoney(r.tax_saving_yen)),node('span','tax-difference-down',r.tax_saving_yen > 0 ? '↓' : ''));
-        deltaArea.append(lines,callout);
-        difference.append(deltaArea);
+        difference.append(lines,callout);
         taxPlot.append(difference);
         const legend = node('div','tax-income-legend');
         [[text.taxNonTax,'remainder'],[text.taxIncome,'primary'],[text.taxResident,'accent']].forEach(([label,tone])=>{
@@ -447,9 +440,8 @@
         const loss = node('p','tax-loss-note');
         loss.append(node('span','',text.taxLossLabel),node('strong','',formatMoney(model.taxLossYen)+'/年'));
         chart.append(heads,node('p','tax-scale-title',text.taxIncomeComparison),incomePlot,legend,loss,node('p','tax-scale-title tax-zoom-title',text.taxZoom),taxPlot);
-        const saving = node('div','tax-saving-summary'), monthly = node('div');
-        monthly.append(node('span','',text.taxMonthlySaving),node('strong','',formatMoney(r.tax_saving_yen / 12) + '/月'));
-        saving.append(monthly);
+        const saving = node('div','tax-saving-summary');
+        saving.append(node('span','',text.taxMonthlySaving),node('strong','',formatMoney(r.tax_saving_yen / 12) + '/月'));
         card.append(chart,chartLegend([
             {label:text.taxIncome,value:formatMoney(before.income)+' → '+formatMoney(after.income),tone:'primary'},
             {label:text.taxResident,value:formatMoney(before.resident)+' → '+formatMoney(after.resident),tone:'accent'}
@@ -612,9 +604,13 @@
         cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
         return cta;
     }
+    function resultContent() {
+        const text = copy.result;
+        return [heading(text.title,text.description,text.eyebrow),resultDashboard(state.result,state.answers),node('p','result-notice',text.notice)];
+    }
     function renderResult() {
-        const r = state.result, text = copy.result;
-        const grid = resultDashboard(r, state.answers);
+        const text = copy.result;
+        const [title,grid,notice] = resultContent();
         const assumptions = node('details','result-assumptions');
         assumptions.append(node('summary','',text.detailTitle),
             node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
@@ -624,10 +620,8 @@
         a.href=text.taxSourceUrl;a.target='_blank';a.rel='noopener noreferrer';
         a.onclick=()=>track('link_click',{link_id:'tax_reference'});source.append(a);assumptions.append(source);
         const profile = node('details','result-assumptions');
-        profile.append(node('summary','',text.profile)); const list = node('dl','result-details');
-        appendAnswers(list, diagnosisQuestions, false);
-        profile.append(list);
-        content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
+        profile.append(node('summary','',text.profile),diagnosisDetails());
+        content.append(title,grid,assumptions,profile,notice,consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
     }
     // 数値を淡色のプレースホルダーへ置換する。実数値を隠して保持する方式ではない。
     function maskPreviewNumbers(root) {
@@ -711,27 +705,14 @@
             bar.append(li);
         });
     }
-    // 入力設定をそのまま確認画面に使い、項目追加時の二重管理を避ける。
-    function answerDisplay(q) {
-        const value = q.type === 'pair'
-            ? q.inputs.map(input => normalized(state.answers[input.id], 'text')).filter(Boolean).join(' ')
-            : q.type === 'multi' ? (state.answers[q.id] || []).join('、')
-            : normalized(state.answers[q.id], q.type);
-        if (value === '') return '';
-        return value + (q.unit ? ' ' + q.unit : '');
-    }
-    function appendAnswers(list, questions, includeEmpty = true) {
-        questions.forEach(q => {
-            const value = answerDisplay(q);
-            if (value || includeEmpty) detail(list, q.label, value || copy.thanks.notEntered);
+    // 前半サンクスに表示する診断条件は、実際の質問設定から取得する。
+    function diagnosisDetails() {
+        const list = node('dl','result-details');
+        diagnosisQuestions.forEach(q => {
+            const value = normalized(state.answers[q.id],q.type);
+            if (value) detail(list,q.label,value + (q.unit ? ' ' + q.unit : ''));
         });
-    }
-    function thanksSection(title, questions) {
-        const panel = node('section','panel thanks-summary');
-        const list = node('dl','thanks-answer-list');
-        panel.append(node('h3','',title),list);
-        appendAnswers(list, questions);
-        return panel;
+        return list;
     }
     function renderThanks() {
         content.append(heading(demo?copy.thanks.demoTitle:copy.thanks.title,demo?copy.thanks.demoDescription:copy.thanks.description));
@@ -739,10 +720,7 @@
         panel.append(node('h3','',copy.thanks.details));
         appointment.preferences.forEach((pref,i)=>detail(list,pref.label,formatAppointment(state.appointments[i],true)));
         panel.append(list);
-        content.append(panel, heading(copy.result.title,copy.result.description,copy.result.eyebrow), resultDashboard(state.result,state.answers), node('p','result-notice',copy.result.notice), node('h2','thanks-input-heading',copy.thanks.inputDetails),
-            thanksSection(copy.contact.stepTitle, SIM_CONTACT),
-            ...SIM_STEPS.map(step => thanksSection(step.title, step.questions)),
-            thanksSection(copy.appointment.profileTitle, SIM_APPOINTMENT_PROFILE));
+        content.append(panel, ...resultContent());
     }
     function renderFooter() {
         const footer = byId('sim-footer'), config = copy.footer;
@@ -813,15 +791,15 @@
         busy=true; const label=next.textContent;
         next.textContent=copy.sending;fields.inert=true;refreshButton();showError(submitError);
         try {
+            const data = additional ? additionalPayload() : leadPayload();
             if(!demo) {
-                const payload={...(additional?additionalPayload():leadPayload()),'Session ID':state.sessionId,form_variant:location.pathname};
+                const payload={...data,'Session ID':state.sessionId,form_variant:location.pathname};
                 if(additional) payload.isAdditionalData=true;
                 const response=await fetch(config.gasUrl,{method:'POST',mode:'cors',cache:'no-cache',
                     headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
                 const result=await response.json();
                 if(!response.ok||result.status!=='success') throw new Error('Submission not confirmed');
             }
-            if (!additional) state.result = calculate(state.answers);
             state.screen=additional?'thanks':'result';
         } catch(e) {
             showError(submitError,copy.sendError);
@@ -1262,7 +1240,6 @@
         state.answers={...sample};state.result=calculate(state.answers);state.screen=target;
         state.index=steps.length-1;
         if(target==='thanks') {
-            Object.assign(state.answers, {savings:'1000',retirement_allowance:'1500',investment_amount:'500',years_employed:'12',employer:'株式会社サンプル',dependents_count:'1',birth_date:'1988-06-15',investment_expectations:['節税','年金対策']});
             state.appointments=appointment.preferences.map((_,i)=>{
             const date=appointmentToday();date.setDate(date.getDate()+i+1);
                 return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
