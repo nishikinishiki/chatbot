@@ -351,8 +351,6 @@
         list.append(row);
     }
     // ダッシュボードのチャートは試算済みの値だけを表示する。
-    const percentOf = (value, total) => total > 0 ? Math.min(100, Math.max(0, value / total * 100)) : null;
-    const formatPercent = value => value === null ? '—' : value.toLocaleString('ja-JP', { maximumFractionDigits: 1 }) + '%';
 
     function dashboardCard(title, cls = '') {
         const card = node('section', 'result-card ' + cls);
@@ -376,50 +374,88 @@
         });
         return list;
     }
+    // 比較前後は同じ年収を基準にする。税額だけを拡大した比較も同じカードに表示。
     function taxChart(r, text, answers, animate = true) {
         const card = dashboardCard(text.taxTitle, 'chart-card tax-card');
         card.append(moneyValue(r.tax_saving_yen, 220, animate), node('p', 'result-description', text.taxDescription), node('h4','tax-compare-title',text.taxChartTitle));
-        const plot = node('div', 'tax-plot');
+        const income = answerYen(answers,'annual_income');
         const before = taxBreakdown(answers), after = taxBreakdown(answers, model.taxLossYen);
-        const scale = Math.max(before.total, after.total);
-        const rows = [
-            { label: text.taxBefore, taxes: before },
-            { label: text.taxAfter, taxes: after }
-        ];
-        rows.forEach(({ label, taxes }, i) => {
-            const column = node('div', 'tax-column');
-            const area = node('div', 'tax-column-area');
-            const stack = node('div', 'tax-column-stack' + (i ? ' tax-after' : ' tax-before'));
-            const height = (scale > 0 ? taxes.total / scale * 100 : 0) + '%';
+        const taxScale = Math.max(before.total, after.total);
+        const incomeScale = Math.max(income, taxScale);
+        const share = (value, scale) => (scale > 0 ? value / scale * 100 : 0) + '%';
+        const rows = [{ label: text.taxBefore, taxes: before }, { label: text.taxAfter, taxes: after }];
+        const chart = node('div','tax-comparison');
+        const heads = node('div','tax-compare-grid tax-compare-heads');
+        const incomePlot = node('div','tax-compare-grid tax-income-plot');
+        const taxPlot = node('div','tax-compare-grid tax-detail-plot');
+        function taxStack(taxes, scale, index) {
+            const stack = node('div','tax-column-stack' + (index ? ' tax-after' : ' tax-before'));
+            const height = share(taxes.total,scale);
             stack.style.height = height;
-            stack.style.setProperty('--tax-height', height);
-            stack.style.setProperty('--tax-start', scale > 0 ? '100%' : '0%');
-            const bar = node('div', 'tax-column-bar');
-            bar.setAttribute('aria-hidden', 'true');
-            [['income', 'primary'], ['resident', 'accent']].forEach(([key, tone]) => {
-                const part = node('div', 'tax-segment ' + tone);
-                part.style.height = (taxes.total ? taxes[key] / taxes.total * 100 : 0) + '%';
-                bar.append(part);
+            stack.style.setProperty('--tax-height',height);
+            stack.style.setProperty('--tax-start',share(before.total,scale));
+            const bar = node('div','tax-column-bar');
+            bar.setAttribute('aria-hidden','true');
+            [['income','primary'],['resident','accent']].forEach(([key,tone])=>{
+                const segment = node('div','tax-segment ' + tone);
+                segment.style.height = share(taxes[key], taxes.total);
+                segment.style.setProperty('--segment-height',share(taxes[key], taxes.total));
+                segment.style.setProperty('--segment-start',share(before[key],before.total));
+                bar.append(segment);
             });
-            stack.append(node('span', 'tax-column-value', formatMoney(taxes.total)), bar);
-            area.append(stack);
-            column.append(area, node('p', 'tax-column-label', label));
-            plot.append(column);
+            stack.append(bar);
+            return stack;
+        }
+        rows.forEach(({label,taxes},i)=>{
+            const position = i ? ' tax-side-after' : ' tax-side-before';
+            const head = node('div','tax-side-heading'+position);
+            head.append(node('h5','',label),node('span','tax-income-label',text.taxAnnualIncome),node('strong','tax-income-value',formatMoney(income)));
+            heads.append(head);
+            const full = node('div','tax-income-column'+position);
+            const area = node('div','tax-income-area');
+            const remainder = node('div','tax-income-remainder');
+            const stack = taxStack(taxes,incomeScale,i);
+            area.append(remainder,stack);
+            full.append(area);
+            incomePlot.append(full);
+            const column = node('div','tax-detail-column'+position);
+            const taxArea = node('div','tax-column-area');
+            const detailStack = taxStack(taxes,taxScale,i);
+            detailStack.append(node('span','tax-column-value',formatMoney(taxes.total)));
+            taxArea.append(detailStack);
+            column.append(taxArea,node('p','tax-column-label',text.taxTotal));
+            taxPlot.append(column);
         });
-        const saving = node('div', 'tax-saving-summary');
-        [[text.taxMonthlySaving, formatMoney(r.tax_saving_yen / 12) + '/月']].forEach(([label, value]) => {
-            const box = node('div');
-            box.append(node('span', '', label), node('strong', '', value));
-            saving.append(box);
+        // 拡大グラフの棒の上端を結び、差分の金額をグラフ内に表示。
+        const difference = node('div','tax-difference');
+        const deltaArea = node('div','tax-difference-area');
+        const yBefore = taxScale > 0 ? 100 - before.total / taxScale * 100 : 100;
+        const yAfter = taxScale > 0 ? 100 - after.total / taxScale * 100 : 100;
+        const lines = svgElement('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none',class:'tax-difference-lines','aria-hidden':'true'});
+        lines.append(svgElement('path',{d:'M0 '+yBefore+' H50 V'+yAfter+' H100',class:'tax-difference-path','vector-effect':'non-scaling-stroke'}));
+        const callout = node('div','tax-difference-callout');
+        callout.append(node('span','',text.taxDifference),node('strong','',formatMoney(r.tax_saving_yen)),node('span','tax-difference-down',r.tax_saving_yen > 0 ? '↓' : ''));
+        deltaArea.append(lines,callout);
+        difference.append(deltaArea);
+        taxPlot.append(difference);
+        const legend = node('div','tax-income-legend');
+        [[text.taxNonTax,'remainder'],[text.taxIncome,'primary'],[text.taxResident,'accent']].forEach(([label,tone])=>{
+            const item = node('span','tax-legend-item');
+            item.append(node('i','chart-dot '+tone),document.createTextNode(label));
+            legend.append(item);
         });
-        const change = node('div','tax-change');
-        change.append(node('span','',text.taxReductionRate), node('strong','',formatPercent(percentOf(r.tax_saving_yen, r.tax_before_yen))));
-        card.append(plot, change, chartLegend([
-            {label: text.taxIncome, value: formatMoney(before.income) + ' → ' + formatMoney(after.income), tone: 'primary'},
-            {label: text.taxResident, value: formatMoney(before.resident) + ' → ' + formatMoney(after.resident), tone: 'accent'}
-        ]), saving, node('p', 'chart-note', fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
-        const details = node('dl', 'result-details');
-        detail(details, text.incomeBasis, r.income_type);
+        const loss = node('p','tax-loss-note');
+        loss.append(node('span','',text.taxLossLabel),node('strong','',formatMoney(model.taxLossYen)+'/年'));
+        chart.append(heads,node('p','tax-scale-title',text.taxIncomeComparison),incomePlot,legend,loss,node('p','tax-scale-title tax-zoom-title',text.taxZoom),taxPlot);
+        const saving = node('div','tax-saving-summary'), monthly = node('div');
+        monthly.append(node('span','',text.taxMonthlySaving),node('strong','',formatMoney(r.tax_saving_yen / 12) + '/月'));
+        saving.append(monthly);
+        card.append(chart,chartLegend([
+            {label:text.taxIncome,value:formatMoney(before.income)+' → '+formatMoney(after.income),tone:'primary'},
+            {label:text.taxResident,value:formatMoney(before.resident)+' → '+formatMoney(after.resident),tone:'accent'}
+        ]),saving,node('p','chart-note',text.taxIncomeNote),node('p','chart-note',fillTemplate(text.taxChartNote,{loss:formatMoney(model.taxLossYen)+'/年'})));
+        const details = node('dl','result-details');
+        detail(details,text.incomeBasis,r.income_type);
         card.append(details);
         return card;
     }
@@ -622,7 +658,7 @@
         title.append(lock,node('h2','',text.previewTitle));
         const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false, false);
         maskPreviewNumbers(dashboard);
-        frame.append(title,dashboard);
+        frame.append(title,node('p','teaser-description',text.description),dashboard);
         teaser.append(frame);
         content.append(teaser);
         const contactFields = node('div','contact-questions');
