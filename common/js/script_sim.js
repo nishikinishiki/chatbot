@@ -161,36 +161,31 @@
         input.setAttribute('aria-describedby', error.id);
         if (type === 'email') { input.autocapitalize = 'none'; input.spellcheck = false; }
         input.value = state.answers[id] ?? '';
-        input.dataset.committed = 'true'; // 再表示時は保存済みの回答を復元する。
-        let composing = false;
+        let committed = true, composing = false; // 再表示時は保存済みの回答を復元する。
         const zero = q.zeroOption ? button('debt-zero-option', copy.noDebt) : null;
-        function syncZero() {
+        function syncZero(selected = false) {
             if (!zero) return;
-            const value = normalized(input.value, type);
-            const selected = input.dataset.committed === 'true' && value !== '' && Number(value) === 0 && valid(q);
             zero.classList.toggle('is-selected', selected);
             zero.setAttribute('aria-pressed', String(selected));
         }
         function syncInput(validate = false) {
-            const confirmed = input.dataset.committed === 'true';
-            const filled = q.type === 'pair' ? !!normalized(input.value, type) : answered(q);
-            const invalid = confirmed && validate && !filled && !valid(q);
-            setInputState(input, confirmed && filled, invalid);
-            syncZero();
+            const value = normalized(input.value, type), isValid = valid(q);
+            const filled = !!value && (q.type === 'pair' || isValid);
+            setInputState(input, committed && filled, committed && validate && !filled && !isValid);
+            syncZero(committed && filled && Number(value) === 0);
+            if (validate) showError(error, isValid ? '' : copy.invalid);
         }
         function beginEdit() {
-            input.dataset.committed = 'false';
+            committed = false;
             setInputState(input, false);
             syncZero();
             showError(error);
         }
         function update(finish = false) {
             if (finish) input.value = normalized(input.value, type);
-            input.dataset.committed = String(finish);
             updateAnswer(q, id, input.value, finish);
-            if (finish) syncInput(true);
+            if (finish) { committed = true; syncInput(true); }
             else beginEdit();
-            if (finish) showError(error, valid(q) ? '' : copy.invalid);
         }
         syncInput();
         input.addEventListener('compositionstart', () => { composing = true; beginEdit(); });
@@ -656,7 +651,7 @@
         teaser.append(frame);
         content.append(teaser);
         const contactFields = node('div','contact-questions');
-        SIM_CONTACT.forEach(q=>contactFields.append(drawQuestion(q)));
+        contactFields.append(...SIM_CONTACT.map(drawQuestion));
         fields.append(contactFields);
         const consent=node('p','consent'), privacy=node('a','',text.privacyText);
         privacy.href=text.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
@@ -669,9 +664,9 @@
         profile.append(node('h2','extra-profile-title',copy.appointment.profileTitle),
             node('p','optional-description',copy.appointment.profileDescription));
         const grid = node('div','question-grid');
-        SIM_APPOINTMENT_PROFILE.slice(0,4).forEach(q=>grid.append(drawQuestion(q)));
-        profile.append(grid);
-        SIM_APPOINTMENT_PROFILE.slice(4).forEach(q=>profile.append(drawQuestion(q)));
+        // 先頭4つのコンパクトな数値項目だけを2列にする。
+        grid.append(...SIM_APPOINTMENT_PROFILE.slice(0,4).map(drawQuestion));
+        profile.append(grid,...SIM_APPOINTMENT_PROFILE.slice(4).map(drawQuestion));
         fields.append(profile);
     }
 
@@ -750,7 +745,7 @@
             const step=steps[state.index], last=state.index===steps.length-1;
             if(last) renderContact();
             else {
-                step.questions.forEach(q=>fields.append(drawQuestion(q)));
+                fields.append(...step.questions.map(drawQuestion));
             }
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
@@ -1011,19 +1006,19 @@
         }
 
         const viewport = window.visualViewport;
+        function scrollIntoModalView(el, margin = 0) {
+            const rect = el.getBoundingClientRect(), bounds = body.getBoundingClientRect();
+            if (rect.bottom > bounds.bottom - margin || rect.top < bounds.top + margin) {
+                body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
+            }
+        }
         function updateViewport() {
             if (!dialog.open) return;
             if (viewport) {
                 dialog.style.setProperty('--appointment-viewport-height', viewport.height + 'px');
                 dialog.style.setProperty('--appointment-viewport-top', viewport.offsetTop + 'px');
             }
-            if (document.activeElement === otherInput) {
-                const rect = otherInput.getBoundingClientRect();
-                const bounds = body.getBoundingClientRect();
-                if (rect.bottom > bounds.bottom - 12 || rect.top < bounds.top + 12) {
-                    body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
-                }
-            }
+            if (document.activeElement === otherInput) scrollIntoModalView(otherInput,12);
         }
 
         function setOtherError(message = '', committed = true) {
@@ -1053,13 +1048,7 @@
             updateViewport();
             // 開いた時点で選択済みの枠が見える位置に合わせる。
             const selectedCell = cells.find(({ el }) => el.classList.contains('is-selected'))?.el;
-            if (selectedCell) {
-                const rect = selectedCell.getBoundingClientRect();
-                const bounds = body.getBoundingClientRect();
-                if (rect.bottom > bounds.bottom || rect.top < bounds.top) {
-                    body.scrollTop += (rect.top + rect.bottom - bounds.top - bounds.bottom) / 2;
-                }
-            }
+            if (selectedCell) scrollIntoModalView(selectedCell);
         }
 
         function closeCalendar() {
