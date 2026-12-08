@@ -45,17 +45,22 @@ const SIM_COPY = {
         taxTitle: "年間の節税可能額（仮定による試算）",
         creditDescription: "既存ローンの返済負担を差し引いた返済余力から、元利均等返済で借入元本を逆算。",
         taxDescription: "不動産所得に損益通算できる赤字が生じ、給与所得等と相殺できた場合に、年間の所得税・住民税がどの程度減るかを試算します。",
-        creditChartTitle: "月々の返済負担と追加返済余力",
+        creditChartTitle: "月々の返済余力",
+        creditShare: "返済余力の割合",
+        creditShareUnavailable: "算出対象外",
+        creditRemaining: "追加返済余力",
+        creditOther: "既存返済・期間制約等",
         creditChartLimit: "返済負担率から算出した月額上限",
-        creditChartNote: "年収・返済負担率から算出した上限と、既存の返済額・追加返済余力を比較しています。借入期間の制約も追加返済余力に反映します。",
+        creditChartNote: "年収と仮定の返済負担率から算出した月額上限に対する追加返済余力の割合です。融資の承認率ではありません。",
         taxChartTitle: "年間の税負担を比較",
-        taxChartNote: "不動産所得の赤字{loss}を給与所得等と損益通算できると仮定。実際の現金収支が赤字になることを意味するものではありません。",
+        taxChartNote: "不動産所得の税務上の赤字{loss}を給与所得等から差し引けると仮定した比較です。現金収支の赤字とは異なります。",
+        taxReductionRate: "年間税負担の減少率",
         taxChartSaving: "年間税負担の減少額",
         repayment: "月々の追加返済余力",
         existing: "既存ローンの月々の返済額",
         period: "想定借入期間",
-        taxBefore: "不動産投資をしない場合",
-        taxAfter: "不動産所得の赤字を損益通算した場合",
+        taxBefore: "投資なし",
+        taxAfter: "投資あり（赤字を通算した場合）",
         detailTitle: "試算条件と注意事項",
         profile: "今回の入力内容",
         incomeBasis: "所得区分の仮定",
@@ -162,11 +167,11 @@ const SIM_PROPERTIES = [
 ];
 
 const SIM_STEPS = [
-    { title: "年収", questions: [
+    { title: "年収", layout: "numeric", questions: [
         { id: "annual_income", label: "ご年収は？", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
-        { id: "annual_bonus", label: "うち、年間のボーナス額", type: "number", unit: "万円", min: 0, max: 100000, maxFrom: "annual_income", maxMessage: "年間ボーナス額は年収以下で入力してください。", placeholder: "200", optional: true, hint: "年収に含まれる税込賞与の年間合計額。賞与がない場合は0、分からない場合は空欄で構いません。" }
+        { id: "annual_bonus", label: "うち、年間ボーナス額", type: "number", unit: "万円", min: 0, max: 100000, maxFrom: "annual_income", maxMessage: "年間ボーナス額は年収以下で入力してください。", placeholder: "200", optional: true, hint: "年収に含まれる税込賞与の年間合計額。賞与がない場合は0、分からない場合は空欄で構いません。" }
     ] },
-    { title: "年齢", questions: [
+    { title: "年齢", layout: "numeric", questions: [
         { id: "age", label: "ご年齢は？", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
     ] },
     { title: "借入状況", allowZeroDebt: true, questions: [
