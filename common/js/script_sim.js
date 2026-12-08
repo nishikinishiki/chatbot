@@ -149,16 +149,17 @@
         if (unit) wrap.append(node('span', 'input-unit', unit));
         return wrap;
     }
-    function updateAnswer(q, id, value) {
+    function updateAnswer(q, id, value, committed = true) {
         state.answers[id] = value;
-        if (answered(q)) trackComplete(q.id);
+        if (committed && answered(q)) trackComplete(q.id);
         // 年収を変更した際は、入力済みの賞与も再検証する。
-        diagnosisQuestions.filter(item => item.maxFrom === id).forEach(item => {
+        if (committed) diagnosisQuestions.filter(item => item.maxFrom === id).forEach(item => {
             const input = byId('answer-' + item.id), error = byId('error-' + item.id);
             if (!input || !error) return;
             const invalid = !valid(item);
-            setInputState(input, answered(item), invalid);
-            showError(error, invalid ? validationMessage(item) : '');
+            const confirmed = input.dataset.committed === 'true';
+            setInputState(input, confirmed && answered(item), confirmed && invalid);
+            showError(error, confirmed && invalid ? validationMessage(item) : '');
         });
         showError(submitError);
         refreshButton();
@@ -183,37 +184,47 @@
         input.setAttribute('aria-describedby', error.id);
         if (type === 'email') { input.autocapitalize = 'none'; input.spellcheck = false; }
         input.value = state.answers[id] ?? '';
+        input.dataset.committed = 'true'; // 再表示時は保存済みの回答を復元する。
         let composing = false;
         const zero = q.zeroOption ? button('debt-zero-option', copy.noDebt) : null;
         function syncZero() {
             if (!zero) return;
             const value = normalized(input.value, type);
-            const selected = value !== '' && Number(value) === 0 && valid(q);
+            const selected = input.dataset.committed === 'true' && value !== '' && Number(value) === 0 && valid(q);
             zero.classList.toggle('is-selected', selected);
             zero.setAttribute('aria-pressed', String(selected));
         }
-        function syncInput(finish = false) {
+        function syncInput(validate = false) {
+            const confirmed = input.dataset.committed === 'true';
             const filled = q.type === 'pair' ? !!normalized(input.value, type) : answered(q);
-            const invalid = !filled && !valid(q) && (finish || input.classList.contains('is-error'));
-            setInputState(input, filled, invalid);
+            const invalid = confirmed && validate && !filled && !valid(q);
+            setInputState(input, confirmed && filled, invalid);
             syncZero();
+        }
+        function beginEdit() {
+            input.dataset.committed = 'false';
+            setInputState(input, false);
+            syncZero();
+            showError(error);
         }
         function update(finish = false) {
             if (finish) input.value = normalized(input.value, type);
-            updateAnswer(q, id, input.value);
+            else beginEdit();
+            input.dataset.committed = String(finish);
+            updateAnswer(q, id, input.value, finish);
             syncInput(finish);
             if (finish) showError(error, valid(q) ? '' : validationMessage(q));
-            else if (valid(q)) showError(error);
         }
         syncInput();
-        input.addEventListener('compositionstart', () => { composing = true; });
+        input.addEventListener('compositionstart', () => { composing = true; beginEdit(); });
         input.addEventListener('compositionend', () => { composing = false; update(document.activeElement !== input); });
         input.addEventListener('input', () => { if (!composing) update(); });
-        input.addEventListener('change', () => { if (!composing) update(); });
+        input.addEventListener('change', () => { if (!composing && (type === 'date' || type === 'month' || document.activeElement !== input)) update(true); });
         input.addEventListener('blur', () => { composing = false; update(true); });
         input.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
             e.preventDefault();
+            update(true);
             const all = [...fields.querySelectorAll('input')], i = all.indexOf(input);
             input.blur();
             if (all[i+1]) all[i+1].focus();
@@ -762,7 +773,9 @@
             if(last) renderContact();
             else {
                 if(step.description) fields.append(node('p','optional-description',step.description));
-                step.questions.forEach(q=>fields.append(drawQuestion(q)));
+                const target = step.columns === 2 ? node('div','question-grid') : fields;
+                step.questions.forEach(q=>target.append(drawQuestion(q)));
+                if (target !== fields) fields.append(target);
             }
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
@@ -1041,9 +1054,9 @@
             }
         }
 
-        function setOtherError(message = '') {
+        function setOtherError(message = '', committed = true) {
             showError(otherError, message);
-            setInputState(otherInput, !!otherInput.value.trim(), !!message);
+            setInputState(otherInput, committed && !!otherInput.value.trim(), !!message);
         }
 
         function openCalendar(index) {
@@ -1127,7 +1140,10 @@
 
         otherInput.addEventListener('input', () => {
             confirm.disabled = !otherInput.value.trim();
-            setOtherError();
+            setOtherError('', false);
+        });
+        otherInput.addEventListener('blur', () => {
+            if (!otherInput.classList.contains('is-error')) setOtherError();
         });
         confirm.onclick = () => {
             if (preferredIndex === null || !pendingOtherDate || confirm.disabled || busy) return;
