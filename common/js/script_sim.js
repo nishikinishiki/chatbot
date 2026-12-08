@@ -682,10 +682,10 @@
         wrap.append(banner);
     }
     function renderProgress() {
-        const steps = byId('sim-steps');
-        steps.hidden = state.screen !== 'diagnosis';
-        steps.replaceChildren();
-        if (steps.hidden) return;
+        const bar = byId('sim-steps');
+        bar.hidden = state.screen !== 'diagnosis';
+        bar.replaceChildren();
+        if (bar.hidden) return;
         steps.forEach((step,i)=>{
             const li = node('li','step-item'+(i===state.index?' active':i<state.index?' completed':''));
             li.setAttribute('aria-label','STEP'+(i+1)+' '+step.title);
@@ -693,7 +693,7 @@
             const circle = node('span','step-circle',i<state.index?'✓':'');
             circle.setAttribute('aria-hidden','true');
             li.append(node('span','step-label','STEP'+(i+1)),circle);
-            steps.append(li);
+            bar.append(li);
         });
     }
     function renderThanks() {
