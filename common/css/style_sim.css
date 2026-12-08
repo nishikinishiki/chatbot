@@ -103,7 +103,11 @@ input.is-error { background: var(--error-bg); border-color: var(--error-color); 
 .consent a { color: var(--primary-color); text-underline-offset: 3px; }
 .eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .04em; color: var(--primary-color); }
 .sim-shell[data-screen="result"] { max-width: 1000px; }
-.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "credit tax" "repayment tax-chart"; gap: 14px; align-items: stretch; }
+.credit-metric { grid-area: credit; }
+.tax-metric { grid-area: tax; }
+.repayment-card { grid-area: repayment; }
+.tax-card { grid-area: tax-chart; }
 .result-card { padding: clamp(16px, 3vw, 25px); min-width: 0; }
 .metric-card { display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid var(--primary-color); }
 .metric-card.tax-metric { border-top-color: #25766c; }
@@ -554,11 +558,7 @@ body.modal-open {
     :root { --step-circle-size: 24px; }
     .step-bar { width: 100%; margin-bottom: 24px; }
     .sim-shell { padding: 12px 16px 30px; }
-    .result-grid { grid-template-columns: minmax(0, 1fr); }
-    .credit-metric { order: 0; }
-    .repayment-card { order: 1; }
-    .tax-metric { order: 2; }
-    .tax-card { order: 3; }
+    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "repayment" "tax" "tax-chart"; }
     .metric-card .result-value { font-size: clamp(34px, 9vw, 48px); }
     #investment-form,.result-card,.panel { padding: 18px 16px; }
     .sim-banner { padding: 29px 18px 32px; }
