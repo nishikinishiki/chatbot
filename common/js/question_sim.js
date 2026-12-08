@@ -87,23 +87,25 @@ const SIM_COPY = {
         taxSource: "国税庁：不動産所得の損益通算",
         taxSourceUrl: "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1391.htm",
         ctaTitle: "ご自身の条件で、さらに詳しく知りたい方へ",
-        ctaDescription: "実際の融資条件・物件ごとの収支・税務上の取扱いを確認するため、お客様情報をご入力ください。",
-        cta: "詳しいシミュレーションを相談する",
+        ctaDescription: "実際の融資条件・物件ごとの収支・税務上の取扱いについて、コンサルタントとの面談をご希望の方は日時をお選びください。",
+        cta: "無料相談の希望日時を選ぶ",
         notice: "診断結果は融資審査・借入可能額・節税効果を保証するものではありません。実際の融資は金融機関の審査によります。不動産所得が黒字となる場合や損益通算できない場合、税負担は減少しないことがあります。投資の収支・リスクも別途確認が必要です。"
     },
     contact: {
-        title: "お客様情報をご入力ください",
-        description: "診断結果をもとに、詳しいシミュレーションや不動産投資についてご案内いたします。",
+        stepTitle: "お客様情報",
+        title: "診断結果をご覧いただけます",
+        description: "お客様情報をご入力いただくと、入力条件に基づく診断結果を確認できます。",
+        previewLabel: "診断結果の表示イメージ",
+        previewTitle: "あなたの診断結果",
+        previewDescription: "追加借入枠・節税可能額・借入残高の推移など",
+        previewUnlock: "お客様情報を入力して結果を見る",
         privacyText: "個人情報のお取り扱い",
         privacyUrl: "/privacypolicy.html",
-        consent: "をご確認のうえ、お申し込みください。",
-        profileTitle: "診断条件の確認・追加情報",
-        profileDescription: "先ほどの回答を確認・変更できます。未入力の任意項目を追記すると、より詳しい個別診断に役立ちます。",
-        submit: "診断結果について相談する"
+        consent: "をご確認のうえ、診断結果の表示および当社からの不動産投資に関するご案内のためにお客様情報を送信することに同意してお進みください。"
     },
     appointment: {
-        title: "お申し込みありがとうございます",
-        description: "続いて、コンサルタントとの面談希望日時をご入力ください。",
+        title: "無料相談のご希望日時",
+        description: "コンサルタントとの面談希望日時をご入力ください。",
         profileTitle: "より詳しいご状況（任意）",
         profileDescription: "ご状況に合わせたシミュレーションに役立ちます。分からない項目は空欄で構いません。",
         ownedTitle: "持ち家について",
@@ -177,6 +179,12 @@ const SIM_PROPERTIES = [
     }
 ];
 
+const SIM_EXPECTATIONS = {
+    id: "investment_expectations", label: "不動産投資に期待すること", type: "multi", optional: true,
+    hint: "複数選択可",
+    options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
+};
+
 const SIM_STEPS = [
     { title: "年収", layout: "numeric", questions: [
         { id: "annual_income", label: "ご年収は？", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000", hint: "給与・役員報酬は賞与を含む税込年収、自営業の方は必要経費控除後の年間所得を入力してください。" },
@@ -200,7 +208,8 @@ const SIM_STEPS = [
         { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
         { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
         { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
-        { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true }
+        { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
+        SIM_EXPECTATIONS
     ] }
 ];
 
@@ -212,12 +221,6 @@ const SIM_CONTACT = [
     { id: "email_address", label: "メールアドレス", type: "email", placeholder: "user@example.com", autocomplete: "email" },
     { id: "phone_number", label: "電話番号", type: "tel", placeholder: "09012345678", autocomplete: "tel" }
 ];
-
-const SIM_EXPECTATIONS = {
-    id: "investment_expectations", label: "不動産投資に期待すること", type: "multi", optional: true,
-    hint: "複数選択可",
-    options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
-};
 
 const SIM_APPOINTMENT_PROFILE = [
     { id: "family_structure", label: "家族構成", type: "choice", optional: true,
