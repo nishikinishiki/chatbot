@@ -576,7 +576,7 @@ body.modal-open {
     :root { --step-circle-size: 24px; }
     .step-bar { width: 100%; margin-bottom: 24px; }
     .sim-shell { padding: 12px 16px 30px; }
-    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "repayment" "balance" "tax" "tax-chart"; }
+    .result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "credit" "repayment" "tax" "tax-chart" "balance"; }
     .metric-card .result-value { font-size: clamp(34px, 9vw, 48px); }
     .balance-details { grid-template-columns: minmax(0,1fr); }
     .tax-saving-summary strong { font-size: 16px; }
