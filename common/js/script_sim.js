@@ -8,7 +8,7 @@
     const preview = params.has('preview');
     // 比較用テーマは preview 時のみ適用し、通常の公開ページは固定する。
     const theme = params.get('theme');
-    if (preview && ['mist', 'mauve', 'stone'].includes(theme)) document.documentElement.dataset.theme = theme;
+    if (preview && ['lavender', 'mist', 'mauve', 'stone'].includes(theme)) document.documentElement.dataset.theme = theme;
     const demo = preview || !config.gasUrl.trim();
     const state = {
         screen: 'diagnosis', index: 0, answers: {}, result: null,
@@ -21,8 +21,15 @@
     const form = byId('investment-form'), fields = byId('step-fields'), content = byId('sim-content');
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
     const diagnosisQuestions = SIM_STEPS.flatMap(s => s.questions);
-    const contactQuestions = [...SIM_CONTACT, ...diagnosisQuestions, SIM_EXPECTATIONS];
-    const diagnosisIds = new Set(diagnosisQuestions.map(q => q.id));
+    const steps = [...SIM_STEPS, {title: copy.contact.stepTitle, layout: 'contact', questions: SIM_CONTACT}];
+    const leadQuestions = steps.flatMap(step => step.questions);
+    // 表示見本は固定の架空条件。未送信の個別診断値は配置しない。
+    const sampleDiagnosis = {
+        annual_income:'1200', annual_bonus:'240', age:'38', housing_loan_monthly:'8',
+        car_loan_monthly:'0', other_loan_monthly:'0', occupation:'会社員（上場企業）',
+        savings:'1000', retirement_allowance:'1500', investment_amount:'500',
+        employer:'株式会社サンプル', years_employed:'12'
+    };
     const disclaimer = byId('sim-disclaimer');
     const housingQuestions = () => SIM_HOUSING[state.answers.housing_type] || [];
     const appointmentProfileQuestions = () => [...SIM_APPOINTMENT_PROFILE, ...housingQuestions()];
@@ -116,9 +123,9 @@
         return valid(q) && (q.type === 'pair' || (q.type === 'multi' ? !!state.answers[q.id]?.length : !!normalized(state.answers[q.id], q.type)));
     }
     function currentQuestions() {
-        if (state.screen === 'contact') return contactQuestions;
         if (state.screen === 'appointment') return appointmentProfileQuestions();
-        return SIM_STEPS[state.index].questions;
+        if (state.screen !== 'diagnosis') return [];
+        return state.index === steps.length - 1 ? leadQuestions : steps[state.index].questions;
     }
     function canAdvance() {
         return currentQuestions().every(valid) && (state.screen !== 'appointment' || validAppointments());
@@ -130,7 +137,6 @@
     function updateAnswer(q, id, value) {
         state.answers[id] = value;
         if (answered(q)) trackComplete(q.id);
-        if (state.screen === 'contact' && diagnosisIds.has(q.id)) updateContactResult();
         // 年収を変更した際は、入力済みの賞与も再検証する。
         diagnosisQuestions.filter(item => item.maxFrom === id).forEach(item => {
             const input = byId('answer-' + item.id), error = byId('error-' + item.id);
@@ -219,8 +225,8 @@
     function drawQuestion(q) {
         const group = node('section','question');
         group.dataset.questionId = q.id;
-        const title = node('h2','question-title',q.label);
-        title.append(node('span','field-badge' + (q.optional ? ' optional' : ''),q.optional ? copy.optional : copy.required));
+        const title = node('h2','question-title');
+        title.append(node('span','question-label',q.label), node('span','field-badge' + (q.optional ? ' optional' : ''),q.optional ? copy.optional : copy.required));
         group.append(title);
         if (q.hint || q.zeroOption) group.append(node('p','field-hint', [q.hint, q.zeroOption ? copy.approximateDebt : ''].filter(Boolean).join(' ')));
         const error = createError();
@@ -309,7 +315,7 @@
             existing_monthly_yen: Math.round(existing), years, income_type: before.incomeType };
     }
     const formatMoney = yen => (Math.round(yen/1000)/10).toLocaleString('ja-JP') + '万円';
-    function moneyValue(yen, delay = 0) {
+    function moneyValue(yen, delay = 0, animate = true) {
         const target = Math.round(yen/1000)/10;
         const format = value => value.toLocaleString('ja-JP', {maximumFractionDigits:1});
         const p = node('p','result-value');
@@ -319,7 +325,7 @@
         unit.setAttribute('aria-hidden','true');
         p.setAttribute('aria-label',format(target)+'万円');
         p.append(number,unit);
-        if (target > 0 && typeof window.requestAnimationFrame === 'function' &&
+        if (animate && target > 0 && typeof window.requestAnimationFrame === 'function' &&
             !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             number.textContent = '0';
             const duration = 620;
@@ -354,9 +360,9 @@
         card.append(node('h3', '', title));
         return card;
     }
-    function resultMetric(title, value, description, cls, delay = 0) {
+    function resultMetric(title, value, description, cls, delay = 0, animate = true) {
         const card = dashboardCard(title, 'metric-card ' + cls);
-        card.append(moneyValue(value, delay), node('p', 'result-description', description));
+        card.append(moneyValue(value, delay, animate), node('p', 'result-description', description));
         return card;
     }
     function chartLegend(rows) {
@@ -371,8 +377,8 @@
         });
         return list;
     }
-    function repaymentChart(r, text) {
-        const limit = Math.max(0, monthlyRepaymentLimit(state.answers));
+    function repaymentChart(r, text, answers) {
+        const limit = Math.max(0, monthlyRepaymentLimit(answers));
         const available = percentOf(r.monthly_capacity_yen, limit);
         const card = dashboardCard(text.creditChartTitle, 'chart-card repayment-card');
         const chart = node('div', 'donut-chart' + (available === null ? ' is-empty' : ''));
@@ -392,10 +398,10 @@
         card.append(details, node('p', 'chart-note', text.creditChartNote));
         return card;
     }
-    function taxChart(r, text) {
+    function taxChart(r, text, answers) {
         const card = dashboardCard(text.taxChartTitle, 'chart-card tax-card');
         const plot = node('div', 'tax-plot');
-        const before = taxBreakdown(state.answers), after = taxBreakdown(state.answers, model.taxLossYen);
+        const before = taxBreakdown(answers), after = taxBreakdown(answers, model.taxLossYen);
         const scale = Math.max(before.total, after.total);
         const rows = [
             { label: text.taxBefore, taxes: before },
@@ -580,16 +586,20 @@
         return section;
     }
 
-    function renderResult() {
-        const r = state.result, text = copy.result;
-        const grid = node('div','result-grid');
+    function resultDashboard(r, answers, animate = true) {
+        const text = copy.result, grid = node('div','result-grid');
         grid.append(
-            resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric'),
-            repaymentChart(r, text),
-            resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260),
-            taxChart(r, text),
+            resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric', 0, animate),
+            repaymentChart(r, text, answers),
+            resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260, animate),
+            taxChart(r, text, answers),
             loanBalanceChart(r, text)
         );
+        return grid;
+    }
+    function renderResult() {
+        const r = state.result, text = copy.result;
+        const grid = resultDashboard(r, state.answers);
         const assumptions = node('details','result-assumptions');
         assumptions.append(node('summary','',text.detailTitle),
             node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
@@ -606,40 +616,29 @@
         });
         profile.append(list);
         const cta = node('section','result-cta'), go = button('button button--primary',text.cta);
-        go.onclick=()=>{trackButton('request_consultation'); state.screen='contact'; render();};
+        go.onclick=()=>{trackButton('request_consultation'); state.screen='appointment'; render();};
         cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
         content.append(heading(text.title,text.description,text.eyebrow),grid,assumptions,profile,node('p','result-notice',text.notice),renderProperties(),cta);
     }
-    function updateContactResult() {
-        const summary = byId('sim-contact-summary');
-        if (!diagnosisQuestions.every(valid)) {
-            if (summary) summary.hidden = true;
-            return;
-        }
-        state.result = calculate(state.answers);
-        if (!summary) return;
-        const r = state.result;
-        summary.hidden = false;
-        summary.replaceChildren(node('span','',copy.result.creditShort+'：'+formatMoney(r.credit_yen)),
-            node('strong','',copy.result.taxShort+'：'+formatMoney(r.tax_saving_yen)+'/年'));
-    }
-
     function renderContact() {
-        content.append(heading(copy.contact.title,copy.contact.description));
-        const summary = node('div','contact-summary');
-        summary.id = 'sim-contact-summary';
-        content.append(summary);
-        updateContactResult();
+        const text = copy.contact;
+        const teaser = node('section','result-teaser');
+        teaser.append(node('p','teaser-label',text.previewLabel));
+        const frame = node('div','teaser-frame');
+        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false);
+        dashboard.setAttribute('aria-hidden','true');
+        dashboard.inert = true;
+        const overlay = node('div','teaser-overlay');
+        const lock = decorativeIcon('teaser-lock','<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
+        overlay.append(lock, node('h2','',text.previewTitle), node('p','',text.previewDescription), node('p','teaser-unlock',text.previewUnlock));
+        frame.append(dashboard, overlay);
+        teaser.append(frame);
+        content.append(heading(text.title,text.description), teaser);
         SIM_CONTACT.forEach(q=>fields.append(drawQuestion(q)));
-        const profile = node('section','extra-profile');
-        profile.append(node('h2','extra-profile-title',copy.contact.profileTitle),
-            node('p','optional-description',copy.contact.profileDescription));
-        [...diagnosisQuestions,SIM_EXPECTATIONS].forEach(q=>profile.append(drawQuestion(q)));
-        fields.append(profile);
-        const consent=node('p','consent'), privacy=node('a','',copy.contact.privacyText);
-        privacy.href=copy.contact.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
+        const consent=node('p','consent'), privacy=node('a','',text.privacyText);
+        privacy.href=text.privacyUrl;privacy.target='_blank';privacy.rel='noopener noreferrer';
         privacy.onclick=()=>track('link_click',{link_id:'privacy_policy'});
-        consent.append(privacy,document.createTextNode(copy.contact.consent));fields.append(consent);
+        consent.append(privacy,document.createTextNode(text.consent));fields.append(consent);
     }
 
     function renderHousingQuestions() {
@@ -687,7 +686,7 @@
         steps.hidden = state.screen !== 'diagnosis';
         steps.replaceChildren();
         if (steps.hidden) return;
-        SIM_STEPS.forEach((step,i)=>{
+        steps.forEach((step,i)=>{
             const li = node('li','step-item'+(i===state.index?' active':i<state.index?' completed':''));
             li.setAttribute('aria-label','STEP'+(i+1)+' '+step.title);
             if (i===state.index) li.setAttribute('aria-current','step');
@@ -706,7 +705,7 @@
     }
     function render() {
         content.replaceChildren();fields.replaceChildren();showError(submitError);
-        form.dataset.layout = state.screen === 'diagnosis' ? SIM_STEPS[state.index].layout || '' : '';
+        form.dataset.layout = state.screen === 'diagnosis' ? steps[state.index].layout || '' : '';
         byId('sim-main').dataset.screen = state.screen;
         disclaimer.hidden = state.screen !== 'diagnosis' || state.index !== 0;
         renderBanner();renderProgress();
@@ -714,12 +713,14 @@
         prev.hidden=state.screen==='appointment'||(state.screen==='diagnosis'&&state.index===0);
         prev.textContent=copy.back;
         if(state.screen==='diagnosis') {
-            const step=SIM_STEPS[state.index], last=state.index===SIM_STEPS.length-1;
-            if(step.description) fields.append(node('p','optional-description',step.description));
-            step.questions.forEach(q=>fields.append(drawQuestion(q)));
+            const step=steps[state.index], last=state.index===steps.length-1;
+            if(last) renderContact();
+            else {
+                if(step.description) fields.append(node('p','optional-description',step.description));
+                step.questions.forEach(q=>fields.append(drawQuestion(q)));
+            }
             next.textContent=last?copy.calculate:copy.next;
         } else if(state.screen==='result') renderResult();
-        else if(state.screen==='contact') { renderContact();next.textContent=copy.contact.submit; }
         else if(state.screen==='appointment') {
             content.append(heading(copy.appointment.title,copy.appointment.description));
             drawAppointmentPicker(fields);renderAppointmentProfile();next.textContent=appointment.submitButtonText;
@@ -747,7 +748,7 @@
             if(params.has(key)) utm[key]=params.get(key);
         });
         state.result = calculate(state.answers);
-        return {...questionPayload(contactQuestions),...state.result,...utm,simulation_model:model.version,final_consent_given:true};
+        return {...questionPayload(leadQuestions),...state.result,...utm,simulation_model:model.version,final_consent_given:true};
     }
     function additionalPayload() {
         const data = {...appointmentPayload(),...questionPayload(appointmentProfileQuestions())};
@@ -768,7 +769,8 @@
                 const result=await response.json();
                 if(!response.ok||result.status!=='success') throw new Error('Submission not confirmed');
             }
-            state.screen=additional?'thanks':'appointment';
+            if (!additional) state.result = calculate(state.answers);
+            state.screen=additional?'thanks':'result';
         } catch(e) {
             showError(submitError,copy.sendError);
             return;
@@ -780,14 +782,12 @@
     next.addEventListener('click',()=>{
         if(busy||next.disabled||form.hidden) return;
         if(state.screen==='diagnosis') {
-            if(!currentQuestions().every(valid)) return;
-            const last=state.index===SIM_STEPS.length-1;
-            trackButton(last?'calculate':'next');
-            if(last) { state.result=calculate(state.answers);state.screen='result'; }
-            else state.index++;
+            if(!canAdvance()) return;
+            const last=state.index===steps.length-1;
+            if(last) { trackButton('calculate'); trackButton('request_material'); return submit(false); }
+            trackButton('next');
+            state.index++;
             render();
-        } else if(state.screen==='contact'&&canAdvance()) {
-            trackButton('request_material');return submit(false);
         } else if(state.screen==='appointment'&&canAdvance()) {
             trackButton('request_appointment');return submit(true);
         } else showError(submitError,copy.invalid);
@@ -795,11 +795,7 @@
     prev.addEventListener('click',()=>{
         if(busy||prev.hidden) return;
         trackButton('back');
-        if(state.screen==='contact') {
-            if (!diagnosisQuestions.every(valid)) { state.screen='diagnosis'; state.index=SIM_STEPS.findIndex(step=>!step.questions.every(valid)); }
-            else { state.result=calculate(state.answers);state.screen='result'; }
-        }
-        else if(state.screen==='diagnosis'&&state.index>0) state.index--;
+        if(state.screen==='diagnosis'&&state.index>0) state.index--;
         render();
     });
     form.addEventListener('submit',e=>e.preventDefault());
@@ -1198,18 +1194,18 @@
     function initializePreview() {
         if(!preview) return;
         const target=params.get('preview')||'step1';
-        const sample={annual_income:'1200',annual_bonus:'240',age:'38',housing_loan_monthly:'8',car_loan_monthly:'0',other_loan_monthly:'0',
-            occupation:'会社員（上場企業）',savings:'1000',retirement_allowance:'1500',
-            investment_amount:'500',employer:'株式会社サンプル',years_employed:'12',
-            last_name:'山田',first_name:'太郎',email_address:'preview@example.invalid',phone_number:'09012345678'};
+        const sample={...sampleDiagnosis, last_name:'山田',first_name:'太郎',email_address:'preview@example.invalid',phone_number:'09012345678'};
         const match=/^step([1-9]\d*)$/.exec(target);
-        if(match && Number(match[1]) <= SIM_STEPS.length) {
-            state.index=Number(match[1])-1;
-            SIM_STEPS.slice(0,state.index).flatMap(s=>s.questions).forEach(q=>{state.answers[q.id]=sample[q.id];});
+        if(target==='contact' || (match && Number(match[1]) <= steps.length)) {
+            state.index=target==='contact' ? steps.length-1 : Number(match[1])-1;
+            steps.slice(0,state.index).flatMap(s=>s.questions).forEach(q=>{
+                if (sample[q.id] !== undefined) state.answers[q.id]=sample[q.id];
+            });
             return;
         }
-        if(!['result','contact','appointment','thanks'].includes(target)) return;
+        if(!['result','appointment','thanks'].includes(target)) return;
         state.answers={...sample};state.result=calculate(state.answers);state.screen=target;
+        state.index=steps.length-1;
         if(target==='thanks') state.appointments=appointment.preferences.map((_,i)=>{
             const date=appointmentToday();date.setDate(date.getDate()+i+1);
             return {date:dayString(date),time:appointment.timeSlots[0].value,other:''};
