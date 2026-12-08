@@ -6,6 +6,9 @@
     const timeSlots = [...appointment.timeSlots, appointment.other];
     const params = new URLSearchParams(location.search);
     const preview = params.has('preview');
+    // 比較用テーマは preview 時のみ適用し、通常の公開ページは固定する。
+    const theme = params.get('theme');
+    if (preview && ['mist', 'mauve', 'stone'].includes(theme)) document.documentElement.dataset.theme = theme;
     const demo = preview || !config.gasUrl.trim();
     const state = {
         screen: 'diagnosis', index: 0, answers: {}, result: null,
@@ -379,7 +382,7 @@
             node('span', '', available === null ? text.creditShareUnavailable : text.creditShare));
         chart.append(center);
         card.append(chart, chartLegend([
-            { label: text.repayment, value: formatMoney(r.monthly_capacity_yen) + '/月', tone: 'blue' },
+            { label: text.repayment, value: formatMoney(r.monthly_capacity_yen) + '/月', tone: 'primary' },
             { label: text.creditOther, value: formatMoney(Math.max(0, limit - r.monthly_capacity_yen)) + '/月', tone: 'muted' }
         ]));
         const details = node('dl', 'result-details');
@@ -405,7 +408,7 @@
             stack.style.height = (scale > 0 ? taxes.total / scale * 100 : 0) + '%';
             const bar = node('div', 'tax-column-bar');
             bar.setAttribute('aria-hidden', 'true');
-            [['income', 'blue'], ['resident', 'amber']].forEach(([key, tone]) => {
+            [['income', 'primary'], ['resident', 'accent']].forEach(([key, tone]) => {
                 const part = node('div', 'tax-segment ' + tone);
                 part.style.height = (taxes.total ? taxes[key] / taxes.total * 100 : 0) + '%';
                 bar.append(part);
@@ -424,8 +427,8 @@
             saving.append(box);
         });
         card.append(plot, chartLegend([
-            {label: text.taxIncome, value: formatMoney(before.income) + ' → ' + formatMoney(after.income), tone: 'blue'},
-            {label: text.taxResident, value: formatMoney(before.resident) + ' → ' + formatMoney(after.resident), tone: 'amber'}
+            {label: text.taxIncome, value: formatMoney(before.income) + ' → ' + formatMoney(after.income), tone: 'primary'},
+            {label: text.taxResident, value: formatMoney(before.resident) + ' → ' + formatMoney(after.resident), tone: 'accent'}
         ]), saving, node('p', 'chart-note', fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
         const details = node('dl', 'result-details');
         detail(details, text.incomeBasis, r.income_type);
@@ -462,8 +465,8 @@
         const y = value => bottom - (bottom - top) * value / r.credit_yen;
         const svg = svgElement('svg', {viewBox: '0 0 ' + w + ' ' + h, class: 'balance-svg', 'aria-hidden': 'true', focusable: 'false'});
         const gradient = svgElement('linearGradient', {id: 'balance-fill', x1: '0%', y1: '0%', x2: '0%', y2: '100%'});
-        gradient.append(svgElement('stop', {'offset': '0%', 'stop-color': '#1262c6', 'stop-opacity': '.28'}),
-            svgElement('stop', {'offset': '100%', 'stop-color': '#1262c6', 'stop-opacity': '.03'}));
+        gradient.append(svgElement('stop', {'offset': '0%', 'stop-color': 'var(--primary-color)', 'stop-opacity': '.28'}),
+            svgElement('stop', {'offset': '100%', 'stop-color': 'var(--primary-color)', 'stop-opacity': '.03'}));
         const defs = svgElement('defs', {}); defs.append(gradient); svg.append(defs);
         [0, .5, 1].forEach(f => {
             const v = r.credit_yen * f, yy = y(v);
