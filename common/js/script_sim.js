@@ -323,21 +323,84 @@
         row.append(node('dt','',label),node('dd','',String(value)));
         list.append(row);
     }
-    // 金額の異なる項目も共通のゼロ起点・最大値で比較する。
-    function comparisonChart(title, rows, note) {
-        const figure = node('figure', 'comparison-chart');
-        figure.append(node('figcaption', '', title));
-        const scale = Math.max(0, ...rows.map(row => row.value));
-        rows.forEach(({label, value, tone, unit = ''}) => {
-            const item = node('div', 'comparison-item'), labels = node('dl');
-            detail(labels, label, formatMoney(value) + unit);
-            const track = node('div', 'comparison-track'), fill = node('div', 'comparison-fill' + (tone ? ' ' + tone : ''));
-            track.setAttribute('aria-hidden', 'true');
-            fill.style.width = (scale ? Math.max(0, value / scale * 100) : 0) + '%';
-            track.append(fill); item.append(labels, track); figure.append(item);
+    // ダッシュボードのチャートは試算済みの値だけを表示する。
+    const percentOf = (value, total) => total > 0 ? Math.min(100, Math.max(0, value / total * 100)) : null;
+    const formatPercent = value => value === null ? '—' : value.toLocaleString('ja-JP', { maximumFractionDigits: 1 }) + '%';
+
+    function dashboardCard(title, cls = '') {
+        const card = node('section', 'result-card ' + cls);
+        card.append(node('h3', '', title));
+        return card;
+    }
+    function resultMetric(title, value, description, cls, delay = 0) {
+        const card = dashboardCard(title, 'metric-card ' + cls);
+        card.append(moneyValue(value, delay), node('p', 'result-description', description));
+        return card;
+    }
+    function chartLegend(rows) {
+        const list = node('dl', 'chart-legend');
+        rows.forEach(({ label, value, tone }) => {
+            const row = node('div', 'chart-legend-row'), name = node('dt');
+            const dot = node('span', 'chart-dot ' + tone);
+            dot.setAttribute('aria-hidden', 'true');
+            name.append(dot, document.createTextNode(label));
+            row.append(name, node('dd', '', value));
+            list.append(row);
         });
-        if (note) figure.append(node('p', 'comparison-note', note));
-        return figure;
+        return list;
+    }
+    function repaymentChart(r, text) {
+        const limit = Math.max(0, monthlyRepaymentLimit(state.answers));
+        const available = percentOf(r.monthly_capacity_yen, limit);
+        const card = dashboardCard(text.creditChartTitle, 'chart-card repayment-card');
+        const chart = node('div', 'donut-chart' + (available === null ? ' is-empty' : ''));
+        chart.style.setProperty('--share', (available ?? 0) + '%');
+        const center = node('div', 'donut-center');
+        center.append(node('strong', '', formatPercent(available)),
+            node('span', '', available === null ? text.creditShareUnavailable : text.creditShare));
+        chart.append(center);
+        card.append(chart, chartLegend([
+            { label: text.creditRemaining, value: formatMoney(r.monthly_capacity_yen) + '/月', tone: 'blue' },
+            { label: text.creditOther, value: formatMoney(Math.max(0, limit - r.monthly_capacity_yen)) + '/月', tone: 'muted' }
+        ]));
+        const details = node('dl', 'result-details');
+        detail(details, text.creditChartLimit, formatMoney(limit) + '/月');
+        detail(details, text.existing, formatMoney(r.existing_monthly_yen) + '/月');
+        detail(details, text.period, r.years + '年');
+        card.append(details, node('p', 'chart-note', text.creditChartNote));
+        return card;
+    }
+    function taxChart(r, text) {
+        const card = dashboardCard(text.taxChartTitle, 'chart-card tax-card');
+        const plot = node('div', 'tax-plot');
+        const scale = Math.max(0, r.tax_before_yen, r.tax_after_yen);
+        const rows = [
+            { label: text.taxBefore, value: r.tax_before_yen, tone: 'muted' },
+            { label: text.taxAfter, value: r.tax_after_yen, tone: 'blue' }
+        ];
+        rows.forEach(({ label, value, tone }) => {
+            const column = node('div', 'tax-column');
+            const area = node('div', 'tax-column-area');
+            const stack = node('div', 'tax-column-stack');
+            stack.style.height = (scale > 0 ? value / scale * 100 : 0) + '%';
+            const bar = node('div', 'tax-column-bar ' + tone);
+            bar.setAttribute('aria-hidden', 'true');
+            stack.append(node('span', 'tax-column-value', formatMoney(value)), bar);
+            area.append(stack);
+            column.append(area, node('p', 'tax-column-label', label));
+            plot.append(column);
+        });
+        const saving = node('div', 'tax-saving-summary');
+        const amounts = node('div');
+        amounts.append(node('span', '', text.taxChartSaving), node('strong', '', formatMoney(r.tax_saving_yen) + '/年'));
+        const ratio = node('div');
+        ratio.append(node('span', '', text.taxReductionRate), node('strong', '', formatPercent(percentOf(r.tax_saving_yen, r.tax_before_yen))));
+        saving.append(amounts, ratio);
+        card.append(plot, saving, node('p', 'chart-note', fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
+        const details = node('dl', 'result-details');
+        detail(details, text.incomeBasis, r.income_type);
+        card.append(details);
+        return card;
     }
     const fillTemplate = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
     function heading(title,description,eyebrow) {
@@ -431,26 +494,12 @@
     function renderResult() {
         const r = state.result, text = copy.result;
         const grid = node('div','result-grid');
-        const credit = node('section','result-card');
-        credit.append(node('h3','',text.creditTitle),moneyValue(r.credit_yen),node('p','result-description',text.creditDescription));
-        const creditDetails = node('dl','result-details');
-        detail(creditDetails,text.period,r.years+'年');
-        credit.append(comparisonChart(text.creditChartTitle, [
-            {label: text.creditChartLimit, value: Math.round(monthlyRepaymentLimit(state.answers)), unit: '/月', tone: 'muted'},
-            {label: text.existing, value: r.existing_monthly_yen, unit: '/月', tone: 'muted'},
-            {label: text.repayment, value: r.monthly_capacity_yen, unit: '/月'}
-        ], text.creditChartNote), creditDetails);
-        const tax = node('section','result-card');
-        tax.append(node('h3','',text.taxTitle),moneyValue(r.tax_saving_yen,420),node('p','result-description',text.taxDescription));
-        tax.append(comparisonChart(text.taxChartTitle, [
-            {label: text.taxBefore, value: r.tax_before_yen, unit: '/年', tone: 'muted'},
-            {label: text.taxAfter, value: r.tax_after_yen, unit: '/年'},
-            {label: text.taxChartSaving, value: r.tax_saving_yen, unit: '/年', tone: 'saving'}
-        ], fillTemplate(text.taxChartNote, {loss: formatMoney(model.taxLossYen) + '/年'})));
-        const taxDetails = node('dl','result-details');
-        detail(taxDetails,text.incomeBasis,r.income_type);
-        tax.append(taxDetails);
-        grid.append(credit,tax);
+        grid.append(
+            resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric'),
+            resultMetric(text.taxTitle, r.tax_saving_yen, text.taxDescription, 'tax-metric', 260),
+            repaymentChart(r, text),
+            taxChart(r, text)
+        );
         const assumptions = node('details','result-assumptions');
         assumptions.append(node('summary','',text.detailTitle),
             node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
@@ -569,8 +618,8 @@
     }
     function render() {
         content.replaceChildren();fields.replaceChildren();showError(submitError);
-        form.dataset.screen = state.screen;
-        form.dataset.step = state.screen === 'diagnosis' ? String(state.index + 1) : '';
+        form.dataset.layout = state.screen === 'diagnosis' ? SIM_STEPS[state.index].layout || '' : '';
+        byId('sim-main').dataset.screen = state.screen;
         disclaimer.hidden = state.screen !== 'diagnosis' || state.index !== 0;
         renderBanner();renderProgress();
         form.hidden=state.screen==='result'||state.screen==='thanks';
