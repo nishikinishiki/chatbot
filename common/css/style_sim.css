@@ -1,11 +1,11 @@
 @charset "UTF-8";
 :root {
     /* 配色の原色はこの2色。以下のUIカラーは原色・ニュートラルから派生。 */
-    --primary-color: #47465f;
-    --accent-color: #7768a5;
-    --banner-start: #d3eafc;
-    --banner-middle: #e8efff;
-    --banner-end: #e0ddfa;
+    --primary-color: #3d4654;
+    --accent-color: #7c8da6;
+    --banner-start: #dbe9f1;
+    --banner-middle: #eef1f7;
+    --banner-end: #dce2f0;
 
     --bg-white: #ffffff;
     --text-dark: #292b36;
@@ -35,12 +35,12 @@
     --optional-ink: var(--text-muted);
 }
 /* プレビューで比較する配色候補。採用時は :root の2色とバナーを更新する。 */
-:root[data-theme="mist"] {
-    --primary-color: #3d4654;
-    --accent-color: #7c8da6;
-    --banner-start: #dbe9f1;
-    --banner-middle: #eef1f7;
-    --banner-end: #dce2f0;
+:root[data-theme="lavender"] {
+    --primary-color: #47465f;
+    --accent-color: #7768a5;
+    --banner-start: #d3eafc;
+    --banner-middle: #e8efff;
+    --banner-end: #e0ddfa;
 }
 :root[data-theme="mauve"] {
     --primary-color: #514657;
@@ -110,10 +110,12 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid va
 .input-unit { padding: 0 16px 0 4px; white-space: nowrap; color: var(--text-muted); font-size: 14px; font-weight: 500; }
 #investment-form[data-layout="numeric"] { max-width: 560px; margin-inline: auto; padding: clamp(20px, 5vw, 36px); }
 #investment-form[data-layout="numeric"] .question { max-width: 420px; margin-inline: auto; }
-#investment-form[data-layout="numeric"] .input-wrap--unit { max-width: 290px; margin-inline: auto; grid-template-columns: minmax(0, 1fr) 70px; }
-#investment-form[data-layout="numeric"] .input-wrap--unit input { padding: 12px 0 12px 14px; min-height: 66px; font-size: clamp(23px, 6vw, 32px); font-weight: 700; }
-#investment-form[data-layout="numeric"] .input-unit { text-align: left; }
-#investment-form[data-layout="numeric"] .question-title { justify-content: center; }
+#investment-form[data-layout="numeric"] .input-wrap--unit { max-width: 290px; margin-inline: auto; position: relative; display: block; }
+#investment-form[data-layout="numeric"] .input-wrap--unit input { display: block; padding: 12px 56px; min-height: 66px; text-align: center; font-size: clamp(23px, 6vw, 32px); font-weight: 700; }
+#investment-form[data-layout="numeric"] .input-unit { position: absolute; top: 50%; right: 13px; transform: translateY(-50%); padding: 0; pointer-events: none; }
+#investment-form[data-layout="numeric"] .question-title { display: grid; grid-template-columns: minmax(40px,1fr) minmax(0,max-content) minmax(40px,1fr); gap: 5px; text-align: center; }
+#investment-form[data-layout="numeric"] .question-label { grid-column: 2; }
+#investment-form[data-layout="numeric"] .field-badge { grid-column: 3; justify-self: start; }
 #investment-form[data-layout="numeric"] .field-hint { text-align: center; margin: 0 0 18px; }
 #investment-form[data-layout="numeric"] .question[data-question-id="annual_bonus"] { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-color); }
 #investment-form[data-layout="numeric"] [data-question-id="annual_bonus"] .input-wrap--unit { max-width: 240px; }
@@ -215,8 +217,23 @@ input.is-error { background: var(--error-bg); border-color: var(--error-color); 
 .result-cta h3 { font-size: 18px; }
 .result-cta p { font-size: 13px; color: var(--text-muted); margin: 10px 0 17px; }
 .result-cta .button { width: 100%; }
-.contact-summary { display: flex; justify-content: space-between; gap: 8px; padding: 14px; font-size: 13px; background: var(--bg-light); border-radius: 10px; }
-.contact-summary strong { color: var(--primary-color); }
+.result-teaser { max-width: 630px; margin: 0 auto; }
+.teaser-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 7px; }
+.teaser-frame { position: relative; isolation: isolate; overflow: hidden; height: clamp(230px, 49vw, 310px); border-radius: 16px; background: var(--bg-light); }
+.teaser-frame .result-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "credit tax" "repayment tax-chart" "balance balance"; gap: 8px; padding: 10px; filter: blur(6px); opacity: .72; pointer-events: none; user-select: none; }
+.teaser-frame .metric-card { padding: 14px; }
+.teaser-frame .metric-card h3 { font-size: 12px; }
+.teaser-frame .result-value { font-size: clamp(22px,6vw,38px); }
+.teaser-frame .result-description { display: none; }
+.teaser-frame .chart-card { gap: 8px; padding: 14px; }
+.teaser-frame .chart-card h3 { font-size: 12px; }
+.teaser-frame .donut-chart { width: min(110px, 80%); }
+.teaser-frame .tax-column { grid-template-rows: 85px auto; }
+.teaser-overlay { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px; background: linear-gradient(180deg, color-mix(in srgb,var(--bg-white) 28%,transparent), color-mix(in srgb,var(--bg-white) 86%,transparent)); color: var(--text-dark); }
+.teaser-overlay h2 { font-size: 21px; }
+.teaser-overlay p { font-size: 12px; color: var(--text-muted); }
+.teaser-overlay .teaser-unlock { color: var(--primary-color); font-weight: 700; font-size: 13px; }
+.teaser-lock { width: 32px; height: 32px; color: var(--primary-color); margin-bottom: 3px; }
 .decorative-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #sim-footer { color: var(--text-muted); font-size: 11px; text-align: center; padding: 20px; border-top: 1px solid var(--surface-border); }
 #sim-footer p + p { margin-top: 5px; }
