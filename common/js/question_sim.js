@@ -41,6 +41,7 @@ const SIM_COPY = {
     result: {
         eyebrow: "SIMULATION RESULT",
         title: "あなたの診断結果",
+        namedTitle: "{name}さまの診断結果",
         description: "入力条件に基づく参考試算です。信用力は現金や保有資産ではなく、新たに借入できる金額の目安です。",
         creditTitle: "休眠信用資産（追加借入枠の試算）",
         taxTitle: "年間の節税可能額（仮定による試算）",
@@ -59,15 +60,6 @@ const SIM_COPY = {
         taxIncome: "所得税等",
         taxResident: "住民税所得割",
         taxMonthlySaving: "月平均の税負担減少額",
-        balanceTitle: "借入残高の推移（参考試算）",
-        balanceNote: "試算した追加借入枠を全額借り入れ、固定金利・元利均等返済・繰上返済なしと仮定した残高の推移です。実際の借入・返済計画ではありません。",
-        balanceStart: "借入時",
-        balanceMiddle: "返済期間の中間（{year}年後）",
-        balanceEnd: "完済時",
-        balancePayment: "月々の想定返済額",
-        balanceInterest: "総支払利息（概算）",
-        balanceEmpty: "追加借入枠がないため残高推移は表示されません。",
-        yearsLater: "{year}年後",
         taxBefore: "不動産投資なし",
         taxAfter: "不動産投資あり",
         detailTitle: "試算条件と注意事項",
@@ -78,7 +70,7 @@ const SIM_COPY = {
         assumptionCredit: "追加借入枠：返済負担率{ratio}%、年利{interest}%、最長{years}年、完済年齢{age}歳を仮定。既存借入は月々の返済額で反映し、物件収入・自己資金・金融機関固有の審査基準は未反映。",
         assumptionTax: "節税額：2026年分の所得税の概算（給与所得控除、基礎控除、累進税率、復興特別所得税）と住民税所得割の概算。社会保険料等は年収の{insurance}%と仮定。扶養・住宅ローン控除・他の所得や税額控除などは未反映。住民税の均等割・調整控除等は除外。",
         assumptionLoss: "損益通算できる赤字が生じることを仮定した比較です。土地取得の借入利息等、通算対象外の損失は含みません。節税額は投資利益ではなく、赤字を仮定した税額差です。",
-        assumptionProfile: "職業により給与所得または事業所得を仮定しています。その他は給与所得と仮定。扶養家族の人数・生年月日・貯金額・退職金額・投資額・勤務先・勤続年数等は個別診断の参考情報であり、今回の数値への加算・補正は行っていません。",
+        assumptionProfile: "職業により給与所得または事業所得を仮定しています。その他は給与所得と仮定。貯金額・退職金額・投資額・勤務先・勤続年数等は個別診断の参考情報であり、今回の数値への加算・補正は行っていません。",
         taxSource: "国税庁：不動産所得の損益通算",
         taxSourceUrl: "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1391.htm",
         ctaTitle: "ご自身の条件で、さらに詳しく知りたい方へ",
@@ -195,18 +187,16 @@ const SIM_CONTACT = [
 ];
 
 const SIM_APPOINTMENT_PROFILE = [
-    { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
-    { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
-    { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true },
-    { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
-    { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
     {
         id: "investment_expectations", label: "不動産投資に期待すること", type: "multi", optional: true,
         hint: "複数選択可",
         options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
     },
-    { id: "dependents_count", label: "扶養家族の人数", type: "number", unit: "人", min: 0, max: 99, integer: true, placeholder: "0", optional: true, hint: "扶養しているご家族がいない場合は0人をご入力ください。" },
-    { id: "birth_date", label: "生年月日", type: "date", optional: true }
+    { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
+    { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
+    { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
+    { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
+    { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true }
 ];
 
 const SIM_APPOINTMENT = {
