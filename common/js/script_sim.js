@@ -15,12 +15,12 @@
         sessionId: Date.now().toString(36) + Math.random().toString(36).slice(2),
         appointments: appointment.preferences.map(() => ({ date: '', time: '', other: '' }))
     };
-    let busy = false;
+    let busy = false, animationObserver;
+    const pendingAnimations = new Map();
     const completed = new Set();
     const byId = id => document.getElementById(id);
     const form = byId('investment-form'), fields = byId('step-fields'), content = byId('sim-content');
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
-    const diagnosisQuestions = SIM_STEPS.flatMap(s => s.questions);
     const steps = [...SIM_STEPS, {title: copy.contact.stepTitle, questions: SIM_CONTACT}];
     const leadQuestions = steps.flatMap(step => step.questions);
     // 表示見本は固定の架空条件。未送信の個別診断値は配置しない。
@@ -97,7 +97,6 @@
         const v = normalized(state.answers[q.id], q.type);
         if (!v) return !!q.optional;
         if (q.type === 'choice') return q.options.includes(v);
-        if (q.type === 'date') return !!parseAppointmentDate(v) && v >= '1900-01-01' && v <= dayString(appointmentToday());
         if (q.type === 'number') return /^\d+(?:\.\d+)?$/.test(v) &&
             Number.isFinite(Number(v)) && Number(v) >= q.min && Number(v) <= q.max &&
             (!q.integer || Number.isInteger(Number(v)));
@@ -149,10 +148,6 @@
         input.name = id;
         input.type = type === 'number' ? 'text' : type;
         if (type === 'number') input.inputMode = q.integer ? 'numeric' : 'decimal';
-        if (type === 'date') {
-            input.min = '1900-01-01';
-            input.max = dayString(appointmentToday());
-        }
         input.autocomplete = spec.autocomplete || q.autocomplete || 'off';
         input.placeholder = spec.placeholder || q.placeholder || '';
         input.maxLength = type === 'number' ? 14 : spec.maxLength || q.maxLength || 120;
@@ -191,7 +186,7 @@
         input.addEventListener('compositionstart', () => { composing = true; beginEdit(); });
         input.addEventListener('compositionend', () => { composing = false; update(document.activeElement !== input); });
         input.addEventListener('input', () => { if (!composing) update(); });
-        input.addEventListener('change', () => { if (!composing && (type === 'date' || document.activeElement !== input)) update(true); });
+        input.addEventListener('change', () => { if (!composing && document.activeElement !== input) update(true); });
         input.addEventListener('blur', () => { composing = false; update(true); });
         input.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
@@ -308,6 +303,30 @@
             existing_monthly_yen: Math.round(existing), years, income_type: before.incomeType };
     }
     const formatMoney = yen => (Math.round(yen/1000)/10).toLocaleString('ja-JP') + '万円';
+    // 数値と各グラフを個別に監視し、画面内に入った時だけ一度アニメーションする。
+    function animateOnView(el, callback) {
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ||
+            typeof window.IntersectionObserver !== 'function') return false;
+        if (!animationObserver) animationObserver = new window.IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting || entry.intersectionRatio < .25) return;
+                const run = pendingAnimations.get(entry.target);
+                if (!run) return;
+                pendingAnimations.delete(entry.target);
+                animationObserver.unobserve(entry.target);
+                run();
+            });
+        }, {threshold: .25, rootMargin: '-48px 0px 0px 0px'});
+        pendingAnimations.set(el, callback);
+        animationObserver.observe(el);
+        return true;
+    }
+    function animateChart(plot) {
+        if (animateOnView(plot, () => {
+            plot.classList.remove('is-waiting');
+            plot.classList.add('is-animated');
+        })) plot.classList.add('is-waiting');
+    }
     function moneyValue(yen, delay = 0, animate = true) {
         const target = Math.round(yen/1000)/10;
         const format = value => value.toLocaleString('ja-JP', {maximumFractionDigits:1});
@@ -318,9 +337,7 @@
         unit.setAttribute('aria-hidden','true');
         p.setAttribute('aria-label',format(target)+'万円');
         p.append(number,unit);
-        if (animate && target > 0 && typeof window.requestAnimationFrame === 'function' &&
-            !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-            number.textContent = '0';
+        if (animate && target > 0 && typeof window.requestAnimationFrame === 'function') {
             const duration = 620;
             let start;
             function frame(now) {
@@ -335,7 +352,7 @@
                     p.classList.add('is-recorded');
                 }
             }
-            window.requestAnimationFrame(frame);
+            if (animateOnView(p, () => window.requestAnimationFrame(frame))) number.textContent = '0';
         }
         return p;
     }
@@ -444,63 +461,18 @@
         const details = node('dl','result-details');
         detail(details,text.incomeBasis,r.income_type);
         card.append(details);
+        if (animate) {
+            animateChart(incomePlot);
+            animateChart(taxPlot);
+        }
         return card;
     }
 
-    // 借入枠を全額借り入れた仮定。月単位で元利均等返済の残高を算出する。
-    function loanProjection(principal, years, annualRate) {
-        const months = Math.round(years * 12), rate = annualRate / 12;
-        if (principal <= 0 || months <= 0) return null;
-        const payment = rate ? principal * rate / (1 - Math.pow(1 + rate, -months)) : principal / months;
-        const balance = month => month >= months ? 0 : Math.max(0, rate ?
-            principal * (1 - Math.pow(1 + rate, -(months - month))) / (1 - Math.pow(1 + rate, -months)) :
-            principal * (1 - month / months));
-        return { months, payment, balance, interest: Math.max(0, payment * months - principal) };
-    }
     function svgElement(tag, attrs, text) {
         const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
         Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, String(value)));
         if (text !== undefined) el.textContent = text;
         return el;
-    }
-    function loanBalanceChart(r, text) {
-        const card = dashboardCard(text.balanceTitle, 'chart-card balance-card');
-        const projection = loanProjection(r.credit_yen, r.years, model.annualInterest);
-        if (!projection) {
-            card.append(node('p', 'chart-note', text.balanceEmpty));
-            return card;
-        }
-        const { months, payment, balance, interest } = projection;
-        const w = 420, h = 180, left = 65, right = 400, top = 16, bottom = 146;
-        const x = month => left + (right - left) * month / months;
-        const y = value => bottom - (bottom - top) * value / r.credit_yen;
-        const svg = svgElement('svg', {viewBox: '0 0 ' + w + ' ' + h, class: 'balance-svg', 'aria-hidden': 'true', focusable: 'false'});
-        const gradient = svgElement('linearGradient', {id: 'balance-fill', x1: '0%', y1: '0%', x2: '0%', y2: '100%'});
-        gradient.append(svgElement('stop', {'offset': '0%', 'stop-color': 'var(--primary-color)', 'stop-opacity': '.28'}),
-            svgElement('stop', {'offset': '100%', 'stop-color': 'var(--primary-color)', 'stop-opacity': '.03'}));
-        const defs = svgElement('defs', {}); defs.append(gradient); svg.append(defs);
-        [0, .5, 1].forEach(f => {
-            const v = r.credit_yen * f, yy = y(v);
-            svg.append(svgElement('line', {x1:left, x2:right, y1:yy, y2:yy, class:'balance-gridline'}),
-                svgElement('text', {x:left-6, y:yy+4, 'text-anchor':'end', class:'balance-axis'}, formatMoney(v)));
-        });
-        const points = Array.from({length:months+1}, (_, m) => x(m).toFixed(2) + ',' + y(balance(m)).toFixed(2));
-        svg.append(svgElement('polygon', {points: left+','+bottom+' '+points.join(' ')+' '+right+','+bottom, fill:'url(#balance-fill)', class:'balance-area'}),
-            svgElement('polyline', {points:points.join(' '), class:'balance-line'}));
-        const middle = Math.floor(r.years / 2) * 12;
-        [...new Set([0, middle, months])].forEach(m => {
-            svg.append(svgElement('circle', {cx:x(m), cy:y(balance(m)), r:4, class:'balance-point'}),
-                svgElement('text', {x:x(m), y:bottom+21, 'text-anchor': m===0?'start':m===months?'end':'middle', class:'balance-axis'},
-                    m===0?text.balanceStart:fillTemplate(text.yearsLater,{year:m/12})));
-        });
-        const details = node('dl', 'result-details balance-details');
-        detail(details, text.balanceStart, formatMoney(r.credit_yen));
-        if (middle > 0) detail(details, fillTemplate(text.balanceMiddle, {year:middle/12}), formatMoney(balance(middle)));
-        detail(details, text.balanceEnd, formatMoney(0));
-        detail(details, text.balancePayment, formatMoney(payment) + '/月');
-        detail(details, text.balanceInterest, formatMoney(interest));
-        card.append(svg, details, node('p','chart-note',text.balanceNote));
-        return card;
     }
     const fillTemplate = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
     function heading(title,description,eyebrow) {
@@ -584,13 +556,12 @@
         return section;
     }
 
-    function resultDashboard(r, answers, animate = true, includeBalance = true) {
-        const text = copy.result, grid = node('div','result-grid' + (animate ? ' is-animated' : ''));
+    function resultDashboard(r, answers, animate = true) {
+        const text = copy.result, grid = node('div','result-grid');
         grid.append(
             resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric', 0, animate),
             taxChart(r, text, answers, animate)
         );
-        if (includeBalance) grid.append(loanBalanceChart(r, text));
         return grid;
     }
     function consultationCTA(position) {
@@ -601,11 +572,13 @@
     }
     function resultContent() {
         const text = copy.result;
-        return [heading(text.title,text.description,text.eyebrow),resultDashboard(state.result,state.answers),node('p','result-notice',text.notice)];
+        const name = SIM_CONTACT[0].inputs.map(input => normalized(state.answers[input.id],'text')).filter(Boolean).join(' ');
+        const title = name ? fillTemplate(text.namedTitle,{name}) : text.title;
+        return [heading(title,text.description,text.eyebrow),diagnosisDetails(),resultDashboard(state.result,state.answers),node('p','result-notice',text.notice)];
     }
     function renderResult() {
         const text = copy.result;
-        const [title,grid,notice] = resultContent();
+        const [title,profile,grid,notice] = resultContent();
         const assumptions = node('details','result-assumptions');
         assumptions.append(node('summary','',text.detailTitle),
             node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
@@ -614,9 +587,7 @@
         const source = node('p'); const a = node('a','',text.taxSource);
         a.href=text.taxSourceUrl;a.target='_blank';a.rel='noopener noreferrer';
         a.onclick=()=>track('link_click',{link_id:'tax_reference'});source.append(a);assumptions.append(source);
-        const profile = node('details','result-assumptions');
-        profile.append(node('summary','',text.profile),diagnosisDetails());
-        content.append(title,grid,assumptions,profile,notice,consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
+        content.append(title,profile,grid,assumptions,notice,consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
     }
     // 数値を淡色のプレースホルダーへ置換する。実数値を隠して保持する方式ではない。
     function maskPreviewNumbers(root) {
@@ -645,7 +616,7 @@
         const frame = node('div','teaser-frame'), title = node('div','teaser-heading');
         const lock = decorativeIcon('teaser-lock','<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
         title.append(lock,node('h2','',text.previewTitle));
-        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false, false);
+        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false);
         maskPreviewNumbers(dashboard);
         frame.append(title,node('p','teaser-description',text.description),dashboard);
         teaser.append(frame);
@@ -663,10 +634,10 @@
         const profile = node('section','extra-profile');
         profile.append(node('h2','extra-profile-title',copy.appointment.profileTitle),
             node('p','optional-description',copy.appointment.profileDescription));
+        const [expectations, employer, ...numbers] = SIM_APPOINTMENT_PROFILE;
         const grid = node('div','question-grid');
-        // 先頭4つのコンパクトな数値項目だけを2列にする。
-        grid.append(...SIM_APPOINTMENT_PROFILE.slice(0,4).map(drawQuestion));
-        profile.append(grid,...SIM_APPOINTMENT_PROFILE.slice(4).map(drawQuestion));
+        grid.append(...numbers.map(drawQuestion));
+        profile.append(drawQuestion(expectations),drawQuestion(employer),grid);
         fields.append(profile);
     }
 
@@ -707,14 +678,18 @@
             bar.append(li);
         });
     }
-    // 前半サンクスに表示する診断条件は、実際の質問設定から取得する。
+    // 算出条件は前半・最終サンクスの見出し直下に常時表示。
     function diagnosisDetails() {
-        const list = node('dl','result-details');
-        diagnosisQuestions.forEach(q => {
+        const section = node('section','result-profile'), list = node('dl','result-profile-grid');
+        SIM_STEPS.forEach(step => step.questions.forEach(q => {
             const value = normalized(state.answers[q.id],q.type);
-            if (value) detail(list,q.label,value + (q.unit ? ' ' + q.unit : ''));
-        });
-        return list;
+            if (value === '') return;
+            const label = q.id === 'existing_loan_monthly' ? '借入返済額' : step.title;
+            const formatted = q.type === 'number' ? Number(value).toLocaleString('ja-JP',{maximumFractionDigits:14}) : value;
+            detail(list,label,formatted + (q.unit ? ' ' + q.unit : ''));
+        }));
+        section.append(node('h3','',copy.result.profile),list);
+        return section;
     }
     function renderThanks() {
         content.append(heading(demo?copy.thanks.demoTitle:copy.thanks.title,demo?copy.thanks.demoDescription:copy.thanks.description));
@@ -741,6 +716,8 @@
         footer.replaceChildren(body);
     }
     function render() {
+        animationObserver?.disconnect();
+        pendingAnimations.clear();
         content.replaceChildren();fields.replaceChildren();showError(submitError);
         byId('sim-main').dataset.screen = state.screen;
         disclaimer.hidden = state.screen !== 'diagnosis' || state.index !== 0;
