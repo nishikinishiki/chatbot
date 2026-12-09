@@ -46,7 +46,6 @@ const SIM_COPY = {
         creditTitle: "休眠信用資産（追加借入枠の試算）",
         taxTitle: "年間の節税可能額（仮定による試算）",
         creditDescription: "既存ローンの返済負担を差し引いた返済余力から、元利均等返済で借入元本を逆算。",
-        taxDescription: "不動産所得に損益通算できる赤字が生じ、給与所得等と相殺できた場合に、年間の所得税・住民税がどの程度減るかを試算します。",
         taxChartTitle: "年間の税負担を比較",
         creditSection: "01　あなたの追加借入枠",
         incomeSection: "02　あなたの所得と税負担",
