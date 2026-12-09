@@ -53,9 +53,12 @@
         return icon;
     }
     function formStep() { return state.screen === 'diagnosis' ? 'step' + (state.index + 1) : state.screen; }
+    const appointmentQuestionIds = new Set([...SIM_APPOINTMENT_PROFILE.map(q=>q.id),...appointment.preferences.map(p=>p.key)]);
+    const appointmentButtonIds = new Set(['request_appointment','appointment_profile_open','open_calendar','confirm_other_time']);
     function track(event, ids = {}) {
         if (demo || !config.gtmId || !window.dataLayer) return;
-        window.dataLayer.push({ event, form_variant: location.pathname, form_step: formStep(),
+        const inAppointment = state.screen==='result' && (appointmentQuestionIds.has(ids.question_id)||appointmentButtonIds.has(ids.button_id));
+        window.dataLayer.push({ event, form_variant: location.pathname, form_step: inAppointment?'appointment':formStep(),
             question_id: null, button_id: null, link_id: null, ...ids });
     }
     function trackButton(id, questionId = null) { track('button_click', { button_id: id, question_id: questionId }); }
@@ -374,10 +377,16 @@
     // 同じ試算値を使い、収入→所得→課税所得の差引きを段階的に描く。
     function waterfall(columns, animate) {
         const plot = node('div','waterfall');
-        const scale = Math.max(1,...columns.map(col=>col.value + col.parts.reduce((sum,p)=>sum+p.value,0)));
+        const scale = Math.max(1,...columns.map(col=>Math.max(col.negative||0,col.value + col.parts.reduce((sum,p)=>sum+p.value,0))));
+        const maxNegative = Math.max(0,...columns.map(col=>col.negative||0));
+        plot.style.setProperty('--negative-height',maxNegative/scale);
         columns.forEach((col,i)=>{
             const column = node('div','waterfall-column');
             const area = node('div','waterfall-area');
+            if (!maxNegative && i<columns.length-1) {
+                area.classList.add('has-connector');
+                area.style.setProperty('--connector-height',(col.value/scale*100)+'%');
+            }
             const stack = node('div','waterfall-stack');
             stack.style.height = ((col.value + col.parts.reduce((sum,p)=>sum+p.value,0))/scale*100)+'%';
             const base = node('div','waterfall-base');
@@ -392,8 +401,18 @@
             stack.append(base);
             area.append(stack);
             const caption = node('div','waterfall-caption');
-            caption.append(node('span','',col.label),node('strong','',formatMoney(col.value)));
-            column.append(area,caption);
+            caption.append(node('span','',col.label),node('strong','',(col.negative?'−':'')+formatMoney(col.negative||col.value)));
+            column.append(area);
+            if (maxNegative) {
+                const negativeArea=node('div','waterfall-negative-area');
+                if(col.negative) {
+                    const negativeBar=node('div','waterfall-negative-bar');
+                    negativeBar.style.height=(col.negative/maxNegative*100)+'%';
+                    negativeArea.append(negativeBar);
+                }
+                column.append(negativeArea);
+            }
+            column.append(caption);
             col.parts.filter(p=>p.value>0).forEach(p=>{
                 const line = node('div','waterfall-deduction');
                 line.append(node('span','',p.label),node('strong','','−'+formatMoney(p.value)));
@@ -442,11 +461,9 @@
         const before=taxBreakdown(answers), after=taxBreakdown(answers,model.taxLossYen);
         const delta=b.taxable-a.taxable;
         card.append(node('p','result-description',fillTemplate(text.lossDescription,{loss:formatMoney(model.taxLossYen)})),node('h4','tax-compare-title',text.taxableChange));
-        const plot=waterfall([{label:text.taxableBefore,value:b.taxable,parts:[]},{label:text.taxableAfter,value:a.taxable,parts:[{label:text.taxableChange,value:Math.max(0,delta)}]}],animate);
+        const plot=waterfall([{label:text.taxableBefore,value:b.taxable,parts:[]},{label:text.propertyLoss,value:0,negative:model.taxLossYen,parts:[]},{label:text.taxableAfter,value:a.taxable,parts:[{label:text.taxableChange,value:Math.max(0,delta)}]}],animate);
         // 課税所得の差には基礎控除の変動も含まれ得るため、赤字そのものとは区別する。
-        const loss=node('div','tax-loss-note');
-        loss.append(node('span','',text.propertyLoss),node('strong','','−'+formatMoney(model.taxLossYen)));
-        card.append(loss,plot,node('h4','tax-compare-title',text.taxChartTitle));
+        card.append(plot,node('h4','tax-compare-title',text.taxChartTitle));
         const compare=node('div','tax-horizontal');
         const scale=Math.max(1,before.total,after.total);
         [{label:text.taxBefore,value:before.total},{label:text.taxAfter,value:after.total}].forEach((row,i)=>{
@@ -552,13 +569,15 @@
         return section;
     }
 
-    function resultDashboard(r, answers, animate = true) {
+    function resultDashboard(r, answers, animate = true, compact = false) {
         const text = copy.result, grid = node('div','result-grid');
-        grid.append(
-            creditChart(r,text,answers,animate),
-            incomeChart(r,text,answers,animate),
-            taxChart(r,text,answers,animate)
-        );
+        const credit = creditChart(r,text,answers,animate), tax = taxChart(r,text,answers,animate);
+        if (!compact) grid.append(credit,incomeChart(r,text,answers,animate),tax);
+        else {
+            credit.querySelector('h3').textContent = text.creditTitle;
+            tax.querySelector('h3').textContent = text.taxTitle;
+            grid.append(credit,tax);
+        }
         return grid;
     }
     function scrollToAppointment() {
@@ -616,7 +635,7 @@
         const frame = node('div','teaser-frame'), title = node('div','teaser-heading');
         const lock = decorativeIcon('teaser-lock','<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
         title.append(lock,node('h2','',text.previewTitle));
-        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false);
+        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false, true);
         maskPreviewNumbers(dashboard);
         frame.append(title,node('p','teaser-description',text.description),dashboard);
         teaser.append(frame);
@@ -903,8 +922,9 @@
         const info = appointment.consultation;
         const consultation = node('section', 'appointment-consultation');
         const image = node('img','consultation-image');
-        image.alt = ''; image.loading = 'lazy'; image.src = info.image;
+        image.alt = ''; image.loading = 'lazy';
         image.addEventListener('error',()=>{image.hidden=true;},{once:true});
+        image.src = info.image;
         consultation.append(node('h2', 'consultation-title', info.title),image,
             node('p', 'consultation-description', info.description));
         panel.append(consultation, node('h2', 'appointment-title', appointment.title));
