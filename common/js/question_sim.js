@@ -18,8 +18,8 @@ const SIM_CONFIG = {
 
 const SIM_COPY = {
     banner: {
-        image: "", // バナー画像のパスを指定（未設定時はプレースホルダー）
-        title: "休眠信用資産・節税シミュレーション", // 画像の代替テキスト
+        image: "/common/images/form_bn.webp",
+        title: "休眠信用資産・節税シミュレーション",
         placeholder: "バナー画像",
         compact: "休眠信用資産・節税診断"
     },
@@ -144,7 +144,7 @@ const SIM_PROPERTIES = [
         id: "sample_1", name: "都心アクセス型マンション（参考例）",
         address: "東京都内（想定）", access: "最寄り駅 徒歩5分（想定）",
         area: 25.4, built: "2015年3月", layout: "1K",
-        images: { exterior: "", floorPlan: "" },
+        images: { exterior: "/common/images/sim_yotsuya.png", floorPlan: "" },
         priceYen: 28000000, rentYen: 105000, expensesYen: 22000,
         downPaymentYen: 1000000, initialCostsYen: 1000000,
         vacancyRate: 0.05, interest: 0.025, years: 35
@@ -153,7 +153,7 @@ const SIM_PROPERTIES = [
         id: "sample_2", name: "住宅エリア型マンション（参考例）",
         address: "東京都内（想定）", access: "最寄り駅 徒歩8分（想定）",
         area: 22.8, built: "2010年9月", layout: "1K",
-        images: { exterior: "", floorPlan: "" },
+        images: { exterior: "/common/images/sim_nihonbashi.png", floorPlan: "" },
         priceYen: 22000000, rentYen: 88000, expensesYen: 18000,
         downPaymentYen: 1000000, initialCostsYen: 800000,
         vacancyRate: 0.05, interest: 0.025, years: 35
@@ -162,18 +162,18 @@ const SIM_PROPERTIES = [
 
 const SIM_STEPS = [
     { title: "年収", questions: [
-        { id: "annual_income", label: "現在のご年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000" }
+        { id: "annual_income", label: "現在の年収をご入力ください", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1000" }
     ] },
     { title: "年齢", questions: [
-        { id: "age", label: "現在のご年齢をご入力ください", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
+        { id: "age", label: "年齢をご入力ください", type: "number", unit: "歳", min: 18, max: 100, placeholder: "40", integer: true }
     ] },
     { title: "職業", questions: [
-        { id: "occupation", label: "現在のご職業をご入力ください", type: "choice", options: [
+        { id: "occupation", label: "職業をご選択ください", type: "choice", options: [
             "会社員（上場企業）", "会社員（その他）", "公務員", "経営者・役員", "医師", "士業（弁護士、税理士等）", "その他"
         ] }
     ] },
     { title: "借入状況", questions: [
-        { id: "existing_loan_monthly", label: "現在の借入の月々の返済額（合計）", type: "number", unit: "万円 / 月", min: 0, max: 30000, zeroOption: true, placeholder: "10", hint: "住宅ローン・自動車ローン・カードローン・教育ローンなど、すべての借入の合計額。" }
+        { id: "existing_loan_monthly", label: "現在の借入返済額（合計/月）", type: "number", unit: "万円 / 月", min: 0, max: 30000, zeroOption: true, placeholder: "10", hint: "住宅・自動車・教育ローンなどの借入の合計額。" }
     ] }
 ];
 
@@ -192,17 +192,17 @@ const SIM_APPOINTMENT_PROFILE = [
         hint: "複数選択可",
         options: ["年金対策", "家賃収入", "売却益", "節税", "保険効果", "リスク分散", "インフレ対策"]
     },
-    { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社〇〇", optional: true, maxLength: 120 },
+    { id: "employer", label: "勤務先", type: "text", placeholder: "株式会社J.P.Returns", optional: true, maxLength: 120 },
     { id: "years_employed", label: "勤続年数", type: "number", unit: "年", min: 0, max: 80, placeholder: "10", optional: true },
-    { id: "retirement_allowance", label: "退職金の見込額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
+    { id: "retirement_allowance", label: "退職金の見込金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "1500", optional: true },
     { id: "savings", label: "現在の貯金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "500", optional: true },
-    { id: "investment_amount", label: "現在の投資額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true }
+    { id: "investment_amount", label: "現在の投資金額", type: "number", unit: "万円", min: 0, max: 100000, placeholder: "300", optional: true }
 ];
 
 const SIM_APPOINTMENT = {
     "consultation": {
-        "title": "診断結果をもとに、さらに詳しいシミュレーションを",
-        "description": "実際の融資条件や物件情報、諸費用、将来の収支などをコンサルタントと確認できます。"
+        "title": "コンサルタントとの無料面談",
+        "description": "弊社コンサルタントが、お客様のご年収や資産背景を踏まえ、資料では分からない、投資効果や物件情報をご説明いたします。"
     },
     "title": "ご希望の日時をお選びください",
     "preferences": [
