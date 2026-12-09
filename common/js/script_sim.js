@@ -6,9 +6,6 @@
     const timeSlots = [...appointment.timeSlots, appointment.other];
     const params = new URLSearchParams(location.search);
     const preview = params.has('preview');
-    // 比較用テーマは preview 時のみ適用し、通常の公開ページは固定する。
-    const theme = params.get('theme');
-    if (preview && ['lavender', 'mist', 'mauve', 'stone'].includes(theme)) document.documentElement.dataset.theme = theme;
     const demo = preview || !config.gasUrl.trim();
     const state = {
         screen: 'diagnosis', index: 0, answers: {}, result: null,
@@ -108,12 +105,12 @@
         return valid(q) && (q.type === 'pair' || (q.type === 'multi' ? !!state.answers[q.id]?.length : !!normalized(state.answers[q.id], q.type)));
     }
     function currentQuestions() {
-        if (state.screen === 'appointment') return SIM_APPOINTMENT_PROFILE;
+        if (state.screen === 'result') return SIM_APPOINTMENT_PROFILE;
         if (state.screen !== 'diagnosis') return [];
         return state.index === steps.length - 1 ? leadQuestions : steps[state.index].questions;
     }
     function canAdvance() {
-        return currentQuestions().every(valid) && (state.screen !== 'appointment' || validAppointments());
+        return currentQuestions().every(valid) && (state.screen !== 'result' || validAppointments());
     }
     function refreshButton() {
         next.disabled = busy || !canAdvance();
@@ -279,13 +276,19 @@
     }
     const answerYen = (answers, id) => Number(normalized(answers[id], 'number') || 0) * 10000;
     const monthlyRepaymentLimit = answers => answerYen(answers, 'annual_income') * model.repaymentRatio / 12;
-    function taxBreakdown(answers, loss = 0) {
-        const income = answerYen(answers, 'annual_income');
+    function incomeBasis(answers, loss = 0) {
+        const gross = answerYen(answers,'annual_income');
         const salary = !['開業医','士業（独立）','自営業・フリーランス'].includes(answers.occupation);
-        const incomeBase = Math.max(0, income - (salary ? salaryDeduction(income) : 0));
-        const insurance = income * model.socialInsuranceRatio;
-        const total = Math.max(0, incomeBase - loss);
-        const incomeTaxYen = incomeTax(total - insurance - basicDeduction(total));
+        const incomeBase = Math.max(0,gross - (salary ? salaryDeduction(gross) : 0));
+        const insurance = gross * model.socialInsuranceRatio;
+        const total = Math.max(0,incomeBase - loss);
+        const basic = basicDeduction(total);
+        const taxable = Math.max(0,total - insurance - basic);
+        return {gross,salary,incomeBase,insurance,total,basic,taxable};
+    }
+    function taxBreakdown(answers, loss = 0) {
+        const {salary,insurance,total,taxable} = incomeBasis(answers,loss);
+        const incomeTaxYen = incomeTax(taxable);
         const residentDeduction = total > 25000000 ? 0 : total > 24500000 ? 150000 : total > 24000000 ? 290000 : model.residentBasicDeduction;
         const residentTaxYen = Math.round(Math.max(0, total - insurance - residentDeduction) * model.residentRate);
         return { income: incomeTaxYen, resident: residentTaxYen, total: incomeTaxYen + residentTaxYen,
@@ -368,112 +371,107 @@
         card.append(node('h3', '', title));
         return card;
     }
-    function resultMetric(title, value, description, cls, delay = 0, animate = true) {
-        const card = dashboardCard(title, 'metric-card ' + cls);
-        card.append(moneyValue(value, delay, animate), node('p', 'result-description', description));
+    // 同じ試算値を使い、収入→所得→課税所得の差引きを段階的に描く。
+    function waterfall(columns, animate) {
+        const plot = node('div','waterfall');
+        const scale = Math.max(1,...columns.map(col=>col.value + col.parts.reduce((sum,p)=>sum+p.value,0)));
+        columns.forEach((col,i)=>{
+            const column = node('div','waterfall-column');
+            const area = node('div','waterfall-area');
+            const stack = node('div','waterfall-stack');
+            stack.style.height = ((col.value + col.parts.reduce((sum,p)=>sum+p.value,0))/scale*100)+'%';
+            const base = node('div','waterfall-base');
+            const total = col.value + col.parts.reduce((sum,p)=>sum+p.value,0);
+            base.style.height = (total ? col.value/total*100 : 0)+'%';
+            // 小さな区画の文字は棒の外に出し、面積比は正確に保持する。
+            col.parts.forEach(part=>{
+                const segment = node('div','waterfall-cut');
+                segment.style.height = (total ? part.value/total*100 : 0)+'%';
+                stack.append(segment);
+            });
+            stack.append(base);
+            area.append(stack);
+            const caption = node('div','waterfall-caption');
+            caption.append(node('span','',col.label),node('strong','',formatMoney(col.value)));
+            column.append(area,caption);
+            col.parts.filter(p=>p.value>0).forEach(p=>{
+                const line = node('div','waterfall-deduction');
+                line.append(node('span','',p.label),node('strong','','−'+formatMoney(p.value)));
+                column.append(line);
+            });
+            plot.append(column);
+        });
+        if (animate) animateChart(plot);
+        return plot;
+    }
+    function creditChart(r, text, answers, animate) {
+        const card = dashboardCard(text.creditSection,'metric-card credit-metric');
+        card.append(moneyValue(r.credit_yen,0,animate),node('p','result-description',text.creditDescription));
+        const limit = monthlyRepaymentLimit(answers), used = Math.min(limit,r.existing_monthly_yen);
+        const capacity = Math.max(0,Math.min(limit,r.monthly_capacity_yen));
+        const chart = node('div','credit-breakdown');
+        chart.append(node('p','',text.repaymentLimit+'　'+formatMoney(limit)+'/月'));
+        const bar = node('div','credit-track');
+        [[used,'credit-used'],[capacity,'credit-available']].forEach(([value,cls])=>{
+            const segment=node('div',cls);
+            segment.style.width=(limit>0 ? value/limit*100 : 0)+'%';
+            bar.append(segment);
+        });
+        const legend = node('dl','credit-legend');
+        detail(legend,text.existingPayment,formatMoney(r.existing_monthly_yen)+'/月');
+        detail(legend,text.repaymentCapacity,formatMoney(r.monthly_capacity_yen)+'/月');
+        chart.append(bar,legend,node('p','chart-note',fillTemplate(text.creditTerms,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:r.years})));
+        card.append(chart);
+        if (animate) animateChart(bar);
         return card;
     }
-    function chartLegend(rows) {
-        const list = node('dl', 'chart-legend');
-        rows.forEach(({ label, value, tone }) => {
-            const row = node('div', 'chart-legend-row'), name = node('dt');
-            const dot = node('span', 'chart-dot ' + tone);
-            dot.setAttribute('aria-hidden', 'true');
-            name.append(dot, document.createTextNode(label));
-            row.append(name, node('dd', '', value));
-            list.append(row);
-        });
-        return list;
+    function incomeChart(r,text,answers,animate) {
+        const card=dashboardCard(text.incomeSection,'chart-card income-card');
+        const b=incomeBasis(answers);
+        const parts=[{label:text.socialInsurance,value:Math.min(b.insurance,b.total)},{label:text.basicDeduction,value:Math.min(b.basic,Math.max(0,b.total-b.insurance))}];
+        const columns=[{label:text.grossIncome,value:b.gross,parts:[]},{label:r.income_type,value:b.incomeBase,parts:[{label:text.salaryDeduction,value:b.gross-b.incomeBase}]},{label:text.taxableIncome,value:b.taxable,parts}];
+        card.append(waterfall(columns,animate));
+        const taxes=node('div','tax-current');
+        taxes.append(node('p','',text.currentTax),moneyValue(r.tax_before_yen,0,animate));
+        card.append(taxes,node('p','chart-note',text.incomeChartNote));
+        return card;
     }
-    // 比較前後は同じ年収を基準にする。税額だけを拡大した比較も同じカードに表示。
-    function taxChart(r, text, answers, animate = true) {
-        const card = dashboardCard(text.taxTitle, 'chart-card tax-card');
-        card.append(moneyValue(r.tax_saving_yen, 220, animate), node('p', 'result-description', text.taxDescription), node('h4','tax-compare-title',text.taxChartTitle));
-        const income = answerYen(answers,'annual_income');
-        const before = taxBreakdown(answers), after = taxBreakdown(answers, model.taxLossYen);
-        const taxScale = Math.max(before.total, after.total);
-        const incomeScale = Math.max(income, taxScale);
-        const share = (value, scale) => (scale > 0 ? value / scale * 100 : 0) + '%';
-        const rows = [{ label: text.taxBefore, taxes: before }, { label: text.taxAfter, taxes: after }];
-        const chart = node('div','tax-comparison');
-        const heads = node('div','tax-compare-grid');
-        const incomePlot = node('div','tax-compare-grid');
-        const taxPlot = node('div','tax-compare-grid tax-detail-plot');
-        function taxStack(taxes, scale, index) {
-            const stack = node('div','tax-column-stack' + (index ? ' tax-after' : ' tax-before'));
-            const height = share(taxes.total,scale);
-            stack.style.height = height;
-            stack.style.setProperty('--tax-height',height);
-            stack.style.setProperty('--tax-start',share(before.total,scale));
-            const bar = node('div','tax-column-bar');
-            bar.setAttribute('aria-hidden','true');
-            [['income','primary'],['resident','accent']].forEach(([key,tone])=>{
-                const segment = node('div','tax-segment ' + tone);
-                segment.style.height = share(taxes[key], taxes.total);
-                segment.style.setProperty('--segment-height',share(taxes[key], taxes.total));
-                segment.style.setProperty('--segment-start',share(before[key],before.total));
-                bar.append(segment);
-            });
-            stack.append(bar);
-            return stack;
-        }
-        rows.forEach(({label,taxes},i)=>{
-            const position = i ? ' tax-side-after' : ' tax-side-before';
-            const head = node('div','tax-side-heading'+position);
-            head.append(node('h5','',label),node('span','tax-income-label',text.taxAnnualIncome),node('strong','tax-income-value',formatMoney(income)));
-            heads.append(head);
-            const area = node('div','tax-income-area'+position+(incomeScale > 0 ? '' : ' is-empty'));
-            area.append(taxStack(taxes,incomeScale,i));
-            incomePlot.append(area);
-            const column = node('div','tax-detail-column'+position);
-            const taxArea = node('div','tax-column-area');
-            const detailStack = taxStack(taxes,taxScale,i);
-            detailStack.append(node('span','tax-column-value',formatMoney(taxes.total)));
-            taxArea.append(detailStack);
-            column.append(taxArea,node('p','tax-column-label',text.taxTotal));
-            taxPlot.append(column);
+    function taxChart(r,text,answers,animate) {
+        const card=dashboardCard(text.investmentSection,'chart-card tax-card');
+        const b=incomeBasis(answers), a=incomeBasis(answers,model.taxLossYen);
+        const before=taxBreakdown(answers), after=taxBreakdown(answers,model.taxLossYen);
+        const delta=b.taxable-a.taxable;
+        card.append(node('p','result-description',fillTemplate(text.lossDescription,{loss:formatMoney(model.taxLossYen)})),node('h4','tax-compare-title',text.taxableChange));
+        const plot=waterfall([{label:text.taxableBefore,value:b.taxable,parts:[]},{label:text.taxableAfter,value:a.taxable,parts:[{label:text.taxableChange,value:Math.max(0,delta)}]}],animate);
+        // 課税所得の差には基礎控除の変動も含まれ得るため、赤字そのものとは区別する。
+        const loss=node('div','tax-loss-note');
+        loss.append(node('span','',text.propertyLoss),node('strong','','−'+formatMoney(model.taxLossYen)));
+        card.append(loss,plot,node('h4','tax-compare-title',text.taxChartTitle));
+        const compare=node('div','tax-horizontal');
+        const scale=Math.max(1,before.total,after.total);
+        [{label:text.taxBefore,value:before.total},{label:text.taxAfter,value:after.total}].forEach((row,i)=>{
+            const head=node('div','tax-horizontal-label');
+            head.append(node('span','',row.label),node('strong','',formatMoney(row.value)));
+            const track=node('div','tax-horizontal-track');
+            const bar=node('div','tax-horizontal-bar'+(i?' tax-horizontal-after':''));
+            bar.style.width=(row.value/scale*100)+'%';
+            bar.style.setProperty('--tax-start',(before.total/scale*100)+'%');
+            track.append(bar);
+            if(i && r.tax_saving_yen>0){const gap=node('div','tax-horizontal-gap');gap.style.width=(r.tax_saving_yen/scale*100)+'%';track.append(gap);}
+            compare.append(head,track);
         });
-        // 拡大グラフの棒の上端を結び、差分の金額をグラフ内に表示。
-        const difference = node('div','tax-difference');
-        const yBefore = taxScale > 0 ? 100 - before.total / taxScale * 100 : 100;
-        const yAfter = taxScale > 0 ? 100 - after.total / taxScale * 100 : 100;
-        const lines = svgElement('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none',class:'tax-difference-lines','aria-hidden':'true'});
-        lines.append(svgElement('path',{d:'M0 '+yBefore+' H50 V'+yAfter+' H100',class:'tax-difference-path','vector-effect':'non-scaling-stroke'}));
-        const callout = node('div','tax-difference-callout');
-        callout.append(node('span','',text.taxDifference),node('strong','',formatMoney(r.tax_saving_yen)),node('span','tax-difference-down',r.tax_saving_yen > 0 ? '↓' : ''));
-        difference.append(lines,callout);
-        taxPlot.append(difference);
-        const legend = node('div','tax-income-legend');
-        [[text.taxNonTax,'remainder'],[text.taxIncome,'primary'],[text.taxResident,'accent']].forEach(([label,tone])=>{
-            const item = node('span','tax-legend-item');
-            item.append(node('i','chart-dot '+tone),document.createTextNode(label));
-            legend.append(item);
-        });
-        const loss = node('p','tax-loss-note');
-        loss.append(node('span','',text.taxLossLabel),node('strong','',formatMoney(model.taxLossYen)+'/年'));
-        chart.append(heads,node('p','tax-scale-title',text.taxIncomeComparison),incomePlot,legend,loss,node('p','tax-scale-title tax-zoom-title',text.taxZoom),taxPlot);
-        const saving = node('div','tax-saving-summary');
-        saving.append(node('span','',text.taxMonthlySaving),node('strong','',formatMoney(r.tax_saving_yen / 12) + '/月'));
-        card.append(chart,chartLegend([
-            {label:text.taxIncome,value:formatMoney(before.income)+' → '+formatMoney(after.income),tone:'primary'},
-            {label:text.taxResident,value:formatMoney(before.resident)+' → '+formatMoney(after.resident),tone:'accent'}
-        ]),saving,node('p','chart-note',text.taxIncomeNote),node('p','chart-note',fillTemplate(text.taxChartNote,{loss:formatMoney(model.taxLossYen)+'/年'})));
-        const details = node('dl','result-details');
-        detail(details,text.incomeBasis,r.income_type);
-        card.append(details);
-        if (animate) {
-            animateChart(incomePlot);
-            animateChart(taxPlot);
-        }
+        if(animate) animateChart(compare);
+        const saving=node('div','tax-saving-summary');
+        saving.append(node('h4','',text.taxTitle),moneyValue(r.tax_saving_yen,0,animate));
+        const split=node('dl','tax-split');
+        detail(split,text.taxIncomeReduction,formatMoney(before.income-after.income));
+        detail(split,text.taxResidentReduction,formatMoney(before.resident-after.resident));
+        detail(split,text.taxMonthlySaving,formatMoney(r.tax_saving_yen/12)+'/月');
+        saving.append(split);
+        card.append(compare,saving,node('p','chart-note',fillTemplate(text.taxChartNote,{loss:formatMoney(model.taxLossYen)+'/年'})),node('p','chart-note',text.incomeChartNote));
         return card;
     }
 
-    function svgElement(tag, attrs, text) {
-        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-        Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, String(value)));
-        if (text !== undefined) el.textContent = text;
-        return el;
-    }
     const fillTemplate = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
     function heading(title,description,eyebrow) {
         const el = node('div','screen-heading');
@@ -519,8 +517,6 @@
         [[text.area,property.area+'㎡'],[text.built,property.built],[text.layout,property.layout]].forEach(([label,value])=>{
             const item=node('div');item.append(node('dt','',label),node('dd','',value));facts.append(item);
         });
-        const plan = node('div','property-plan');
-        plan.append(node('h4','',text.floorPlan),propertyImage(property.images.floorPlan,text.floorPlan,'property-image--plan'));
         const panel = node('div','property-cash-panel');
         panel.append(node('h4','',text.cashTitle),node('p','property-tax-label',text.tax));
         const figures = node('dl','property-cash-figures');
@@ -544,7 +540,7 @@
             [text.vacancy,(property.vacancyRate*100).toFixed(1)+'%']].forEach(([label,value])=>detail(conditionList,label,value));
         conditions.append(node('summary','',text.conditions),conditionList);
         panel.append(conditions,node('p','property-note',text.note));
-        card.append(photo,info,facts,plan,panel);
+        card.append(photo,info,facts,panel);
         return card;
     }
     function renderProperties() {
@@ -559,14 +555,18 @@
     function resultDashboard(r, answers, animate = true) {
         const text = copy.result, grid = node('div','result-grid');
         grid.append(
-            resultMetric(text.creditTitle, r.credit_yen, text.creditDescription, 'credit-metric', 0, animate),
-            taxChart(r, text, answers, animate)
+            creditChart(r,text,answers,animate),
+            incomeChart(r,text,answers,animate),
+            taxChart(r,text,answers,animate)
         );
         return grid;
     }
+    function scrollToAppointment() {
+        form.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'instant':'smooth',block:'start'});
+    }
     function consultationCTA(position) {
         const text = copy.result, cta = node('section','result-cta'), go = button('button button--primary',text.cta);
-        go.onclick=()=>{trackButton('request_consultation',position); state.screen='appointment'; render();};
+        go.onclick=()=>{trackButton('request_consultation',position); scrollToAppointment();};
         cta.append(node('h3','',text.ctaTitle),node('p','',text.ctaDescription),go);
         return cta;
     }
@@ -587,7 +587,7 @@
         const source = node('p'); const a = node('a','',text.taxSource);
         a.href=text.taxSourceUrl;a.target='_blank';a.rel='noopener noreferrer';
         a.onclick=()=>track('link_click',{link_id:'tax_reference'});source.append(a);assumptions.append(source);
-        content.append(title,profile,grid,assumptions,notice,consultationCTA('before_properties'),renderProperties(),consultationCTA('after_properties'));
+        content.append(title,profile,grid,assumptions,notice,consultationCTA('before_properties'),renderProperties());
     }
     // 数値を淡色のプレースホルダーへ置換する。実数値を隠して保持する方式ではない。
     function maskPreviewNumbers(root) {
@@ -631,9 +631,10 @@
     }
 
     function renderAppointmentProfile() {
-        const profile = node('section','extra-profile');
-        profile.append(node('h2','extra-profile-title',copy.appointment.profileTitle),
+        const profile = node('details','extra-profile');
+        profile.append(node('summary','extra-profile-title',copy.appointment.profileTitle),
             node('p','optional-description',copy.appointment.profileDescription));
+        profile.addEventListener('toggle',()=>{if(profile.open) trackButton('appointment_profile_open');});
         const [expectations, employer, ...numbers] = SIM_APPOINTMENT_PROFILE;
         const grid = node('div','question-grid');
         grid.append(...numbers.map(drawQuestion));
@@ -722,8 +723,8 @@
         byId('sim-main').dataset.screen = state.screen;
         disclaimer.hidden = state.screen !== 'diagnosis' || state.index !== 0;
         renderBanner();renderProgress();renderFooter();
-        form.hidden=state.screen==='result'||state.screen==='thanks';
-        prev.hidden=state.screen==='appointment'||(state.screen==='diagnosis'&&state.index===0);
+        form.hidden=state.screen==='thanks';
+        prev.hidden=state.screen!=='diagnosis'||state.index===0;
         prev.textContent=copy.back;
         if(state.screen==='diagnosis') {
             const step=steps[state.index], last=state.index===steps.length-1;
@@ -732,9 +733,8 @@
                 fields.append(...step.questions.map(drawQuestion));
             }
             next.textContent=last?copy.calculate:copy.next;
-        } else if(state.screen==='result') renderResult();
-        else if(state.screen==='appointment') {
-            content.append(heading(copy.appointment.title,copy.appointment.description));
+        } else if(state.screen==='result') {
+            renderResult();
             drawAppointmentPicker(fields);renderAppointmentProfile();next.textContent=appointment.submitButtonText;
         } else renderThanks();
         if(!form.hidden) refreshButton();
@@ -797,7 +797,7 @@
             trackButton('next');
             state.index++;
             render();
-        } else if(state.screen==='appointment'&&canAdvance()) {
+        } else if(state.screen==='result'&&canAdvance()) {
             trackButton('request_appointment');return submit(true);
         } else showError(submitError,copy.invalid);
     });
@@ -902,7 +902,10 @@
         let cells = [];
         const info = appointment.consultation;
         const consultation = node('section', 'appointment-consultation');
-        consultation.append(node('h2', 'consultation-title', info.title),
+        const image = node('img','consultation-image');
+        image.alt = ''; image.loading = 'lazy'; image.src = info.image;
+        image.addEventListener('error',()=>{image.hidden=true;},{once:true});
+        consultation.append(node('h2', 'consultation-title', info.title),image,
             node('p', 'consultation-description', info.description));
         panel.append(consultation, node('h2', 'appointment-title', appointment.title));
 
@@ -1210,7 +1213,7 @@
             return;
         }
         if(!['result','appointment','thanks'].includes(target)) return;
-        state.answers={...sample};state.result=calculate(state.answers);state.screen=target;
+        state.answers={...sample};state.result=calculate(state.answers);state.screen=target==='appointment'?'result':target;
         state.index=steps.length-1;
         if(target==='thanks') {
             state.appointments=appointment.preferences.map((_,i)=>{
@@ -1221,4 +1224,5 @@
     }
     disclaimer.append(node('h3','',copy.disclaimer.title),node('p','',copy.disclaimer.text));
     initTracking();initializePreview();render();track('form_view');
+    if(preview && params.get('preview')==='appointment') window.requestAnimationFrame(()=>scrollToAppointment());
 })();
