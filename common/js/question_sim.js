@@ -20,8 +20,7 @@ const SIM_COPY = {
     banner: {
         image: "/common/images/form_bn.webp",
         title: "休眠信用資産・節税シミュレーション",
-        placeholder: "バナー画像",
-        compact: "休眠信用資産・節税診断"
+        placeholder: "バナー画像"
     },
     disclaimer: {
         title: "免責事項",
