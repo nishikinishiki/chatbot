@@ -3,9 +3,6 @@
     /* 配色の原色はこの2色。以下のUIカラーは原色・ニュートラルから派生。 */
     --primary-color: #483d3a;
     --accent-color: #93847a;
-    --banner-start: #ded7d2;
-    --banner-middle: #f3f0ed;
-    --banner-end: #e5dfdb;
     --main-gradient: linear-gradient(115deg, color-mix(in srgb, var(--primary-color) 85%, white), var(--primary-color) 52%, color-mix(in srgb, var(--primary-color) 15%, #160c04));
     --font-sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
     --font-serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
@@ -34,7 +31,7 @@ body { margin: 0; font: 400 15px/1.8 var(--font-sans); color: var(--text-dark); 
 h1,h2,h3,h4,p,ol,dl,dd { margin: 0; }
 button,input { font: inherit; border-radius: 0; }
 /* 見出しは明朝、入力・ボタン・数値・補足はゴシック。 */
-.screen-heading h2,.result-card h3,.result-cta h3,.teaser-heading h2,.consultation-title,.appointment-title,.extra-profile-title,.thanks-summary h3,.property-info h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: .035em; }
+.screen-heading h2,.result-card h3,.result-cta h3,.consultation-title,.appointment-title,.extra-profile-title,.thanks-summary h3,.property-info h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: .035em; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 button:focus-visible,a:focus-visible,input:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
@@ -137,8 +134,6 @@ input { color: var(--text-dark); }
 .credit-metric { background: var(--main-gradient); border: 0; color: var(--bg-white); padding: clamp(24px,5vw,40px); }
 .credit-metric h3,.credit-metric .result-value { color: var(--bg-white); }
 .credit-metric .result-description { color: #f3efeb; }
-.result-teaser .credit-metric { background: var(--bg-white); color: var(--text-dark); }
-.result-teaser .credit-metric h3,.result-teaser .credit-metric .result-value { color: var(--primary-color); }
 .chart-card { display: flex; flex-direction: column; gap: 15px; }
 .chart-card h3 { font-size: 16px; color: var(--text-heading); }
 .metric-card h3 { font-size: 15px; }
@@ -205,34 +200,9 @@ input { color: var(--text-dark); }
 .result-cta h3 { font-size: 18px; }
 .result-cta p { font-size: 13px; color: var(--text-muted); margin: 10px 0 17px; }
 .result-cta .button { width: 100%; }
-.result-teaser { max-width: 540px; margin: 0 auto 20px; padding: 12px; background: var(--bg-light); border: 1px solid var(--surface-border); }
-.teaser-heading { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--primary-color); margin-bottom: 12px; }
-.teaser-heading h2 { font-size: 16px; }
-.teaser-description { margin: -4px auto 12px; max-width: 380px; font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.7; }
-.teaser-lock { width: 17px; height: 17px; flex-shrink: 0; color: var(--primary-color); }
-.result-teaser .result-grid { gap: 8px; }
-.result-teaser .result-card { padding: 12px; border: 0; }
-.result-teaser .result-card h3 { font-size: 12px; line-height: 1.5; }
-.result-teaser .result-value { font-size: clamp(20px,5vw,29px); margin: 9px 0 3px; }
-.result-teaser .result-value small { font-size: 11px; margin-left: 3px; }
-.result-teaser .chart-card { gap: 9px; }
-.result-teaser .tax-compare-title { font-size: 11px; margin-top: 0; }
-.result-teaser .waterfall { --waterfall-height: 75px; }
-.result-teaser .waterfall-caption { font-size: 10px; }
-.result-teaser .waterfall-caption strong { font-size: 12px; }
-.result-teaser .tax-horizontal-track { height: 18px; }
-.result-teaser .tax-horizontal-label { font-size: 10px; }
-.result-teaser .tax-saving-summary { padding: 8px; }
 .extra-profile .question + .question-grid { margin-top: 28px; }
-.result-teaser .result-card .preview-number { display: inline-block; width: var(--mask-width,2.5em); height: .72em; vertical-align: .03em; font-size: inherit; margin: 0; background: linear-gradient(110deg, var(--banner-start), var(--banner-middle) 55%, var(--banner-end)); user-select: none; pointer-events: none; }
 .contact-questions { max-width: 400px; margin-inline: auto; }
 .contact-questions .question-title { display: flex; justify-content: flex-start; text-align: left; gap: 8px; }
-@media (max-width: 360px) {
-    .result-teaser { padding: 8px; }
-    .result-teaser .result-card { padding: 9px; }
-    .result-teaser .result-card h3 { font-size: 11px; }
-    .result-teaser .result-value { font-size: 19px; }
-}
 .decorative-icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #sim-footer { color: var(--text-muted); font-size: 11px; text-align: center; padding: 20px; border-top: 1px solid var(--surface-border); }
 .sim-footer-copyright { display: block; margin-top: 5px; font-size: 11px; }
