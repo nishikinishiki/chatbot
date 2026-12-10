@@ -925,22 +925,33 @@ document.addEventListener('DOMContentLoaded', () => {
         panel.append(summary, error, dialog);
 
         const summaryRows = prefs.map((pref, index) => {
+            const group = node('div', 'appointment-summary-group');
+            const label = node('span', 'appointment-summary-label', pref.label);
             const row = button('appointment-summary-row', '');
             row.setAttribute('aria-haspopup', 'dialog');
             row.setAttribute('aria-controls', dialog.id);
             const value = node('span', 'appointment-summary-value');
-            row.append(node('span', 'appointment-summary-label', pref.label), value,
-                decorativeIcon('appointment-summary-icon', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'));
+            const change = node('span', 'appointment-summary-change', appointment.changeButtonText);
+            change.setAttribute('aria-hidden', 'true');
+            row.append(
+                decorativeIcon('appointment-summary-icon', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+                value, change,
+                decorativeIcon('appointment-summary-chevron', '<path d="m9 6 6 6-6 6"/>'));
             row.onclick = () => openCalendar(index);
-            summary.append(row);
-            return { row, value };
+            group.append(label, row);
+            summary.append(group);
+            return { row, value, change };
         });
 
         function updateSummary() {
             state.appointments.forEach((selected, index) => {
-                const { row, value } = summaryRows[index];
-                value.textContent = formatAppointment(selected);
-                row.classList.toggle('is-filled', !!selected.date && !!selected.time);
+                const { row, value, change } = summaryRows[index];
+                const filled = !!selected.date && !!selected.time;
+                value.textContent = filled ? formatAppointment(selected) : appointment.selectButtonText;
+                row.classList.toggle('is-filled', filled);
+                change.hidden = !filled;
+                row.setAttribute('aria-label', prefs[index].label + '：' + value.textContent +
+                    (filled ? '、' + appointment.changeButtonText : ''));
             });
             const duplicate = duplicateAppointment(...state.appointments);
             showError(error, duplicate ? appointment.duplicateMessage : '');

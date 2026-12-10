@@ -673,63 +673,88 @@ input.is-error,
 }
 
 .appointment-summary {
-    padding: 4px 14px;
-    background: var(--bg-white);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-btn);
+    display: grid;
+    gap: 18px;
+}
+
+.appointment-summary-group {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.appointment-summary-label {
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .appointment-summary-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
-    min-height: 44px;
-    padding: 9px 0;
+    min-height: 54px;
+    padding: 12px 14px;
     font-family: inherit;
-    font-size: 14px;
-    color: var(--text-dark);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--bg-white);
     text-align: left;
-    background: transparent;
-    border: 0;
+    background: var(--primary-color);
+    border: 1px solid var(--primary-color);
+    border-radius: var(--radius-btn);
     cursor: pointer;
+    transition: var(--transition-fast);
 }
 
 .appointment-summary-row:hover {
-    color: var(--primary-color);
-}
-
-.appointment-summary-row:not(.is-filled) .appointment-summary-value {
-    color: var(--primary-color);
+    background: var(--primary-hover-color);
+    border-color: var(--primary-hover-color);
 }
 
 .appointment-summary-row:focus-visible {
     outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 
-.appointment-summary-icon {
+.appointment-summary-row.is-filled {
+    color: var(--text-dark);
+    background: var(--bg-light);
+    border-color: var(--primary-color);
+}
+
+.appointment-summary-row.is-filled:hover {
+    background: var(--bg-white);
+}
+
+.appointment-summary-icon,
+.appointment-summary-chevron {
     flex-shrink: 0;
-    width: 19px;
-    height: 19px;
-    color: var(--primary-color);
-}
-
-.appointment-summary-row + .appointment-summary-row {
-    border-top: 1px solid var(--border-color);
-}
-
-.appointment-summary-label {
-    flex-shrink: 0;
-    font-weight: 700;
+    width: 20px;
+    height: 20px;
+    color: inherit;
 }
 
 .appointment-summary-value {
     flex: 1;
     overflow-wrap: anywhere;
     min-width: 0;
-    text-align: right;
+}
+
+.appointment-summary-row:not(.is-filled) .appointment-summary-value {
+    text-align: center;
+}
+
+.appointment-summary-row.is-filled .appointment-summary-icon,
+.appointment-summary-row.is-filled .appointment-summary-chevron,
+.appointment-summary-change {
+    color: var(--primary-color);
+}
+
+.appointment-summary-change {
+    flex-shrink: 0;
+    font-size: 13px;
 }
 
 .appointment-error {
