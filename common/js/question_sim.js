@@ -42,7 +42,6 @@ const SIM_COPY = {
         title: "あなたの診断結果",
         namedTitle: "{name}さまの診断結果",
         description: "入力条件に基づく参考試算です。信用力は現金や保有資産ではなく、新たに借入できる金額の目安です。",
-        creditTitle: "休眠信用資産（追加借入枠の試算）",
         taxTitle: "年間の節税可能額（仮定による試算）",
         creditDescription: "既存ローンの返済負担を差し引いた返済余力から、元利均等返済で借入元本を逆算。",
         taxChartTitle: "年間の税負担を比較",
@@ -90,9 +89,6 @@ const SIM_COPY = {
     },
     contact: {
         stepTitle: "お客様情報",
-        description: "お名前・メールアドレス・電話番号をご入力いただくと、次の画面で診断結果をご確認いただけます。",
-        previewTitle: "診断結果プレビュー",
-        previewMasked: "数値は診断結果で表示されます",
         privacyText: "個人情報のお取り扱い",
         privacyUrl: "/privacypolicy.html",
         consent: "をご確認のうえ、診断結果の表示および当社からの不動産投資に関するご案内のためにお客様情報を送信することに同意してお進みください。"
