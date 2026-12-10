@@ -662,26 +662,19 @@
     }
 
     function renderBanner() {
-        const wrap=byId('sim-banner');
+        const wrap = byId('sim-banner');
         wrap.replaceChildren();
-        if (state.screen==='result'||state.screen==='thanks') return;
-        const first=state.screen==='diagnosis'&&state.index===0;
-        if (first) {
-            const placeholder = node('div','banner-placeholder',copy.banner.placeholder);
-            if (!copy.banner.image) {
-                wrap.append(placeholder);
-                return;
-            }
-            const image = node('img','banner-image');
-            image.alt = copy.banner.title;
-            image.addEventListener('error',()=>{ if (image.parentNode === wrap) wrap.replaceChildren(placeholder); },{once:true});
-            wrap.append(image);
-            image.src = copy.banner.image;
+        if (state.screen !== 'diagnosis' || state.index !== 0) return;
+        const placeholder = node('div','banner-placeholder',copy.banner.placeholder);
+        if (!copy.banner.image) {
+            wrap.append(placeholder);
             return;
         }
-        const banner = node('div','sim-banner compact');
-        banner.append(node('h1','',copy.banner.compact));
-        wrap.append(banner);
+        const image = node('img','banner-image');
+        image.alt = copy.banner.title;
+        image.addEventListener('error',()=>{ if (image.parentNode === wrap) wrap.replaceChildren(placeholder); },{once:true});
+        wrap.append(image);
+        image.src = copy.banner.image;
     }
     function renderProgress() {
         const bar = byId('sim-steps');
