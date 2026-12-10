@@ -274,6 +274,8 @@ const SIM_APPOINTMENT = {
     },
     "legend": "○：選択可能　1：第一希望　2：第二希望　―：選択不可",
     "unselected": "日時を選択",
+    "selectButton": "カレンダーから日時を選ぶ",
+    "changeButton": "変更",
     "missingTime": "希望時間を入力してください",
     "duplicateMessage": "第一希望と第二希望は異なる日時をお選びください。",
     "submitButtonText": "面談を申し込む"
