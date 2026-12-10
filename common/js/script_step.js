@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function refreshButton(autoScroll = false) {
         const wasDisabled = next.disabled;
         next.disabled = busy || !canAdvance();
-        prev.disabled = busy || (autoAdvanceAll && state.screen === 'initial' && currentIndex === 0);
+        prev.disabled = busy;
         if (next.disabled || busy || nav.hidden) {
             cancelButtonScroll();
             return;
@@ -548,9 +548,9 @@ document.addEventListener('DOMContentLoaded', () => {
         nav.classList.toggle('is-submit', last);
         next.classList.toggle('button--next', !last);
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment.submitButtonText) : '次へ';
-        prev.hidden = currentIndex === 0 && !(autoAdvanceAll && initial);
-        // step_2では自動遷移するステップも操作ボタンを残す。
-        nav.hidden = !autoAdvanceAll && isAutoAdvanceStep();
+        prev.hidden = currentIndex === 0;
+        // STEP1は操作ボタンを表示せず、step_2のSTEP2以降は表示する。
+        nav.hidden = currentIndex === 0 && isAutoAdvanceStep();
         showError(submitError);
         renderBanner();
         updateScreen();
