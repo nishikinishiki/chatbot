@@ -922,22 +922,29 @@
         panel.append(summary, error, dialog);
 
         const summaryRows = prefs.map((pref, index) => {
+            const field = node('div', 'appointment-preference');
+            const label = node('p', 'appointment-summary-label', pref.label);
             const row = button('appointment-summary-row', '');
             row.setAttribute('aria-haspopup', 'dialog');
             row.setAttribute('aria-controls', dialog.id);
             const value = node('span', 'appointment-summary-value');
-            row.append(node('span', 'appointment-summary-label', pref.label), value,
-                decorativeIcon('appointment-summary-icon', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'));
+            const change = node('span', 'appointment-summary-change', appointment.changeButton);
+            change.hidden = true;
+            row.append(decorativeIcon('appointment-summary-icon', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'), value, change);
             row.onclick = () => openCalendar(index);
-            summary.append(row);
-            return { row, value };
+            field.append(label, row);
+            summary.append(field);
+            return { row, value, change };
         });
 
         function updateSummary() {
             state.appointments.forEach((selected, index) => {
-                const { row, value } = summaryRows[index];
-                value.textContent = formatAppointment(selected);
-                row.classList.toggle('is-filled', !!selected.date && !!selected.time);
+                const { row, value, change } = summaryRows[index];
+                const filled = !!selected.date && !!selected.time;
+                value.textContent = filled ? formatAppointment(selected) : appointment.selectButton;
+                change.hidden = !filled;
+                row.classList.toggle('is-filled', filled);
+                row.setAttribute('aria-label', prefs[index].label + '：' + value.textContent + (filled ? '（' + appointment.changeButton + '）' : ''));
             });
             const duplicate = duplicateAppointment(...state.appointments);
             showError(error, duplicate ? appointment.duplicateMessage : '');
