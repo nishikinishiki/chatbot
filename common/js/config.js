@@ -58,22 +58,27 @@ const BANNER_CAMPAIGN = {
     'CRS_gift_': '/common/images/banner_no1_appeal.jpg',
 
     //meta広告
-    'like_dining_b': '/common/images/banner_ebook_like-dining_b.jpg',
+    'like_dining_d': '/common/images/banner_like-dining_d.webp',
     'like_dining_c': '/common/images/banner_ebook_like-dining_c.jpg',
+    'like_dining_b': '/common/images/banner_ebook_like-dining_b.jpg',
     'like_dining': '/common/images/banner_ebook_like-dining.jpg',
     'fbtrg_anax&&like_suv': '/common/images/banner_ebook_like-suv_anax.webp',
-    'like_suv_b': '/common/images/banner_ebook_like-suv_b.jpg',
+    'like_suv_d': '/common/images/banner_like-suv_d.webp',
     'like_suv_c': [
         '/common/images/banner_no1.mp4',
         '/common/images/banner_gift.webp'
     ],
+    'like_suv_b': '/common/images/banner_ebook_like-suv_b.jpg',
     'like_suv': '/common/images/banner_ebook_like-suv.jpg',
     'fbtrg_anax&&like_watch': '/common/images/banner_ebook_like-watch_anax.webp',
+    'like_watch_c': '/common/images/banner_like-watch_c.webp',
     'like_watch_b': [
         '/common/images/banner_no1.mp4',
         '/common/images/banner_gift.webp'
     ],
     'like_watch': '/common/images/banner_ebook_like-watch.jpg',
+    'like_hotel_b': '/common/images/banner_like-hotel_b.webp',
+    'like_hotel_a': '/common/images/banner_like-hotel_a.webp',
     'like_wine': [
         '/common/images/banner_no1.mp4',
         '/common/images/banner_gift.webp'
