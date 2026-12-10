@@ -8,6 +8,7 @@ const GAS_WEB_APP_URL_CAMPAIGN = {
     '/tob/docusign'  : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/tob/quanz'     : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/tob/cybozu'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
+    '/tob/allads'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/step'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
 };
 
@@ -24,7 +25,8 @@ const ICON_CAMPAIGN = {
     '/tob/google'    : '/common/images/icon_woman.png',
     '/tob/docusign'  : '/common/images/icon_woman.png',
     '/tob/quanz'     : '/common/images/icon_woman.png',
-    '/tob/cybozu'    : '/common/images/icon_woman.png'
+    '/tob/cybozu'    : '/common/images/icon_woman.png',
+    '/tob/allads'    : '/common/images/icon_woman.png'
 };
 
 // 4. バナー
@@ -40,6 +42,7 @@ const BANNER_CAMPAIGN = {
     '/tob/docusign'  : '/common/images/banner_docusign.jpg',
     '/tob/quanz'     : '/common/images/banner_quanz.jpg',
     '/tob/cybozu'    : '/common/images/banner_cybozu.jpg',
+    '/tob/allads'    : '/common/images/banner_allads.jpg',
 
     //HP
     'hp_gift_ebook': '/common/images/banner_ebook_propertylist.png',
