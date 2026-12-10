@@ -73,19 +73,6 @@ const STEPS = [
     // STEP3：保有金融資産・職業
     [
         {
-            id: "assets", item: "保有金融資産", question: "ご保有金融資産は？",
-            answer_method: "single-choice", columns: 2,
-            options: [
-                { label: "～99万円", value: "0～99万" },
-                { label: "100万円～", value: "100～499万" },
-                { label: "500万円〜", value: "500〜999万" },
-                { label: "1000万円〜", value: "1000〜2999万" },
-                { label: "3000万円〜", value: "3000〜4999万" },
-                { label: "5000万円〜", value: "5000〜9999万" },
-                { label: "1億円〜", value: "10000万〜" }
-            ]
-        },
-        {
             id: "occupation", item: "職業", question: "ご職業は？",
             answer_method: "single-choice", columns: 2,
             options: [
@@ -150,6 +137,19 @@ const STEPS = [
                 return isValidLength && isNotRepeated;
             },
             errorMessage: "有効な電話番号を入力してください。"
+        },
+        {
+            id: "assets", item: "保有金融資産", question: "ご保有金融資産",
+            answer_method: "single-choice", titleAlign: "left", columns: 2,
+            options: [
+                { label: "～99万円", value: "0～99万" },
+                { label: "100万円～", value: "100～499万" },
+                { label: "500万円〜", value: "500〜999万" },
+                { label: "1000万円〜", value: "1000〜2999万" },
+                { label: "3000万円〜", value: "3000〜4999万" },
+                { label: "5000万円〜", value: "5000〜9999万" },
+                { label: "1億円〜", value: "10000万〜" }
+            ]
         },
         {
             id: "digital_gift_choice", item: "希望デジタルギフト", question: "ご希望のデジタルギフトの種類",
