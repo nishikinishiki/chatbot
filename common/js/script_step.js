@@ -105,6 +105,7 @@ function sendGaEvent(question, answerValue) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const autoAdvanceAll = document.body.dataset.stepAutoAdvance === 'all';
     const byId = id => document.getElementById(id);
     const form = byId('investment-form');
     const fields = byId('step-fields');
@@ -123,6 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let controls = new Map();
     const bannerLayers = new Map();
     let bannerState = { mode: null };
+    let autoAdvanceTimer = null;
     let buttonScrollTimer = null;
     let questionScrollTimer = null;
     const termsCache = new Map();
@@ -189,8 +191,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function isAutoAdvanceStep() {
         const questions = currentQuestions();
-        return STEP_AUTO_ADVANCE_FIRST && currentIndex === 0 && STEPS.length > 1 &&
-            questions.length === 1 && questions[0].answer_method === 'single-choice';
+        return (autoAdvanceAll || (STEP_AUTO_ADVANCE_FIRST && currentIndex === 0)) &&
+            currentIndex < STEPS.length - 1 && questions.length === 1 &&
+            questions[0].answer_method === 'single-choice';
     }
 
     // 選択式は選択肢オブジェクト、入力式は文字列または配列を保持する。
@@ -255,6 +258,23 @@ document.addEventListener('DOMContentLoaded', () => {
         ctl.group.setAttribute('aria-invalid', String(invalid));
     }
 
+    // 選択状態・次へボタンの有効色を表示してから自動遷移する（step_2のみ）。
+    function cancelAutoAdvance() {
+        if (autoAdvanceTimer !== null) clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = null;
+    }
+
+    function scheduleAutoAdvance(q) {
+        cancelAutoAdvance();
+        cancelButtonScroll();
+        const step = currentIndex;
+        autoAdvanceTimer = setTimeout(() => {
+            autoAdvanceTimer = null;
+            if (!busy && state.screen === 'initial' && currentIndex === step &&
+                isAutoAdvanceStep() && valid(q) && !modal.open) advance();
+        }, 200);
+    }
+
     // 自動スクロール
     function cancelButtonScroll() {
         if (buttonScrollTimer !== null) clearTimeout(buttonScrollTimer);
@@ -299,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function refreshButton(autoScroll = false) {
         const wasDisabled = next.disabled;
         next.disabled = busy || !canAdvance();
-        prev.disabled = busy;
+        prev.disabled = busy || (autoAdvanceAll && state.screen === 'initial' && currentIndex === 0);
         if (next.disabled || busy || nav.hidden) {
             cancelButtonScroll();
             return;
@@ -418,8 +438,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const wasValid = valid(q);
                 setAnswer(q, opt);
                 update();
-                if (isAutoAdvanceStep() && valid(q)) advance();
-                else if (!wasValid && valid(q)) scrollToUnanswered(q);
+                if (isAutoAdvanceStep() && valid(q)) {
+                    if (autoAdvanceAll) scheduleAutoAdvance(q);
+                    else advance();
+                } else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
             grid.append(el);
         });
@@ -509,6 +531,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStep(animate = true) {
+        cancelAutoAdvance();
         termsRevision++;
         cancelQuestionScroll();
         cancelButtonScroll();
@@ -525,9 +548,9 @@ document.addEventListener('DOMContentLoaded', () => {
         nav.classList.toggle('is-submit', last);
         next.classList.toggle('button--next', !last);
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment.submitButtonText) : '次へ';
-        prev.hidden = currentIndex === 0;
-        // 最初の単一選択は zz と同様に自動遷移し、余分な操作を求めない。
-        nav.hidden = isAutoAdvanceStep();
+        prev.hidden = currentIndex === 0 && !(autoAdvanceAll && initial);
+        // step_2では自動遷移するステップも操作ボタンを残す。
+        nav.hidden = !autoAdvanceAll && isAutoAdvanceStep();
         showError(submitError);
         renderBanner();
         updateScreen();
@@ -1225,6 +1248,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function advance() {
         if (busy || state.screen === 'thanks') return;
+        cancelAutoAdvance();
         if (state.screen === 'appointment') {
             if (!validAppointments()) {
                 showError(submitError, duplicateAppointment(...state.appointments)

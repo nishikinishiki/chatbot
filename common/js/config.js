@@ -12,6 +12,9 @@ const GAS_WEB_APP_URL_CAMPAIGN = {
     '/step'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
 };
 
+// step_2はstepと同じGASへ送信する。
+GAS_WEB_APP_URL_CAMPAIGN['/step_2'] = GAS_WEB_APP_URL_CAMPAIGN['/step'];
+
 // 2. ファビコン
 const FAVICON_URL = '/common/images/favicon.png';
 
