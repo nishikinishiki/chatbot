@@ -20,7 +20,7 @@
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
     const steps = [...SIM_STEPS, {title: copy.contact.stepTitle, questions: SIM_CONTACT}];
     const leadQuestions = steps.flatMap(step => step.questions);
-    // 表示見本は固定の架空条件。未送信の個別診断値は配置しない。
+    // 確認用URL（previewパラメータ）で使用する架空の回答。
     const sampleDiagnosis = {
         annual_income:'1200', age:'38', existing_loan_monthly:'8', occupation:'会社員（上場企業）'
     };
@@ -424,10 +424,9 @@
         if (animate) animateChart(plot);
         return plot;
     }
-    function creditChart(r, text, answers, animate, compact) {
-        const card = dashboardCard(compact ? text.creditTitle : text.creditSection,'metric-card credit-metric');
+    function creditChart(r, text, answers, animate) {
+        const card = dashboardCard(text.creditSection,'metric-card credit-metric');
         card.append(moneyValue(r.credit_yen,animate));
-        if (compact) return card;
         card.append(node('p','result-description',text.creditDescription));
         const limit = monthlyRepaymentLimit(answers), used = Math.min(limit,r.existing_monthly_yen);
         const capacity = Math.max(0,Math.min(limit,r.monthly_capacity_yen));
@@ -457,11 +456,11 @@
         card.append(taxes,node('p','chart-note',text.incomeChartNote));
         return card;
     }
-    function taxChart(r,text,b,a,animate,compact) {
-        const card=dashboardCard(compact ? text.taxTitle : text.investmentSection,'chart-card');
+    function taxChart(r,text,b,a,animate) {
+        const card=dashboardCard(text.investmentSection,'chart-card');
         const before=taxBreakdown(b), after=taxBreakdown(a);
         const delta=b.taxable-a.taxable;
-        if (!compact) card.append(node('p','result-description',fillTemplate(text.lossDescription,{loss:formatMoney(model.taxLossYen)})));
+        card.append(node('p','result-description',fillTemplate(text.lossDescription,{loss:formatMoney(model.taxLossYen)})));
         card.append(node('h4','tax-compare-title',text.taxableChange));
         const plot=waterfall([{label:text.taxableBefore,value:b.taxable,parts:[]},{label:text.propertyLoss,value:0,negative:model.taxLossYen,parts:[]},{label:text.taxableAfter,value:a.taxable,parts:[{label:text.taxableChange,value:Math.max(0,delta)}]}],animate);
         // 課税所得の差には基礎控除の変動も含まれ得るため、赤字そのものとは区別する。
@@ -481,17 +480,15 @@
         });
         if(animate) animateChart(compare);
         const saving=node('div','tax-saving-summary');
-        if (!compact) saving.append(node('h4','',text.taxTitle));
+        saving.append(node('h4','',text.taxTitle));
         saving.append(moneyValue(r.tax_saving_yen,animate));
         card.append(compare,saving);
-        if (!compact) {
-            const split=node('dl','tax-split');
-            detail(split,text.taxIncomeReduction,formatMoney(before.income-after.income));
-            detail(split,text.taxResidentReduction,formatMoney(before.resident-after.resident));
-            detail(split,text.taxMonthlySaving,formatMoney(r.tax_saving_yen/12)+'/月');
-            saving.append(split);
-            card.append(node('p','chart-note',fillTemplate(text.taxChartNote,{loss:formatMoney(model.taxLossYen)+'/年'})),node('p','chart-note',text.incomeChartNote));
-        }
+        const split=node('dl','tax-split');
+        detail(split,text.taxIncomeReduction,formatMoney(before.income-after.income));
+        detail(split,text.taxResidentReduction,formatMoney(before.resident-after.resident));
+        detail(split,text.taxMonthlySaving,formatMoney(r.tax_saving_yen/12)+'/月');
+        saving.append(split);
+        card.append(node('p','chart-note',fillTemplate(text.taxChartNote,{loss:formatMoney(model.taxLossYen)+'/年'})),node('p','chart-note',text.incomeChartNote));
         return card;
     }
 
@@ -574,12 +571,10 @@
         return section;
     }
 
-    function resultDashboard(r, answers, animate = true, compact = false) {
+    function resultDashboard(r, answers, animate = true) {
         const text = copy.result, grid = node('div','result-grid');
         const before = incomeBasis(answers), after = incomeBasis(answers,model.taxLossYen);
-        grid.append(creditChart(r,text,answers,animate,compact));
-        if (!compact) grid.append(incomeChart(r,text,before,animate));
-        grid.append(taxChart(r,text,before,after,animate,compact));
+        grid.append(creditChart(r,text,answers,animate),incomeChart(r,text,before,animate),taxChart(r,text,before,after,animate));
         return grid;
     }
     function scrollToAppointment() {
@@ -595,11 +590,11 @@
         const text = copy.result;
         const name = SIM_CONTACT[0].inputs.map(input => normalized(state.answers[input.id],'text')).filter(Boolean).join(' ');
         const title = name ? fillTemplate(text.namedTitle,{name}) : text.title;
-        return [heading(title,text.description,text.eyebrow),diagnosisDetails(),resultDashboard(state.result,state.answers),node('p','result-notice',text.notice)];
+        return [heading(title,text.description,text.eyebrow),resultDashboard(state.result,state.answers),node('p','result-notice',text.notice)];
     }
     function renderResult() {
         const text = copy.result;
-        const [title,profile,grid,notice] = resultContent();
+        const [title,grid,notice] = resultContent();
         const assumptions = node('details','result-assumptions');
         assumptions.append(node('summary','',text.detailTitle),
             node('p','',fillTemplate(text.assumptionCredit,{ratio:model.repaymentRatio*100,interest:model.annualInterest*100,years:model.maxYears,age:model.finalAge})),
@@ -608,28 +603,7 @@
         const source = node('p');
         source.append(externalLink(text.taxSource,text.taxSourceUrl,'tax_reference'));
         assumptions.append(source);
-        content.append(title,profile,grid,assumptions,notice,consultationCTA('before_properties'),renderProperties());
-    }
-    // 数値を淡色のプレースホルダーへ置換する。実数値を隠して保持する方式ではない。
-    function maskPreviewNumbers(root) {
-        const walker = document.createTreeWalker(root, 4); // NodeFilter.SHOW_TEXT
-        const texts = [];
-        while (walker.nextNode()) texts.push(walker.currentNode);
-        texts.forEach(text => {
-            if (!/[0-9]/.test(text.data)) return;
-            const fragment = document.createDocumentFragment();
-            text.data.split(/([0-9][0-9,.]*)/g).forEach((part, index) => {
-                if (!part) return;
-                if (index % 2) {
-                    const masked = node('span','preview-number');
-                    masked.style.setProperty('--mask-width', Math.max(1.5,part.length * .52) + 'em');
-                    masked.setAttribute('aria-label',copy.contact.previewMasked);
-                    fragment.append(masked);
-                } else fragment.append(document.createTextNode(part));
-            });
-            text.replaceWith(fragment);
-        });
-        root.querySelectorAll('.result-value').forEach(el => el.setAttribute('aria-label',copy.contact.previewMasked));
+        content.append(title,grid,assumptions,notice,consultationCTA('before_properties'),renderProperties());
     }
     function externalLink(label,url,id) {
         const a = node('a','',label);
@@ -639,14 +613,6 @@
     }
     function renderContact() {
         const text = copy.contact;
-        const teaser = node('section','result-teaser');
-        const title = node('div','teaser-heading');
-        const lock = decorativeIcon('teaser-lock','<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
-        title.append(lock,node('h2','',text.previewTitle));
-        const dashboard = resultDashboard(calculate(sampleDiagnosis), sampleDiagnosis, false, true);
-        maskPreviewNumbers(dashboard);
-        teaser.append(title,node('p','teaser-description',text.description),dashboard);
-        content.append(teaser);
         const contactFields = node('div','contact-questions');
         contactFields.append(...SIM_CONTACT.map(drawQuestion));
         fields.append(contactFields);
@@ -696,7 +662,7 @@
             bar.append(li);
         });
     }
-    // 算出条件は前半・最終サンクスの見出し直下に常時表示。
+    // 最終サンクスの算出条件。
     function diagnosisDetails() {
         const section = node('section','result-profile'), list = node('dl','result-profile-grid');
         SIM_STEPS.forEach(step => step.questions.forEach(q => {
@@ -715,7 +681,8 @@
         panel.append(node('h3','',copy.thanks.details));
         appointment.preferences.forEach((pref,i)=>detail(list,pref.label,formatAppointment(state.appointments[i],true)));
         panel.append(list);
-        content.append(panel, ...resultContent());
+        const [title,grid,notice] = resultContent();
+        content.append(panel,title,diagnosisDetails(),grid,notice);
     }
     function renderFooter() {
         const footer = byId('sim-footer'), config = copy.footer;
