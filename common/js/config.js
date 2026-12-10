@@ -42,7 +42,7 @@ const BANNER_CAMPAIGN = {
     '/tob/docusign'  : '/common/images/banner_docusign.jpg',
     '/tob/quanz'     : '/common/images/banner_quanz.jpg',
     '/tob/cybozu'    : '/common/images/banner_cybozu.jpg',
-    '/tob/allads'    : '/common/images/banner_allads.jpg',
+    '/tob/allads'    : '/common/images/banner_allads.webp',
 
     //HP
     'hp_gift_ebook': '/common/images/banner_ebook_propertylist.png',
