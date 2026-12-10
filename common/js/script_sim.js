@@ -522,9 +522,8 @@
             const image = node('img');
             image.alt = label;
             image.loading = 'lazy';
-            image.hidden = true;
+            placeholder.hidden = true;
             image.addEventListener('error',()=>{ image.hidden=true;placeholder.hidden=false; });
-            image.addEventListener('load',()=>{ placeholder.hidden=true;image.hidden=false; });
             image.src = src;
             frame.append(image);
         }
