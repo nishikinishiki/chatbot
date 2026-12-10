@@ -34,6 +34,9 @@ const BANNER_DEFAULT = [
     '/common/images/banner_tosin_ekichika.webp',
 ];
 const BANNER_CAMPAIGN = {
+    // mail
+    'mail_': '/common/images/banner_mail.jpg',
+
     // tob
     '/tob/salesforce': '/common/images/banner_salesforce.jpg',
     '/tob/cyberace'  : '/common/images/banner_cyberace.jpg',
