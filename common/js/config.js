@@ -10,9 +10,7 @@ const GAS_WEB_APP_URL_CAMPAIGN = {
     '/tob/cybozu'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/tob/allads'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/step'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
-    '/step_ad'       : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
-    '/cyberace'      : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
-    '/casm'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
+    '/step_ad'       : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
 };
 
 // 2. ファビコン
@@ -23,8 +21,6 @@ const ICON_DEFAULT = '/common/images/icon_jp.png';
 const ICON_CAMPAIGN = {
     'fbtrg': '/common/images/icon_woman.png',
     '/tob/salesforce': '/common/images/icon_woman.png',
-    '/tob/cyberace'  : '/common/images/icon_woman.png',
-    '/tob/casm'      : '/common/images/icon_woman.png',
     '/tob/google'    : '/common/images/icon_woman.png',
     '/tob/docusign'  : '/common/images/icon_woman.png',
     '/tob/quanz'     : '/common/images/icon_woman.png',
@@ -122,14 +118,14 @@ const BANNER_CAMPAIGN = {
     'fbtrg': '/common/images/banner_no1_appeal.jpg'
 };
 
-// ステップ型フォーム：STEP2以降（後半フローを含む）のバナー
+// ステップ型フォーム：STEP2以降のバナー
 const BANNER_STEP_DEFAULT = [
     '/common/images/form_bn.webp',
 ];
 const BANNER_STEP_CAMPAIGN = {
 };
 
-// ステップ型フォームの進呈条件（URLパス・UTMで出し分け）
+// ステップ型フォームの進呈条件
 const GIFT_TERMS_URL_DEFAULT = '/terms.html';
 const GIFT_TERMS_URL_CAMPAIGN = {
     'gift_up_campaign': '/terms_hp.html',
