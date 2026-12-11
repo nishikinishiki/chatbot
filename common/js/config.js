@@ -118,8 +118,8 @@ const BANNER_CAMPAIGN = {
     'fbtrg': '/common/images/banner_no1_appeal.jpg',
 
     //google・yahoo
-    'google': '/common/images/ogp.webp',
-    'yahoo' : '/common/images/ogp.jpg'
+    'google': '/common/images/banner_stepform.webp',
+    'yahoo': '/common/images/banner_stepform.webp'
 };
 
 // ステップ型フォーム：STEP2以降のバナー
