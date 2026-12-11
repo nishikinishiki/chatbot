@@ -106,6 +106,7 @@ function sendGaEvent(question, answerValue) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const autoAdvanceAll = document.body.dataset.stepAutoAdvance === 'all';
+    const showGiftTerms = GIFT_TERMS_CONFIG.enabled !== false;
     const byId = id => document.getElementById(id);
     const form = byId('investment-form');
     const fields = byId('step-fields');
@@ -456,10 +457,13 @@ document.addEventListener('DOMContentLoaded', () => {
             trackLink('privacy_policy');
             return openDocumentModal(q.privacy_policy_url, PRIVACY_MODAL_CONFIG);
         };
-        const terms = button('button-link', '進呈条件の詳細');
-        terms.onclick = openGiftTermsModal;
-        consent.append(document.createTextNode('ご入力内容・'), link, document.createTextNode('・'), terms,
-            document.createTextNode('をご確認のうえ、「' + q.submit_button_text + '」を押してください。'));
+        consent.append(document.createTextNode('ご入力内容・'), link);
+        if (showGiftTerms) {
+            const terms = button('button-link', '進呈条件の詳細');
+            terms.onclick = openGiftTermsModal;
+            consent.append(document.createTextNode('・'), terms);
+        }
+        consent.append(document.createTextNode('をご確認のうえ、「' + q.submit_button_text + '」を押してください。'));
         group.append(consent);
     }
 
@@ -555,9 +559,9 @@ document.addEventListener('DOMContentLoaded', () => {
         renderBanner();
         updateScreen();
         // リンクを表示する時点で規約を先読みする。
-        if (initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
+        if (showGiftTerms && initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
         if (initial && last) {
-            loadTerms(termsUrl()).catch(() => {});
+            if (showGiftTerms) loadTerms(termsUrl()).catch(() => {});
             loadTerms(STEP_CONSENT.privacy_policy_url).catch(() => {});
         }
         refreshButton();
@@ -598,7 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pending.push(ready);
             layer.append(el);
         });
-        if (firstStep) {
+        if (firstStep && showGiftTerms) {
             const terms = node('p', 'form-note banner-terms');
             const link = button('button-link', GIFT_TERMS_CONFIG.link_text_clickable);
             link.onclick = openGiftTermsModal;
