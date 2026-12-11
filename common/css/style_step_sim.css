@@ -618,18 +618,21 @@ body.modal-open {
 
 /* 企業向け診断専用 */
 .corporate-label { margin: 5px 0 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--primary-color); }
-.step-sim-2-long .answer-grid { grid-template-columns: minmax(0,1fr); }
-.step-sim-2-long .choice { min-height: 64px; text-align: left; padding: 14px 32px 14px 16px; }
-.step-sim-2-long .question-title { display: flex; flex-wrap: wrap; justify-content: center; }
-.step-sim-2-long .question-label { flex-basis: 100%; }
-.step-sim-2-long .field-badge { margin-top: 3px; }
-.step-sim-2-intro { text-align:center; font-size: 13px; color: var(--text-muted); margin: 0 auto 16px; max-width: 480px; }
-.step-sim-2-range { display:flex; align-items:baseline; flex-wrap:wrap; gap: 3px 10px; }
-.step-sim-2-range .result-value { font-size: clamp(25px,5vw,40px); }
-.step-sim-2-campaign { display:block; font-weight:700; color:var(--primary-color); margin: 10px 0; }
-.step-sim-2-secondary { margin-top: 12px; }
-.step-sim-2-compare { margin-top: 16px; display:grid; gap:12px; }
-.step-sim-2-compare .credit-track { background:var(--bg-grey); height:24px; margin:4px 0 0; }
-.step-sim-2-compare .credit-available { background:var(--main-gradient); }
-.step-sim-2-compare .credit-used { background:var(--accent-color); }
-.step-sim-2-video .button { display:flex; width:100%; margin-top:16px; }
+.step-sim-long .answer-grid { grid-template-columns: minmax(0,1fr); }
+.step-sim-long .choice { min-height: 64px; text-align: left; padding: 14px 32px 14px 16px; }
+.step-sim-long .question-title { display: flex; flex-wrap: wrap; justify-content: center; }
+.step-sim-long .question-label { flex-basis: 100%; }
+.step-sim-long .field-badge { margin-top: 3px; }
+.step-sim-intro { text-align:center; font-size: 13px; color: var(--text-muted); margin: 0 auto 16px; max-width: 480px; }
+.step-sim-range { display:flex; align-items:baseline; flex-wrap:wrap; gap: 3px 10px; }
+.step-sim-range .result-value { font-size: clamp(25px,5vw,40px); }
+.step-sim-campaign { display:block; font-weight:700; color:var(--primary-color); margin: 10px 0; }
+.step-sim-secondary { margin-top: 12px; }
+.step-sim-compare { margin-top: 16px; display:grid; gap:12px; }
+.step-sim-compare .credit-track { background:var(--bg-grey); height:24px; margin:4px 0 0; }
+.step-sim-compare .credit-available { background:var(--main-gradient); }
+.step-sim-compare .credit-used { background:var(--accent-color); }
+.step-sim-video .button { display:flex; width:100%; margin-top:16px; }
+
+/* STEP1では次へボタンを非表示。初期画面はナビゲーションの余白も除去。 */
+.form-nav:has(#btn-prev[hidden]):has(#btn-next[hidden]) { display: none; }

@@ -1,12 +1,12 @@
 (() => {
     'use strict';
-    const config = STEP_SIM_2_CONFIG, questions = STEP_SIM_2_QUESTIONS, copy = STEP_SIM_2_COPY;
+    const config = STEP_SIM_CONFIG, questions = STEP_SIM_QUESTIONS, copy = STEP_SIM_COPY;
     const byId = id => document.getElementById(id);
     const form = byId('investment-form'), fields = byId('step-fields'), content = byId('sim-content');
     const next = byId('btn-next'), prev = byId('btn-prev'), submitError = byId('submit-error');
     const disclaimer = byId('sim-disclaimer');
     const state = { path: ['start'], answers: Object.create(null), screen: 'diagnosis', sent: false };
-    let animationObserver;
+    let animationObserver, autoTimer = null, revision = 0;
     const pendingAnimations = new Map();
     function node(tag, cls = '', text) {
         const el = document.createElement(tag);
@@ -31,9 +31,23 @@
     const validNumber = (q, value) => /^\d+$/.test(numberText(value)) && Number.isSafeInteger(Number(numberText(value))) && Number(numberText(value)) >= q.min && Number(numberText(value)) <= q.max;
     function valid(q, value) { return q.type === 'choice' ? q.options.some(o => o.text === value) : validNumber(q, value); }
     function refreshButton() { next.disabled = !valid(questions[current()], state.answers[current()]); }
+    function cancelAutoAdvance() {
+        if (autoTimer !== null) clearTimeout(autoTimer);
+        autoTimer = null;
+    }
+    function scheduleAutoAdvance(id, view) {
+        cancelAutoAdvance();
+        if (state.screen !== 'diagnosis' || current() !== id || revision !== view || !valid(questions[id], state.answers[id])) return;
+        autoTimer = setTimeout(() => {
+            autoTimer = null;
+            if (state.screen === 'diagnosis' && current() === id && revision === view) advance();
+        }, config.autoAdvanceDelay);
+    }
     function drawQuestion(id) {
+        const view = revision;
+        const isCurrent = () => state.screen === 'diagnosis' && current() === id && revision === view;
         const q = questions[id];
-        const group = node('section', 'question' + (q.type === 'choice' && q.options.some(o => o.text.length > 12) ? ' step-sim-2-long' : ''));
+        const group = node('section', 'question' + (q.type === 'choice' && q.options.some(o => o.text.length > 12) ? ' step-sim-long' : ''));
         group.dataset.questionId = id;
         const title = node('h2', 'question-title');
         title.id = 'question-title-' + id;
@@ -46,13 +60,14 @@
             const choices = q.options.map(option => {
                 const el = button('choice',option.text);
                 el.onclick = () => {
+                    if (!isCurrent()) return;
                     if (state.answers[id] !== option.text) {
                         state.answers[id] = option.text;
                         // 後続回答を消去し、分岐やスコアの混在を防止。
                         Object.keys(state.answers).filter(key => !state.path.includes(key)).forEach(key => delete state.answers[key]);
                     }
                     choices.forEach(sync => sync());
-                    refreshButton();
+                    advance();
                 };
                 const sync = () => {
                     const selected = state.answers[id] === option.text;
@@ -73,6 +88,7 @@
             wrap.append(input,status,node('span','input-unit',q.unit));
             const zero = q.zeroOption ? button('debt-zero-option',copy.noDebt) : null;
             function sync(commit = false) {
+                if (!isCurrent()) return;
                 if (commit) input.value = numberText(input.value);
                 state.answers[id] = input.value;
                 const ok = valid(q, input.value);
@@ -83,12 +99,22 @@
                 if (zero) { const selected = ok && Number(numberText(input.value)) === 0; zero.classList.toggle('is-selected',selected); zero.setAttribute('aria-pressed',String(selected)); }
                 refreshButton();
             }
-            input.addEventListener('input', e => { if (!e.isComposing) sync(); });
-            input.addEventListener('compositionend', () => sync());
-            input.addEventListener('blur', () => { if (state.screen === 'diagnosis' && current() === id) sync(true); });
-            input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sync(true); if (!next.disabled) next.click(); } });
+            let composing = false;
+            function edit() {
+                if (!isCurrent()) return;
+                sync();
+                scheduleAutoAdvance(id, view);
+            }
+            input.addEventListener('compositionstart', () => { if (isCurrent()) { composing = true; cancelAutoAdvance(); } });
+            input.addEventListener('compositionend', () => { composing = false; edit(); });
+            input.addEventListener('input', e => { if (!e.isComposing && !composing) edit(); });
+            input.addEventListener('blur', () => { if (isCurrent() && !composing) sync(true); });
+            input.addEventListener('keydown', e => {
+                if (!isCurrent() || e.key !== 'Enter' || e.isComposing || composing || e.keyCode === 229) return;
+                e.preventDefault(); sync(true); if (valid(q,state.answers[id])) advance();
+            });
             if (zero) {
-                zero.onclick = () => { input.value = '0'; sync(true); };
+                zero.onclick = () => { if (!isCurrent()) return; input.value = '0'; sync(true); advance(); };
                 const row = node('div','debt-answer-row'); row.append(zero,wrap); group.append(row);
             } else group.append(wrap);
             sync(input.value !== '');
@@ -197,7 +223,7 @@
     }
     function renderVideo(reason) {
         content.append(heading(copy.videoTitle, reason || copy.videoDescription, 'RECOMMENDED'));
-        const card = node('section','result-cta step-sim-2-video');
+        const card = node('section','result-cta step-sim-video');
         if (reason) card.append(node('p','',copy.videoDescription));
         card.append(external('無料動画視聴ページへ進む',config.videoUrl),node('p','','動画視聴はキャンペーン対象外です。'));
         content.append(card);
@@ -212,7 +238,7 @@
         const multiplier = data.annualSalary >= 1201 ? 12 : data.annualSalary >= 801 ? 10 : 8;
         maximum.append(moneyValue(data.maxCredit * 10000),node('p','result-description','年収×' + multiplier + '倍－借入残債（0万円を下限）'));
         if (data.maxCredit < data.solidCredit) maximum.append(node('p','chart-note','年収区分ごとの倍率を使用するため、上記の安定枠を下回る場合があります。'));
-        const compare = node('div','step-sim-2-compare');
+        const compare = node('div','step-sim-compare');
         const scale = Math.max(data.solidCredit,data.maxCredit,1);
         for (const [label,value] of [['安定枠',data.solidCredit],['最大活用枠',data.maxCredit]]) {
             const line = node('div');
@@ -223,7 +249,7 @@
         }
         maximum.append(compare); grid.append(maximum);
         const tax = dashboardCard('節税機会損失額（初年度の参考試算）','metric-card');
-        const range = node('div','step-sim-2-range');
+        const range = node('div','step-sim-range');
         const estimate = data.taxBenefitEstimate;
         // 元の計算値をGASに維持しつつ、逆転した範囲は画面に表示しない。
         if (estimate.max > estimate.min) range.append(moneyValue(estimate.min*10000),node('span','','～'));
@@ -236,8 +262,8 @@
         grid.append(potential);
         const cta = node('section','result-cta');
         cta.append(node('h3','','コンサルタントとの個別相談'),node('p','', (total >= config.hyperThreshold ? '部長クラス' : 'ベテラン') + 'のコンサルタントが担当いたします。専門スタッフが電話でヒアリングいたします。'));
-        if (config.campaignActive) cta.append(node('span','step-sim-2-campaign',copy.campaign));
-        cta.append(external('専門家へ個別相談を予約する',config.consultUrl),external('まずは無料動画を視聴する（キャンペーン対象外）',config.videoUrl,'button button--secondary step-sim-2-secondary'));
+        if (config.campaignActive) cta.append(node('span','step-sim-campaign',copy.campaign));
+        cta.append(external('専門家へ個別相談を予約する',config.consultUrl),external('まずは無料動画を視聴する（キャンペーン対象外）',config.videoUrl,'button button--secondary step-sim-secondary'));
         content.append(cta,node('p','result-notice',config.disclaimer));
     }
     function renderProgress() {
@@ -268,6 +294,7 @@
         footer.replaceChildren(body);
     }
     function render() {
+        cancelAutoAdvance(); revision++;
         animationObserver?.disconnect(); pendingAnimations.clear();
         content.replaceChildren(); fields.replaceChildren(); showError(submitError);
         byId('sim-main').dataset.screen = state.screen;
@@ -276,12 +303,13 @@
         if (first) {
             const image = node('img','banner-image'); image.src=config.banner; image.alt='資料請求・ご面談でデジタルギフトプレゼント';
             banner.append(image);
-            content.append(node('p','step-sim-2-intro','Salesforce様限定の戦略的資産形成プログラム'));
+            content.append(node('p','step-sim-intro','Salesforce様限定の戦略的資産形成プログラム'));
         }
         disclaimer.hidden = !first; renderProgress(); renderFooter();
         form.hidden = state.screen !== 'diagnosis';
         if (!form.hidden) {
             prev.hidden = state.path.length === 1; prev.textContent = copy.back;
+            next.hidden = current() === 'start' || current().startsWith('Q0_');
             next.textContent = current() === 'Q5_barrier' ? copy.calculate : copy.next;
             fields.append(drawQuestion(current())); refreshButton();
         }
@@ -298,7 +326,8 @@
             content.append(node('p','result-notice','診断情報の送信結果を確認できませんでした。個別相談の際は診断内容を担当者にお伝えください。'));
         }
     }
-    next.onclick = () => {
+    function advance() {
+        cancelAutoAdvance();
         if (state.screen !== 'diagnosis') return;
         const id = current(), q = questions[id], value = state.answers[id];
         if (!valid(q,value)) { showError(submitError,copy.invalid); return; }
@@ -316,7 +345,9 @@
             void sendData(data); return;
         }
         state.path.push(target); render();
-    };
+    }
+    next.onclick = advance;
+    prev.addEventListener('pointerdown', cancelAutoAdvance);
     prev.onclick = () => {
         if (state.screen !== 'diagnosis' || state.path.length < 2) return;
         // 戻った回答も保持する。分岐を変更したときは旧分岐の回答を破棄。

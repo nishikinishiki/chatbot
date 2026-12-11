@@ -1,10 +1,11 @@
 // Salesforce様限定・ステップ型診断専用設定
-const STEP_SIM_2_CONFIG = {
+const STEP_SIM_CONFIG = {
     botIdentifier: 'salesforce',
     gasUrl: "https://script.google.com/macros/s/AKfycbxwhMNiNUatpOaP6Dtok9pYUBBQO0_HZc7GCERMhJN3pnYy7Cr66ju6dPmthd1jSSTw/exec",
     consultUrl: "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0hveDzBAYfcVixNRX-JL7uInchOSY4CTaS17GXTh1EVh7zoilZEVaMM8QjdlVSb6jJaawNFsgy",
     videoUrl: "https://www.youtube.com/watch?v=eqBnS-vwwlE",
     campaignActive: true,
+    autoAdvanceDelay: 1500, // 数値入力の最終編集から自動遷移までの時間（ms）
     banner: '/z_test/corp/salesforce/banner_sf.png',
     minAnnualSalary: 600,
     coreThreshold: 3000,
@@ -14,7 +15,7 @@ const STEP_SIM_2_CONFIG = {
 };
 
 // 選択肢の文字列、分岐、スコア、送信キーは元の企業向けフォームと互換。
-const STEP_SIM_2_QUESTIONS = {
+const STEP_SIM_QUESTIONS = {
     start: { label: 'あなたの現在の課題に最も近いものをお選びください', type: 'choice', options: [
         { text: 'A. 信用力・タックスコントロールを活用した資産拡大戦略を検討したい', next: 'Q1_age', score: 0 },
         { text: 'B. 節税の仕組みが分からないので学びたい', next: 'Q0_tax_approach', score: 0 },
@@ -45,7 +46,7 @@ const STEP_SIM_2_QUESTIONS = {
         { text: 'いいえ', next: 'result', score: 250 }
     ] }
 };
-const STEP_SIM_2_COPY = {
+const STEP_SIM_COPY = {
     next: '次へ', back: '戻る', calculate: '診断結果を見る', required: '必須',
     filled: '入力済み', noDebt: '借入なし', invalid: '入力内容をご確認ください。',
     campaign: '社内福利厚生キャンペーン対象',
