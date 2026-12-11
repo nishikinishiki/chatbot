@@ -40,15 +40,13 @@ const GIFT_TERMS_CONFIG = {
 };
 
 // ============================================================================
-// URLパス別の質問設定（完全一致。末尾の / と index.html は除外）
+// URLパス別の質問設定
 // ============================================================================
 // steps: 質問IDをステップ単位で指定。省略時は STEPS_DEFAULT の構成。
 // questions: 質問IDごとに質問文・選択肢・表示設定等を上書き。
-// 追加質問は questions に完全な質問定義を記述し、steps にIDを追加する。
 const STEPS_CAMPAIGN = {
     '/tob/cyberace': {
-        // steps: [['has_investment'], ['annual_income'], ['age_group'],
-        //     ['name_kanji', 'email_address', 'phone_number', 'assets']],
+        // steps: [['has_investment'], ['annual_income'], ['age_group'],['name_kanji', 'email_address', 'phone_number', 'assets']],
         questions: {}
     },
     '/tob/casm': {

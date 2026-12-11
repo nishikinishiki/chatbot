@@ -1,14 +1,14 @@
 // 1. GAS
 const GAS_WEB_APP_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbw34NMk9KeS7ZF6LGJqXXl1by6fgUeZV6CKPuMWv1Bvlm5TYp3sbIK-I5TV-V567LeTzg/exec';
 const GAS_WEB_APP_URL_CAMPAIGN = {
-    '/tob/salesforce': 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/cyberace'  : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/casm'      : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/google'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/docusign'  : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/quanz'     : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/cybozu'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
-    '/tob/allads'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
+    '/tob/salesforce': 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/cyberace'  : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/casm'      : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/google'    : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/docusign'  : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/quanz'     : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/cybozu'    : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
+    '/tob/allads'    : 'https://script.google.com/macros/s/AKfycbydxhO-Xz5Frg70ORMI2w6iUfHGK2_QXqZVLpoUdsMiIrpDzvO5pbqH5o2Fh3naUkXI/exec',
     '/step'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
     '/step_ad'       : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
 };
