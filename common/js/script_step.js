@@ -105,7 +105,6 @@ function sendGaEvent(question, answerValue) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const autoAdvanceAll = document.body.dataset.stepAutoAdvance === 'all';
     const showGiftTerms = GIFT_TERMS_CONFIG.enabled !== false;
     const byId = id => document.getElementById(id);
     const form = byId('investment-form');
@@ -192,9 +191,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function isAutoAdvanceStep() {
         const questions = currentQuestions();
-        return (autoAdvanceAll || (STEP_AUTO_ADVANCE_FIRST && currentIndex === 0)) &&
-            currentIndex < STEPS.length - 1 && questions.length === 1 &&
-            questions[0].answer_method === 'single-choice';
+        return state.screen === 'initial' && currentIndex < STEPS.length - 1 &&
+            questions.length === 1 && questions[0].answer_method === 'single-choice';
     }
 
     // 選択式は選択肢オブジェクト、入力式は文字列または配列を保持する。
@@ -259,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctl.group.setAttribute('aria-invalid', String(invalid));
     }
 
-    // 選択状態・次へボタンの有効色を表示してから自動遷移する（step_2のみ）。
+    // 選択状態・次へボタンの有効色を表示してから自動遷移する。
     function cancelAutoAdvance() {
         if (autoAdvanceTimer !== null) clearTimeout(autoAdvanceTimer);
         autoAdvanceTimer = null;
@@ -440,8 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setAnswer(q, opt);
                 update();
                 if (isAutoAdvanceStep() && valid(q)) {
-                    if (autoAdvanceAll) scheduleAutoAdvance(q);
-                    else advance();
+                    scheduleAutoAdvance(q);
                 } else if (!wasValid && valid(q)) scrollToUnanswered(q);
             };
             grid.append(el);
@@ -553,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
         next.classList.toggle('button--next', !last);
         next.textContent = last ? (initial ? STEP_CONSENT.submit_button_text : appointment.submitButtonText) : '次へ';
         prev.hidden = currentIndex === 0;
-        // STEP1は操作ボタンを表示せず、step_2のSTEP2以降は表示する。
+        // 自動遷移するSTEP1は操作ボタンを表示せず、STEP2以降は表示する。
         nav.hidden = currentIndex === 0 && isAutoAdvanceStep();
         showError(submitError);
         renderBanner();
