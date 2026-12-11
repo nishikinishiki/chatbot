@@ -39,7 +39,24 @@ const GIFT_TERMS_CONFIG = {
     fallback_link_text: "進呈条件を別ページで開く"
 };
 
-const STEPS = [
+// ============================================================================
+// URLパス別の質問設定（完全一致。末尾の / と index.html は除外）
+// ============================================================================
+// steps: 質問IDをステップ単位で指定。省略時は STEPS_DEFAULT の構成。
+// questions: 質問IDごとに質問文・選択肢・表示設定等を上書き。
+// 追加質問は questions に完全な質問定義を記述し、steps にIDを追加する。
+const STEPS_CAMPAIGN = {
+    '/tob/cyberace': {
+        // steps: [['has_investment'], ['annual_income'], ['age_group'],
+        //     ['name_kanji', 'email_address', 'phone_number', 'assets']],
+        questions: {}
+    },
+    '/tob/casm': {
+        questions: {}
+    }
+};
+
+const STEPS_DEFAULT = [
     // STEP1：投資経験
     [
         {
@@ -88,7 +105,7 @@ const STEPS = [
             ]
         }
     ],
-    // STEP5：個人情報・ギフト
+    // STEP4：個人情報・保有金融資産
     [
         {
             id: "name_kanji", item: "お名前", question: "お名前",
@@ -136,6 +153,28 @@ const STEPS = [
         }
     ]
 ];
+
+const TOB_FORM_PATH = window.location.pathname
+    .replace(/\/index\.html$/i, '')
+    .replace(/\/+$/, '') || '/';
+
+function resolveTobSteps(path) {
+    const campaign = STEPS_CAMPAIGN[path] || {};
+    const questions = new Map(STEPS_DEFAULT.flat().map(q => [q.id, q]));
+    Object.entries(campaign.questions || {}).forEach(([id, override]) => {
+        questions.set(id, { ...questions.get(id), ...override, id });
+    });
+    const layout = campaign.steps || STEPS_DEFAULT.map(step => step.map(q => q.id));
+    const used = new Set();
+    return layout.filter(step => step.length).map(step => step.map(id => {
+        if (!questions.has(id)) throw new Error('未定義の質問ID: ' + id);
+        if (used.has(id)) throw new Error('重複した質問ID: ' + id);
+        used.add(id);
+        return questions.get(id);
+    }));
+}
+
+const STEPS = resolveTobSteps(TOB_FORM_PATH);
 
 const PRIVACY_MODAL_CONFIG = {
     dialog_label: "個人情報のお取り扱い",
@@ -205,7 +244,7 @@ const STEP_APPOINTMENT = {
 // ============================================================================
 // 最終Thanks
 // ============================================================================
-const STEP_THANKS = {
+const STEP_THANKS_DEFAULT = {
     title: "ご面談希望日を承りました",
     introduction: "この度はお申し込みいただき、誠にありがとうございます。",
     flow: {
@@ -251,4 +290,22 @@ const STEP_THANKS = {
 // ============================================================================
 // ステップ構成・自動遷移
 // ============================================================================
+// 出し分けで除外された質問は最終Thanksにも出さず、追加質問は末尾に表示。
+const tobActiveQuestionIds = STEPS.flat().map(q => q.id);
+const tobActiveQuestionSet = new Set(tobActiveQuestionIds);
+const tobThanksRows = STEP_THANKS_DEFAULT.answers.rows
+    .map(row => row.filter(id => tobActiveQuestionSet.has(id)))
+    .filter(row => row.length);
+const tobThanksIncluded = new Set(tobThanksRows.flat());
+const STEP_THANKS = {
+    ...STEP_THANKS_DEFAULT,
+    answers: {
+        ...STEP_THANKS_DEFAULT.answers,
+        rows: [
+            ...tobThanksRows,
+            ...tobActiveQuestionIds.filter(id => !tobThanksIncluded.has(id)).map(id => [id])
+        ]
+    }
+};
+
 const STEP_AUTO_ADVANCE_FIRST = true;
