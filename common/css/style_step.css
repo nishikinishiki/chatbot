@@ -304,6 +304,11 @@ input.is-error,
     text-align: left;
 }
 
+/* 画面遷移時にスクリプトでフォーカスする見出しのみ枠線を消す。 */
+.question-title[tabindex="-1"]:focus {
+    outline: none;
+}
+
 #submit-error {
     margin: 12px 0;
 }
@@ -1162,6 +1167,19 @@ body.modal-open {
 }
 
 /* レスポンシブ設定・モーション軽減 */
+
+/* PCでは希望番号と日時選択ボタンを横一列にする。 */
+@media (width > 560px) {
+    .appointment-summary-group {
+        grid-template-columns: max-content minmax(0, 1fr);
+        align-items: center;
+        gap: 16px;
+    }
+
+    .appointment-summary-label {
+        white-space: nowrap;
+    }
+}
 
 @media (max-width: 560px) {
     :root {

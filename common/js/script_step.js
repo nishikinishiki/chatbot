@@ -123,6 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let busy = false;
     let controls = new Map();
     const bannerLayers = new Map();
+    // CSSのモバイル用ブレークポイントと揃える。
+    const mobileLayout = window.matchMedia('(max-width: 560px)');
     let bannerState = { mode: null };
     let autoAdvanceTimer = null;
     let buttonScrollTimer = null;
@@ -613,7 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderBanner() {
-        const mode = state.screen !== 'initial' || currentIndex >= 2
+        const mode = state.screen !== 'initial' || (mobileLayout.matches && currentIndex >= 2)
             ? 'none' : currentIndex === 0 ? 'first' : 'later';
         if (bannerState.mode === mode) return;
         const wrap = byId('step-banner');
@@ -1534,6 +1536,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // イベント登録・初期実行
     bindModal(modal, byId('ok-gift-terms-modal'), closeGiftTermsModal);
+    mobileLayout.addEventListener('change', renderBanner);
 
     next.addEventListener('click', () => {
         if (busy || next.disabled || nav.hidden || state.screen === 'thanks') return;
