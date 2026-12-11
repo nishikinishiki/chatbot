@@ -11,11 +11,9 @@ const GAS_WEB_APP_URL_CAMPAIGN = {
     '/tob/allads'    : 'https://script.google.com/macros/s/AKfycbweN_fLMgYzpcmgjaxOyiFCyOzlc7lwaLWSeCrNH0juLHR4WADrRyN1iRV2G0NK-WRy/exec',
     '/step'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
     '/step_ad'       : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
-    '/cyberace'      : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
+    '/cyberace'      : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec',
+    '/casm'          : 'https://script.google.com/macros/s/AKfycbwHqwCamV_kYVzbA2h5Tsv4YUWsW9B53TYA4uHRKwaFoDkISb3WwL4rxZmNcvbtzzpN5g/exec'
 };
-
-// step_2はstepと同じGASへ送信する。
-GAS_WEB_APP_URL_CAMPAIGN['/step_2'] = GAS_WEB_APP_URL_CAMPAIGN['/step'];
 
 // 2. ファビコン
 const FAVICON_URL = '/common/images/favicon.png';
@@ -44,6 +42,7 @@ const BANNER_CAMPAIGN = {
 
     // tob
     '/cyberace'      : '/common/images/banner_cyberace.jpg',
+    '/casm'          : '/common/images/banner_casm.jpg',
     '/tob/salesforce': '/common/images/banner_salesforce.jpg',
     '/tob/cyberace'  : '/common/images/banner_cyberace.jpg',
     '/tob/casm'      : '/common/images/banner_casm.jpg',

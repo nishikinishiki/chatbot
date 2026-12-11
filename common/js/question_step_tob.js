@@ -57,7 +57,6 @@ const STEPS = [
             id: "annual_income", item: "年収", question: "ご年収は？",
             answer_method: "single-choice", columns: 2,
             options: [
-                { label: "500万円未満", value: "0～399万", hideFor: "hideKeywords"},
                 { label: "500万円～", value: "500～599万" },
                 { label: "600万円～", value: "600～699万" },
                 { label: "700万円～", value: "700～799万" },
@@ -77,7 +76,6 @@ const STEPS = [
             id: "age_group", item: "年齢", question: "ご年齢は？",
             answer_method: "single-choice", columns: 2,
             options: [
-                { label: "20歳未満", hideFor: "hideKeywords" },
                 { label: "20～24歳", hideFor: "hideKeywords" },
                 { label: "25～29歳" },
                 { label: "30～34歳" },
@@ -150,15 +148,15 @@ const STEP_CONSENT = {
     key: "final_consent_given",
     privacy_policy_link_text: "個人情報のお取り扱い",
     privacy_policy_url: "/privacypolicy.html",
-    submit_button_text: "資料請求する"
+    submit_button_text: "キャンペーンに申し込む"
 };
 
 // ============================================================================
 // 前半Thanks：資料請求完了
 // ============================================================================
 const STEP_INITIAL_THANKS = {
-    title: "資料請求が完了しました",
-    introduction: "お申込みありがとうございます。<br>以下のリンクから資料をご覧いただけます。"
+    title: "お申し込みが完了しました",
+    introduction: "お申し込みいただきありがとうございます。<br>以下のリンクから資産形成に関する電子書籍を無料でご覧いただけます。"
 };
 
 // ============================================================================
@@ -227,9 +225,8 @@ const STEP_THANKS = {
         rows: [
             ["name_kanji"],
             ["phone_number", "email_address"],
-            ["age_group"],
-            ["annual_income", "assets"],
-            ["has_investment"]
+            ["age_group", "annual_income"],
+            ["has_investment", "assets"]
         ],
         appointmentLabelPrefix: "面談"
     },
