@@ -4,11 +4,11 @@
    =============================================================== */
 :root {
   /* --- 1. ブランドカラー (メインテーマ) --- */
-  --theme-primary: #E82425;
+  --theme-primary: #f0463c;
   /* 基本のメインカラー */
-  --theme-primary-dark: rgb(50, 153, 138);
+  --theme-primary-dark: #d23c34;
   /* ホバー時などの濃い色 */
-  --theme-primary-light: rgb(0, 132, 140);
+  --theme-primary-light: #c12f27;
   /* 選択時などのアクセント色 */
   --theme-white: #ffffff;
   /* 白 */
@@ -16,7 +16,7 @@
   /* 黒 */
 
   /* --- 2. 背景色 --- */
-  --bg-body: linear-gradient(135deg, #c5dbef 0%, #CEE8D7 100%);
+  --bg-body: linear-gradient(135deg, #ffffff 0%, #e8ced8 100%);
   /*画面全体の背景色*/
   --bg-chat-container: var(--theme-white);
   /* チャット枠の背景色 */
@@ -46,9 +46,9 @@
   /* --- 5. UI要素 (ボタン・入力枠など) --- */
   --ui-border-color: #e0e0e0;
   /* 基本の枠線カラー */
-  --ui-focus-shadow: rgba(0, 116, 138, 0.2);
+  --ui-focus-shadow: rgba(138, 0, 5, 0.2);
   /* 入力欄フォーカス時の影（枠線用） */
-  --button-hover-bg: #e5f1f4;
+  --button-hover-bg: #f4e5e5;
   /* 選択肢ボタンのホバー背景 */
   --disabled-bg: #e0e0e0;
   /* 無効状態の背景色 */
