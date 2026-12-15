@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300">
+  <rect width="800" height="300" fill="#FFFDF6"/>
+  <g font-family="'Noto Sans JP','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif" font-weight="700" text-anchor="middle">
+    <text x="400" y="43" font-size="23" fill="#303090">東京不動産、大激変　出版記念</text>
+    <text x="400" y="101" font-size="33" fill="#010101">今ならアンケート回答で</text>
+    <rect x="196" y="123" width="408" height="77" fill="#010101"/>
+    <text x="400" y="179" font-size="49" fill="#FFFDF6">電子版1章分</text>
+    <text x="400" y="261" font-size="46" fill="#303090">無料プレゼント</text>
+  </g>
+</svg>

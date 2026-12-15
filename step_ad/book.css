@@ -1,0 +1,41 @@
+/* 書籍LP（/book/）と同じ配色。utm_campaign=book の場合のみ適用。 */
+html.book-campaign {
+    --primary-color: #303090;
+    --primary-hover-color: #25256f;
+    --button-primary-color: #303090;
+    --button-primary-hover-color: #25256f;
+    --button-primary-shadow-color: #202064;
+    --text-dark: #010101;
+    --text-muted: #555555;
+    --bg-light: #efedf7;
+    --form-bg-light: #FFFDF6;
+    --bg-white: #FFFDF6;
+    --bg-grey: #eeece6;
+    --border-color: #cfcdc5;
+    --radius-md: 0px;
+    --radius-btn: 0px;
+}
+.book-campaign .form-wrapper {
+    box-shadow: none;
+}
+.book-campaign .button--raised,
+.book-campaign .button--raised:hover:not(:disabled) {
+    box-shadow: none;
+}
+.book-campaign input.is-filled:not(.is-error) {
+    background-color: var(--bg-light);
+}
+.book-campaign input.is-filled:autofill:not(.is-error) {
+    box-shadow: 0 0 0 1000px var(--bg-light) inset;
+}
+.book-campaign .thanks-callout {
+    background: var(--bg-light);
+}
+.book-campaign .thanks-footer {
+    background: var(--primary-color);
+    color: var(--bg-white);
+}
+.book-campaign .thanks-company,
+.book-campaign .thanks-copyright {
+    color: var(--bg-white);
+}

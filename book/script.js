@@ -1,8 +1,8 @@
 "use strict";
 
-// フォーム公開時にURLを設定する。空欄の間は誤遷移を防ぐためリンクを無効にする。
+// 書籍キャンペーンのフォームURL。utm_campaign=book は固定する。
 const config = {
-  formUrl: "",
+  formUrl: "/step_ad/?utm_campaign=book",
   verifiedRankings: []
 };
 
@@ -26,14 +26,13 @@ function configureFormLinks() {
   const url = getSafeUrl(config.formUrl);
   if (!url) return;
   const incoming = new URLSearchParams(location.search);
-  // 流入元のUTMパラメータをフォーム側へ引き継ぐ。フォームURLの既存値は優先する。
+  // 流入元のUTM・広告クリックIDを引き継ぐ。フォームURLの既存値は優先する。
+  const clickIds = new Set(["gclid", "yclid", "fbclid"]);
   for (const [key, value] of incoming) {
-    if (key.startsWith("utm_") && !url.searchParams.has(key)) url.searchParams.set(key, value);
+    if ((key.startsWith("utm_") || clickIds.has(key)) && !url.searchParams.has(key)) url.searchParams.set(key, value);
   }
   document.querySelectorAll("[data-form-cta]").forEach(link => {
     link.href = url.href;
-    link.removeAttribute("aria-disabled");
-    link.removeAttribute("role");
   });
 }
 

@@ -777,7 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 信頼済みの設定文言のみHTMLとして扱う。
         intro.innerHTML = config.introduction || '';
         element.replaceChildren(node('h2', '', config.title), intro);
-        if (ebook) element.append(createEbookButton());
+        if (ebook && STEP_EBOOK.url) element.append(createEbookButton());
         return element;
     }
 
@@ -800,7 +800,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function createEbookButton() {
         const a = node('a', 'button button--primary button--external');
-        setExternalLink(a, STEP_EBOOK.url + window.location.search);
+        const url = new URL(STEP_EBOOK.url, window.location.href);
+        for (const [key, value] of new URLSearchParams(window.location.search)) {
+            if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+        }
+        setExternalLink(a, url.href);
         a.onclick = () => trackLink('ebook');
         a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.append(
@@ -1450,10 +1454,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         answers.append(details);
 
-        const library = section(config.library.title, 'thanks-library');
-        const ebook = createEbookButton();
-        ebook.id = 'thanks-ebook-link';
-        library.append(node('p', '', config.library.description), ebook);
+        const library = STEP_EBOOK.url ? section(config.library.title, 'thanks-library') : null;
+        if (library) {
+            const ebook = createEbookButton();
+            ebook.id = 'thanks-ebook-link';
+            library.append(node('p', '', config.library.description), ebook);
+        }
 
         const contact = section(config.contact.title, 'thanks-contact');
         const phone = node('a', 'thanks-phone');
@@ -1466,7 +1472,7 @@ document.addEventListener('DOMContentLoaded', () => {
         config.contact.hours.forEach(line => hours.append(node('span', '', line)));
         contact.append(phone, hours);
 
-        page.replaceChildren(hero, answers, flow, library, contact);
+        page.replaceChildren(hero, answers, flow, ...(library ? [library] : []), contact);
     }
 
     function showThanks() {
