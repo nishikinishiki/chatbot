@@ -1,39 +1,79 @@
 "use strict";
-// 確定した実績のみ登録。期間・順位・出典を確認してから追加する。
-const verifiedRankings = [];
-// URL に ?ranking=preview を付けたときだけ掲載イメージを表示する。
+
+// フォーム公開時にURLを設定する。空欄の間は誤遷移を防ぎ、受付準備中と表示する。
+const config = {
+  formUrl: "",
+  verifiedRankings: []
+};
+
 const previewRankings = [
-  {store:"丸善丸の内本店",rank:1,category:"新書ランキング",period:"12/24〜12/30"},
-  {store:"丸善日本橋店",rank:1,category:"新書ランキング",period:"12/20〜12/26"},
-  {store:"紀伊國屋書店 大手町ビル店",rank:1,category:"新書ランキング",period:"12/28〜12/29"}
+  { store: "丸善丸の内本店", rank: 1, category: "新書ランキング", period: "12/24〜12/30" },
+  { store: "丸善日本橋店", rank: 1, category: "新書ランキング", period: "12/20〜12/26" },
+  { store: "紀伊國屋書店 大手町ビル店", rank: 1, category: "新書ランキング", period: "12/28〜12/29" }
 ];
-const preview = new URLSearchParams(location.search).get("ranking") === "preview";
-const section = document.getElementById("rankings");
-const list = document.getElementById("ranking-list");
-const note = document.getElementById("rank-preview-note");
-for (const item of (preview ? previewRankings : verifiedRankings)) {
-  if (!item.store || !Number.isInteger(item.rank) || item.rank < 1 || !item.category || !item.period) continue;
-  let url;
-  if (!preview) {
-    try { url = new URL(item.source); } catch { continue; }
-    if (url.protocol !== "https:") continue;
-  }
-  const card = document.createElement("article"); card.className = "rank-card";
-  const heading = document.createElement("h3"); heading.textContent = item.store;
-  const category = document.createElement("p"); category.className="rank-category"; category.textContent=item.category;
-  const medal=document.createElement("div"); medal.className="rank-medal";
-  const rank = document.createElement("strong"); rank.textContent = item.rank;
-  const unit = document.createElement("small"); unit.textContent="位"; rank.append(unit); medal.append(rank);
-  const won=document.createElement("p"); won.className="rank-won"; won.textContent="獲得";
-  const period = document.createElement("p"); period.className="rank-period"; period.textContent=item.period;
-  card.append(heading,category,medal,won,period);
-  if (url) {const source=document.createElement("a");source.href=url.href;source.textContent="出典";source.target="_blank";source.rel="noopener noreferrer";card.append(source);}
-  list.append(card);
-}
-if (list.children.length) {
-  section.hidden=false;
-  if (preview) {
-    note.hidden=false;
-    section.querySelector(".rank-kicker").textContent="ランキング掲載時のデザイン";
+
+function getSafeUrl(value, base = location.href) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value, base);
+    return ["https:", "http:"].includes(url.protocol) ? url : null;
+  } catch {
+    return null;
   }
 }
+
+function configureFormLinks() {
+  const url = getSafeUrl(config.formUrl);
+  if (!url) return;
+  const incoming = new URLSearchParams(location.search);
+  // 流入元のUTMパラメータをフォーム側へ引き継ぐ。フォームURLの既存値は優先する。
+  for (const [key, value] of incoming) {
+    if (key.startsWith("utm_") && !url.searchParams.has(key)) url.searchParams.set(key, value);
+  }
+  document.querySelectorAll("[data-form-cta]").forEach(link => {
+    link.href = url.href;
+    link.removeAttribute("aria-disabled");
+    link.removeAttribute("role");
+  });
+  document.querySelectorAll("[data-form-notice]").forEach(note => { note.hidden = true; });
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderRankings() {
+  const preview = new URLSearchParams(location.search).get("ranking") === "preview";
+  const section = document.getElementById("rankings");
+  const list = document.getElementById("ranking-list");
+  const entries = preview ? previewRankings : config.verifiedRankings;
+  const fragment = document.createDocumentFragment();
+  for (const item of entries) {
+    if (!item.store || !Number.isInteger(item.rank) || item.rank < 1 || !item.category || !item.period) continue;
+    const source = preview ? null : getSafeUrl(item.source);
+    if (!preview && (!source || source.protocol !== "https:")) continue;
+    const card = element("article", "rank-card");
+    const rank = element("strong", "", String(item.rank));
+    rank.append(element("small", "", "位"));
+    card.append(element("h3", "", item.store), element("p", "rank-category", item.category),
+      rank, element("p", "rank-won", "獲得"), element("p", "rank-period", item.period));
+    if (source) {
+      const link = element("a", "", "出典");
+      link.href = source.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    }
+    fragment.append(card);
+  }
+  if (!fragment.childNodes.length) return;
+  list.replaceChildren(fragment);
+  section.hidden = false;
+  if (preview) document.getElementById("rank-preview-note").hidden = false;
+}
+
+configureFormLinks();
+renderRankings();
