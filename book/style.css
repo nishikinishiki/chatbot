@@ -36,8 +36,7 @@ img { display: block; max-width: 100%; height: auto; }
 .cta[href]:hover, .header-cta:hover { background: var(--ink); }
 .cta[aria-disabled="true"] { cursor: not-allowed; }
 .cta span { font-size: 23px; font-weight: 400; }
-.form-notice, .cta-caption { margin-top: 8px; font-size: 12px; text-align: center; }
-.form-notice { color: var(--primary); }
+.cta-caption { margin-top: 8px; font-size: 12px; text-align: center; }
 .book-figure { width: min(100%, 326px); margin-inline: auto; }
 .book-figure img { width: 100%; }
 .book-figure figcaption { margin-top: 12px; font-size: 12px; text-align: center; }
@@ -54,11 +53,13 @@ img { display: block; max-width: 100%; height: auto; }
 .questions ul { list-style: none; padding: 0; }
 .questions li { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 650; display: flex; align-items: baseline; gap: 12px; }
 .questions li::before { content: "？"; color: var(--primary); font-weight: 800; flex: 0 0 1.15em; }
+#contents { padding-block: 32px; }
+#contents .section-title { margin-bottom: 16px; }
 .toc { border-top: 1px solid var(--line); }
-.chapter { display: grid; grid-template-columns: 76px 1fr; align-items: baseline; gap: 20px; padding: 22px 0; border-bottom: 1px solid var(--line); }
-.chapter-number { color: var(--primary); font-size: 15px; font-weight: 700; }
-.chapter h3 { font-size: clamp(17px, 2.1vw, 22px); line-height: 1.6; font-weight: 750; }
-.chapter p { font-size: 14px; margin-top: 3px; }
+.chapter { display: grid; grid-template-columns: 58px 1fr; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.chapter-number { color: var(--primary); font-size: 13px; font-weight: 700; }
+.chapter h3 { font-size: 16px; line-height: 1.45; font-weight: 700; }
+.chapter p { font-size: 12px; line-height: 1.45; margin-top: 1px; }
 .campaign-panel { border: 1px solid var(--primary); padding: 42px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: 36px; }
 .campaign-panel .campaign-label { margin-bottom: 13px; }
 .campaign-panel h2, .closing h2 { font-size: clamp(23px, 3.2vw, 35px); font-weight: 800; line-height: 1.6; letter-spacing: -.045em; }
@@ -130,10 +131,12 @@ img { display: block; max-width: 100%; height: auto; }
   .questions { margin-top: 22px; padding-top: 0; }
   .questions h3 { font-size: 22px; margin-bottom: 10px; }
   .questions li { font-size: 14px; gap: 7px; }
-  .chapter { grid-template-columns: 51px 1fr; gap: 12px; padding: 17px 0; }
-  .chapter-number { font-size: 13px; }
-  .chapter h3 { font-size: 17px; }
-  .chapter p { font-size: 12px; }
+  #contents { padding-block: 24px; }
+  #contents .section-title { margin-bottom: 12px; }
+  .chapter { grid-template-columns: 42px 1fr; gap: 8px; padding: 8px 0; }
+  .chapter-number { font-size: 12px; }
+  .chapter h3 { font-size: 14px; }
+  .chapter p { font-size: 11px; }
   .campaign-panel { padding: 23px 18px; text-align: center; }
   .campaign-panel h2, .closing h2 { font-size: clamp(22px, 5.7vw, 29px); }
   .campaign-panel h2 + p { font-size: 13px; }

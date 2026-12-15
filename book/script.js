@@ -1,6 +1,6 @@
 "use strict";
 
-// フォーム公開時にURLを設定する。空欄の間は誤遷移を防ぎ、受付準備中と表示する。
+// フォーム公開時にURLを設定する。空欄の間は誤遷移を防ぐためリンクを無効にする。
 const config = {
   formUrl: "",
   verifiedRankings: []
@@ -35,7 +35,6 @@ function configureFormLinks() {
     link.removeAttribute("aria-disabled");
     link.removeAttribute("role");
   });
-  document.querySelectorAll("[data-form-notice]").forEach(note => { note.hidden = true; });
 }
 
 function element(tag, className, text) {
