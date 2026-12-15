@@ -110,6 +110,9 @@ const BANNER_CAMPAIGN = {
         '/common/images/banner_no1.mp4',
         '/common/images/banner_gift.webp'
     ],
+    'msg_e_2': '/common/images/banner_msg_e_2.webp',
+    'msg_g': '/common/images/banner_msg_g.webp',
+    
     'ebook_': '/common/images/banner_ebook.webp',
     'JprBN_a_gift': '/common/images/banner_ebook_meta.webp',
     'JprBN_b_gift': '/common/images/banner_ebook_meta.webp',
@@ -139,4 +142,5 @@ const GIFT_TERMS_URL_CAMPAIGN = {
 const STYLE_DEFAULT = '/common/css/style.css';
 const STYLE_CAMPAIGN = {
     'fbtrg': '/common/css/style-2.css',
+    'mail_': '/common/css/style-3.css',
 };
