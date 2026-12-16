@@ -66,6 +66,8 @@ const BANNER_CAMPAIGN = {
     'CRS_gift_': '/common/images/banner_no1_appeal.jpg',
 
     //meta広告
+    'like_hotel_a': '/common/images/banner_like-hotel_a.jpg',
+    'like_hotel_b': '/common/images/banner_like-hotel_b.jpg',
     'like_dining_d': '/common/images/banner_like-dining_d.webp',
     'like_dining_c': '/common/images/banner_ebook_like-dining_c.jpg',
     'like_dining_b': '/common/images/banner_ebook_like-dining_b.jpg',
