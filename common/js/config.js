@@ -34,6 +34,7 @@ const BANNER_DEFAULT = [
 ];
 const BANNER_CAMPAIGN = {
     // mail
+    'mail_zuu': '/common/images/banner_mail_green.jpg',
     'mail_': '/common/images/banner_mail.jpg',
 
     // tob
@@ -142,5 +143,5 @@ const GIFT_TERMS_URL_CAMPAIGN = {
 const STYLE_DEFAULT = '/common/css/style.css';
 const STYLE_CAMPAIGN = {
     'fbtrg': '/common/css/style-2.css',
-    'mail_': '/common/css/style-3.css',
+    'mail_affluent': '/common/css/style-3.css',
 };
