@@ -1,9 +1,9 @@
-// Salesforce様限定・ステップ型診断専用設定
+// Google様限定・ステップ型診断専用設定
 const STEP_SIM_CONFIG = {
-    botIdentifier: 'salesforce',
+    botIdentifier: 'google',
     gasUrl: "https://script.google.com/macros/s/AKfycbxwhMNiNUatpOaP6Dtok9pYUBBQO0_HZc7GCERMhJN3pnYy7Cr66ju6dPmthd1jSSTw/exec",
-    consultUrl: "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0hveDzBAYfcVixNRX-JL7uInchOSY4CTaS17GXTh1EVh7zoilZEVaMM8QjdlVSb6jJaawNFsgy",
-    videoUrl: "https://www.youtube.com/watch?v=eqBnS-vwwlE",
+    consultUrl: "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ3v6tswNVc0VMoQhE3-87xczdY-hbyBagjsT82Oh2ImOWZ0fIsRnT7drhDhqVnAOtgZt5zcd3Ob",
+    videoUrl: "https://library.jpreturns.com/",
     campaignActive: true,
     autoAdvanceDelay: 1500, // 数値入力の最終編集から自動遷移までの時間（ms）
     banner: '/z_test/corp/salesforce/banner_sf.png',
@@ -16,19 +16,19 @@ const STEP_SIM_CONFIG = {
 
 // 選択肢の文字列、分岐、スコア、送信キーは元の企業向けフォームと互換。
 const STEP_SIM_QUESTIONS = {
-    start: { label: 'あなたの現在の課題に最も近いものをお選びください', type: 'choice', options: [
-        { text: 'A. 信用力・税効果を活用した資産拡大戦略を検討したい', next: 'Q1_age', score: 0 },
+    start: { label: 'あなたの現在の課題に最も近いものを1つお選びください', type: 'choice', options: [
+        { text: 'A. 自身の信用力を活用した資産運用・税制対策を検討したい', next: 'Q1_age', score: 0 },
         { text: 'B. 節税の仕組みが分からないので学びたい', next: 'Q0_tax_approach', score: 0 },
-        { text: 'C. 不動産相場が上がり過ぎて、買い時はもう遅いと感じている', next: 'Q0_bubble', score: 0 },
-        { text: 'D. 不動産投資を他社で検討中、または既に所有している', next: 'Q0_status', score: 0 }
+        { text: 'C. 金利上昇局面での不動産投資の有効性を知りたい', next: 'Q0_bubble', score: 0 },
+        { text: 'D. 不動産投資を他社で検討中/既に所有している', next: 'Q0_status', score: 0 }
     ] },
-    Q0_tax_approach: { label: '税対策について、あなたの理想をお聞かせください', type: 'choice', options: [
+    Q0_tax_approach: { label: '税対策について、あなたの理想の進め方をお聞かせください', type: 'choice', options: [
         { text: '面倒なのは嫌なので、専門家に丸投げしたい', next: 'Q1_age', score: 0 },
-        { text: '全部理解しないと気が済まないので、自分で学びたい', next: 'end_video', score: 0 }
+        { text: '全部理解したいので、まずは自分で学びたい', next: 'end_video', score: 0 }
     ] },
     Q0_bubble: { label: '相場よりまだ割安で手に入る物件があるとしたら、あなたの考えはどちらに近いですか？', type: 'choice', options: [
         { text: '相場より割安で手に入る物件なら検討する価値がある', next: 'Q1_age', score: 0 },
-        { text: 'バブルは怖いから無理', next: 'end_video', score: 0 }
+        { text: 'バブル・金利上昇が不安なので検討しない', next: 'end_video', score: 0 }
     ] },
     Q0_status: { label: '現在のご状況をお聞かせください', type: 'choice', options: [
         { text: '他社で具体的な物件提案を受け、比較検討中', next: 'Q1_age', score: 2500 },
@@ -50,8 +50,8 @@ const STEP_SIM_COPY = {
     next: '次へ', back: '戻る', calculate: '診断結果を見る', required: '必須',
     filled: '入力済み', noDebt: '借入なし', invalid: '入力内容をご確認ください。',
     campaign: '社内福利厚生キャンペーン対象',
-    videoTitle: 'まずは動画で不動産投資を学ぶ',
-    videoDescription: '高年収者の資産形成に役立つタックスコントロールの基礎動画を無料で公開しています。',
+    videoTitle: 'まずは電子書籍・動画で不動産投資を学ぶ',
+    videoDescription: '高年収者の資産形成に役立つ電子書籍・動画を無料で公開しています。',
     footer: {
         company: 'J.P.RETURNS株式会社',
         address: '東京都千代田区丸の内2-6-1 丸の内パークビルディング23階',

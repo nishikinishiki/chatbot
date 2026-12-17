@@ -303,7 +303,7 @@
         if (first) {
             const image = node('img','banner-image'); image.src=config.banner; image.alt='資料請求・ご面談でデジタルギフトプレゼント';
             banner.append(image);
-            content.append(node('p','step-sim-intro','Salesforce様限定の戦略的資産形成プログラム'));
+            content.append(node('p','step-sim-intro','Google様限定の戦略的資産形成プログラム'));
         }
         disclaimer.hidden = !first; renderProgress(); renderFooter();
         form.hidden = state.screen !== 'diagnosis';
