@@ -21,7 +21,6 @@ const ICON_DEFAULT = '/common/images/icon_jp.png';
 const ICON_CAMPAIGN = {
     'fbtrg': '/common/images/icon_woman.png',
     '/tob/salesforce': '/common/images/icon_woman.png',
-    '/tob/google'    : '/common/images/icon_woman.png',
     '/tob/docusign'  : '/common/images/icon_woman.png',
     '/tob/quanz'     : '/common/images/icon_woman.png',
     '/tob/cybozu'    : '/common/images/icon_woman.png',
@@ -87,8 +86,8 @@ const BANNER_CAMPAIGN = {
         '/common/images/banner_gift.webp'
     ],
     'like_watch': '/common/images/banner_ebook_like-watch.jpg',
-    'like_hotel_b': '/common/images/banner_like-hotel_b.webp',
-    'like_hotel_a': '/common/images/banner_like-hotel_a.webp',
+    'like_hotel_b': '/common/images/banner_like-hotel_b.jpg',
+    'like_hotel_a': '/common/images/banner_like-hotel_a.jpg',
     'like_wine': [
         '/common/images/banner_no1.mp4',
         '/common/images/banner_gift.webp'

@@ -49,8 +49,38 @@ const STEPS_CAMPAIGN = {
         // steps: [['has_investment'], ['annual_income'], ['age_group'],['name_kanji', 'email_address', 'phone_number', 'assets']],
         questions: {}
     },
-    '/tob/casm': {
-        questions: {}
+    '/tob/google': {
+        steps: [
+            ['status'],
+            ['annual_income'],
+            ['age_group'],
+            ['name_kanji', 'email_address', 'phone_number', 'assets']
+        ],
+        questions: {
+            annual_income: {
+                options: [
+                    { label: "800万円～", value: "800～899万" },
+                    { label: "900万円～", value: "900～999万" },
+                    { label: "1000万円～", value: "1000～1099万" },
+                    { label: "1500万円～", value: "1500～1999万" },
+                    { label: "2000万円～", value: "2000～2499万" },
+                    { label: "3000万円～", value: "3000～3999万" },
+                    { label: "5000万円～", value: "5000万～1億未満" }
+                ]
+            },
+            status: {
+                item: "関心",
+                question: "あなたの資産に対する関心に最も近いものを1つお選びください",
+                answer_method: "single-choice",
+                columns: 1,
+                options: [
+                    { label: "自身の信用力を活かした\n資産運用・税対策を検討したい" },
+                    { label: "節税の仕組みが\n分からないので学びたい" },
+                    { label: "金利上昇時代での\n不動産投資の有効性を知りたい" },
+                    { label: "不動産投資を\n検討中/行っている" }
+                ]
+            }
+        }
     }
 };
 
@@ -69,7 +99,7 @@ const STEPS_DEFAULT = [
     // STEP2：年収
     [
         {
-            id: "annual_income", item: "年収", question: "ご年収は？",
+            id: "annual_income", item: "年収", question: "現在のご年収は？",
             answer_method: "single-choice", columns: 2,
             options: [
                 { label: "500万円～", value: "500～599万" },
