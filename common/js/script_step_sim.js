@@ -51,7 +51,7 @@
         group.dataset.questionId = id;
         const title = node('h2', 'question-title');
         title.id = 'question-title-' + id;
-        title.append(node('span','question-label',q.label), node('span','field-badge',copy.required));
+        title.append(node('span','question-label',q.label));
         group.append(title);
         if (q.hint) group.append(node('p','field-hint',q.hint));
         const error = createError(); error.id = 'error-' + id;
@@ -314,6 +314,14 @@
             fields.append(drawQuestion(current())); refreshButton();
         }
         window.scrollTo({top:0,behavior:'instant'});
+        // DOMへの追加後、ユーザー操作と同じイベント内でフォーカスする。
+        if (!form.hidden && questions[current()].type === 'number') {
+            const input = fields.querySelector('input[data-kind="number"]');
+            if (input) {
+                input.focus({ preventScroll: true });
+                if (input.value) input.setSelectionRange(input.value.length, input.value.length);
+            }
+        }
     }
     async function sendData(data) {
         if (state.sent) return;

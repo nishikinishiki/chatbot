@@ -47,7 +47,7 @@ const STEP_SIM_QUESTIONS = {
     ] }
 };
 const STEP_SIM_COPY = {
-    next: '次へ', back: '戻る', calculate: '診断結果を見る', required: '必須',
+    next: '次へ', back: '戻る', calculate: '診断結果を見る',
     filled: '入力済み', noDebt: '借入なし', invalid: '入力内容をご確認ください。',
     campaign: '社内福利厚生キャンペーン対象',
     videoTitle: 'まずは電子書籍・動画で不動産投資を学ぶ',
