@@ -146,3 +146,17 @@ const STYLE_CAMPAIGN = {
     'fbtrg': '/common/css/style-2.css',
     'mail_affluent': '/common/css/style-3.css',
 };
+
+// ステップ型フォーム：パスとutm_campaignの完全一致による出し分け
+const STEP_CAMPAIGN_CONFIG = {
+    '/step_ad': {
+        book: {
+            firstBanner: '/common/images/banner_261216_book.png',
+            laterBanner: [],
+            extraEbook: {
+                url: 'https://library.jpreturns.com/ebook/tokyo-realestate/',
+                buttonText: '1章分お試し読みはこちら'
+            }
+        }
+    }
+};
