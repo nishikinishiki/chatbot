@@ -105,6 +105,10 @@ function sendGaEvent(question, answerValue) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const campaignPath = window.location.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '') || '/';
+    const campaignKey = STEP_PREVIEW_PARAMS.get('utm_campaign');
+    const campaignConfig = typeof STEP_CAMPAIGN_CONFIG !== 'undefined' && Object.prototype.hasOwnProperty.call(STEP_CAMPAIGN_CONFIG, campaignPath) && Object.prototype.hasOwnProperty.call(STEP_CAMPAIGN_CONFIG[campaignPath], campaignKey)
+        ? STEP_CAMPAIGN_CONFIG[campaignPath][campaignKey] : {};
     const showGiftTerms = GIFT_TERMS_CONFIG.enabled !== false;
     const byId = id => document.getElementById(id);
     const form = byId('investment-form');
@@ -581,8 +585,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const layer = node('div', 'banner-content');
         const pending = [];
         const urls = firstStep
-            ? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN)
-            : getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
+            ? (campaignConfig.firstBanner ?? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN))
+            : (campaignConfig.laterBanner ?? getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN));
         (Array.isArray(urls) ? urls : [urls]).filter(Boolean).forEach(url => {
             const video = url.toLowerCase().endsWith('.mp4');
             const el = node(video ? 'video' : 'img', 'eye-catch-img');
@@ -615,7 +619,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderBanner() {
-        const mode = state.screen !== 'initial' || (mobileLayout.matches && currentIndex >= 2)
+        const mode = state.screen !== 'initial' || (currentIndex > 0 && campaignConfig.laterBanner?.length === 0) || (mobileLayout.matches && currentIndex >= 2)
             ? 'none' : currentIndex === 0 ? 'first' : 'later';
         if (bannerState.mode === mode) return;
         const wrap = byId('step-banner');
@@ -777,7 +781,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // 信頼済みの設定文言のみHTMLとして扱う。
         intro.innerHTML = config.introduction || '';
         element.replaceChildren(node('h2', '', config.title), intro);
-        if (ebook && STEP_EBOOK.url) element.append(createEbookButton());
+        if (ebook) {
+            if (campaignConfig.extraEbook?.url) element.append(createEbookButton(campaignConfig.extraEbook, 'book_chapter'));
+            if (STEP_EBOOK.url) element.append(createEbookButton());
+        }
         return element;
     }
 
@@ -798,18 +805,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return icon;
     }
 
-    function createEbookButton() {
+    function createEbookButton(config = STEP_EBOOK, linkId = 'ebook') {
         const a = node('a', 'button button--primary button--external');
-        const url = new URL(STEP_EBOOK.url, window.location.href);
+        const url = new URL(config.url, window.location.href);
         for (const [key, value] of new URLSearchParams(window.location.search)) {
             if (!url.searchParams.has(key)) url.searchParams.set(key, value);
         }
         setExternalLink(a, url.href);
-        a.onclick = () => trackLink('ebook');
+        a.onclick = () => trackLink(linkId);
         a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.append(
             decorativeIcon('button-icon', '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>'),
-            document.createTextNode(STEP_EBOOK.buttonText),
+            document.createTextNode(config.buttonText),
             decorativeIcon('button-icon button-icon--end', '<path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/>')
         );
         return a;
@@ -1458,7 +1465,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (library) {
             const ebook = createEbookButton();
             ebook.id = 'thanks-ebook-link';
-            library.append(node('p', '', config.library.description), ebook);
+            library.append(node('p', '', config.library.description));
+            if (campaignConfig.extraEbook?.url) library.append(createEbookButton(campaignConfig.extraEbook, 'book_chapter'));
+            library.append(ebook);
         }
 
         const contact = section(config.contact.title, 'thanks-contact');
