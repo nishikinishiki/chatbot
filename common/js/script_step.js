@@ -231,8 +231,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function visibleOptions(q) {
         const source = state.utmParameters.utm_source || '';
+        const path = window.location.pathname
+            .replace(/\/index\.html$/i, '')
+            .replace(/\/+$/, '') || '/';
+
         return (q.options || []).filter(opt =>
-            !opt.hideFor || !UTM_RULES[opt.hideFor].some(keyword => source.includes(keyword)));
+            !opt.hideFor || !(UTM_RULES[opt.hideFor] || []).some(keyword =>
+                keyword.startsWith('/')
+                    ? path === keyword
+                    : source.includes(keyword)
+            )
+        );
     }
 
     // 入力値の整形・バリデーション
