@@ -32,6 +32,10 @@ const BANNER_DEFAULT = [
     '/common/images/banner_tosin_ekichika.webp',
 ];
 const BANNER_CAMPAIGN = {
+    // 書籍キャンペーン
+    'hp_gift_ebook&&ebook_sample': '/common/images/banner_ebook_sample_hp.png',
+    'fbtrg_&&ebook_sample': '/common/images/banner_ebook_sample_meta.png',
+
     // mail
     'mail_zuu': '/common/images/banner_mail_green.jpg',
     'mail_': '/common/images/banner_mail.jpg',
