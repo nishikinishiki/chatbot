@@ -1,28 +1,9 @@
 // --- UTM条件定義 ---
 const UTM_RULES = {
-  //utm_sourceで指定
-  hideAgeKeywords_60: [
-    'ALA_gift_',
-    'BKR_gift_',
-    'GMO_gift_',
-    'CRS_gift_',
-    'google',
-    'yahoo'
-  ],
-  //utm_sourceで指定「お申し込みの決め手」
-  showApplicationReason: [
-    'ALA_gift_ebook_4362',
-    'ALA_gift_ebook_4362PM'
-  ],
+  hideAgeKeywords_60: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo"],
   //utm_campaignで指定「進呈条件」
-  customGiftTermsKeywordsAff: [
-    'gift_up_campaign'
-  ],
-  customGiftTermsKeywordsHp: [
-    'hp_gift_ebook',
-    'wk_gift_ebook',
-    'wk_gift_movie'
-  ]
+  customGiftTermsKeywordsAff: [ 'gift_up_campaign' ],
+  customGiftTermsKeywordsHp: [ 'hp_gift_ebook', 'wk_gift_ebook', 'wk_gift_movie' ]
 };
 
 // --- システムメッセージ定義 ---
@@ -659,24 +640,6 @@ const additionalQuestions = [
     condition: { key: "second_choice_time", value: "その他の時間" },
     validation: (v) => v && v.trim().length > 0,
     errorMessage: "希望時間を入力してください。"
-  },
-  {
-    id: 'application_reason',
-    item: "お申し込みの決め手",
-    question: "お申し込みの決め手を教えてください。（複数選択可）",
-    answer_method: "multi-choice",
-    options: [
-      { label: "特別レポートの配布", value: "特別レポートの配布" },
-      { label: "デジタルギフトの付与", value: "デジタルギフトの付与" },
-      { label: "ランキング1位掲載", value: "ランキング1位掲載" },
-      { label: "その他", value: "その他" }
-    ],
-    key: "application_reason",
-    validation: (v) => Array.isArray(v) && v.length > 0,
-    errorMessage: "少なくとも1つ選択してください。",
-
-    // ★該当のutm_sourceに含まれていない場合はスキップする
-    shouldSkip: (utmParams) => !UTM_RULES.showApplicationReason.includes(utmParams?.utm_source)
   },
   {
     id: 'referral_source',

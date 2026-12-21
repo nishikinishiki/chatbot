@@ -20,11 +20,6 @@ const FAVICON_URL = '/common/images/favicon.png';
 const ICON_DEFAULT = '/common/images/icon_jp.png';
 const ICON_CAMPAIGN = {
     'fbtrg': '/common/images/icon_woman.png',
-    '/tob/salesforce': '/common/images/icon_woman.png',
-    '/tob/docusign'  : '/common/images/icon_woman.png',
-    '/tob/quanz'     : '/common/images/icon_woman.png',
-    '/tob/cybozu'    : '/common/images/icon_woman.png',
-    '/tob/allads'    : '/common/images/icon_woman.png'
 };
 
 // 4. バナー
@@ -77,49 +72,23 @@ const BANNER_CAMPAIGN = {
     'like_dining': '/common/images/banner_ebook_like-dining.jpg',
     'fbtrg_anax&&like_suv': '/common/images/banner_ebook_like-suv_anax.webp',
     'like_suv_d': '/common/images/banner_like-suv_d.webp',
-    'like_suv_c': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
+    'like_suv_c': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
     'like_suv_b': '/common/images/banner_ebook_like-suv_b.jpg',
     'like_suv': '/common/images/banner_ebook_like-suv.jpg',
     'fbtrg_anax&&like_watch': '/common/images/banner_ebook_like-watch_anax.webp',
     'like_watch_c': '/common/images/banner_like-watch_c.webp',
-    'like_watch_b': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
+    'like_watch_b': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
     'like_watch': '/common/images/banner_ebook_like-watch.jpg',
     'like_hotel_b': '/common/images/banner_like-hotel_b.jpg',
     'like_hotel_a': '/common/images/banner_like-hotel_a.jpg',
-    'like_wine': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
-    'no1_': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
-    '1500over': [
-        '/common/images/banner_1500over.mp4',
-        '/common/images/banner_gift.webp'
-    ],
-    'area_': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
-    'renova_': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
-    'osaka': [
-        '/common/images/banner_no1.mp4',
-        '/common/images/banner_gift.webp'
-    ],
+    'like_wine': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
+    'no1_': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
+    '1500over': ['/common/images/banner_1500over.mp4', '/common/images/banner_gift.webp'],
+    'area_': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
+    'renova_': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
+    'osaka': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
     'msg_e_2': '/common/images/banner_msg_e_2.webp',
     'msg_g': '/common/images/banner_msg_g.webp',
-    
-    'ebook_': '/common/images/banner_ebook.webp',
     'JprBN_a_gift': '/common/images/banner_ebook_meta.webp',
     'JprBN_b_gift': '/common/images/banner_ebook_meta.webp',
     'JprBN_g_gift': '/common/images/banner_woman_g.webp',
@@ -156,7 +125,7 @@ const STYLE_CAMPAIGN = {
 // ステップ型フォーム：追加の電子書籍ボタン
 const STEP_BOOK_EBOOK = {
     url: 'https://library.jpreturns.com/ebook/tokyo-realestate/',
-    buttonText: '第1章(50頁分)お試し読みはこちら'
+    buttonText: '『東京不動産、大激変』第1章(50頁分)お試し読みはこちら'
 };
 const STEP_EXTRA_EBOOK_CAMPAIGN = {
     '/step_ad&&hp_gift_ebook&&ebook_sample': STEP_BOOK_EBOOK,

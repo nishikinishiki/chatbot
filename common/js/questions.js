@@ -1,29 +1,9 @@
 // --- UTM条件定義 ---
 const UTM_RULES = {
-  //共通
-  hideKeywords: [
-    'ALA_gift_',
-    'BKR_gift_',
-    'GMO_gift_',
-    'CRS_gift_',
-    'fbtrg_',
-    'google',
-    'yahoo'
-  ],
-  //60歳
-  hideAgeKeywords_60: [
-    'ALA_gift_',
-    'BKR_gift_',
-    'GMO_gift_',
-    'CRS_gift_',
-    'fbtrg_anax',
-    'google',
-    'yahoo'
-  ],
+  hideKeywords: [ 'ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_', 'fbtrg_', 'google', 'yahoo' ],
+  hideAgeKeywords_60: [ 'ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_', 'fbtrg_anax', 'google', 'yahoo' ],
   //進呈条件
-  customGiftTermsKeywordsAff: [
-    'gift_up_campaign'
-  ]
+  customGiftTermsKeywordsAff: [ 'gift_up_campaign']
 };
 
 // --- システムメッセージ定義 ---

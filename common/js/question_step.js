@@ -1,10 +1,6 @@
 // ============================================================================
 // 共通設定
 // ============================================================================
-const COMMON_HIDE_KEYWORDS = [
-    "ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo"
-];
-
 const UTM_RULES = {
     hideKeywords: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_"],
     hideAgeKeywords_60: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_anax"]

@@ -2,7 +2,7 @@
 // 共通設定
 // ============================================================================
 const UTM_RULES = {
-    hideKeywords: ["/tob/salesforce"]
+    hideKeywords: ["/tob/salesforce", "/tob/google", "/tob/docusign"]
 };
 
 const STEP_VALIDATION = {
@@ -40,7 +40,7 @@ const GIFT_TERMS_CONFIG = {
 // steps: 質問IDをステップ単位で指定。省略時は STEPS_DEFAULT の構成。
 // questions: 質問IDごとに質問文・選択肢・表示設定等を上書き。
 const STEPS_CAMPAIGN = {
-    '/tob/google': {
+    '/tob/salesforce': {
         steps: [
             ['status'],
             ['annual_income'],
@@ -48,17 +48,6 @@ const STEPS_CAMPAIGN = {
             ['name_kanji', 'email_address', 'phone_number', 'assets']
         ],
         questions: {
-            annual_income: {
-                options: [
-                    { label: "800万円～", value: "800～899万" },
-                    { label: "900万円～", value: "900～999万" },
-                    { label: "1000万円～", value: "1000～1099万" },
-                    { label: "1500万円～", value: "1500～1999万" },
-                    { label: "2000万円～", value: "2000～2499万" },
-                    { label: "3000万円～", value: "3000～3999万" },
-                    { label: "5000万円～", value: "5000万～1億未満" }
-                ]
-            },
             status: {
                 item: "関心",
                 question: "あなたの資産に対する関心に最も近いものを1つお選びください",
@@ -73,7 +62,29 @@ const STEPS_CAMPAIGN = {
             }
         }
     },
-    '/tob/salesforce': {
+    '/tob/google': {
+        steps: [
+            ['status'],
+            ['annual_income'],
+            ['age_group'],
+            ['name_kanji', 'email_address', 'phone_number', 'assets']
+        ],
+        questions: {
+            status: {
+                item: "関心",
+                question: "あなたの資産に対する関心に最も近いものを1つお選びください",
+                answer_method: "single-choice",
+                columns: 1,
+                options: [
+                    { label: "自身の信用力を活かした\n資産運用・税対策を検討したい" },
+                    { label: "節税の仕組みが\n分からないので学びたい" },
+                    { label: "金利上昇時代での\n不動産投資の有効性を知りたい" },
+                    { label: "不動産投資を\n検討中/行っている" }
+                ]
+            }
+        }
+    },
+    '/tob/docusign': {
         steps: [
             ['status'],
             ['annual_income'],
@@ -116,7 +127,7 @@ const STEPS_DEFAULT = [
             answer_method: "single-choice", columns: 2,
             options: [
                 { label: "500万円～", value: "500～599万", hideFor: "hideKeywords" },
-                { label: "600万円～", value: "600～699万" },
+                { label: "600万円～", value: "600～699万", hideFor: "hideKeywords" },
                 { label: "700万円～", value: "700～799万" },
                 { label: "800万円～", value: "800～899万" },
                 { label: "900万円～", value: "900～999万" },
@@ -141,7 +152,8 @@ const STEPS_DEFAULT = [
                 { label: "40～44歳" },
                 { label: "45～49歳" },
                 { label: "50～54歳" },
-                { label: "55～59歳" }
+                { label: "55～59歳" },
+                { label: "60歳～", value: "60～64歳" }
             ]
         }
     ],
