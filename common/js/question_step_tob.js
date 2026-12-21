@@ -1,13 +1,8 @@
 // ============================================================================
 // 共通設定
 // ============================================================================
-const COMMON_HIDE_KEYWORDS = [
-    "ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo"
-];
-
 const UTM_RULES = {
-    hideKeywords: [...COMMON_HIDE_KEYWORDS, "fbtrg_"],
-    hideAgeKeywords_60: [...COMMON_HIDE_KEYWORDS, "fbtrg_anax"]
+    hideKeywords: ["/tob/salesforce"]
 };
 
 const STEP_VALIDATION = {
@@ -45,10 +40,6 @@ const GIFT_TERMS_CONFIG = {
 // steps: 質問IDをステップ単位で指定。省略時は STEPS_DEFAULT の構成。
 // questions: 質問IDごとに質問文・選択肢・表示設定等を上書き。
 const STEPS_CAMPAIGN = {
-    '/tob/cyberace': {
-        // steps: [['has_investment'], ['annual_income'], ['age_group'],['name_kanji', 'email_address', 'phone_number', 'assets']],
-        questions: {}
-    },
     '/tob/google': {
         steps: [
             ['status'],
@@ -68,6 +59,28 @@ const STEPS_CAMPAIGN = {
                     { label: "5000万円～", value: "5000万～1億未満" }
                 ]
             },
+            status: {
+                item: "関心",
+                question: "あなたの資産に対する関心に最も近いものを1つお選びください",
+                answer_method: "single-choice",
+                columns: 1,
+                options: [
+                    { label: "自身の信用力を活かした\n資産運用・税対策を検討したい" },
+                    { label: "節税の仕組みが\n分からないので学びたい" },
+                    { label: "金利上昇時代での\n不動産投資の有効性を知りたい" },
+                    { label: "不動産投資を\n検討中/行っている" }
+                ]
+            }
+        }
+    },
+    '/tob/salesforce': {
+        steps: [
+            ['status'],
+            ['annual_income'],
+            ['age_group'],
+            ['name_kanji', 'email_address', 'phone_number', 'assets']
+        ],
+        questions: {
             status: {
                 item: "関心",
                 question: "あなたの資産に対する関心に最も近いものを1つお選びください",
@@ -102,7 +115,7 @@ const STEPS_DEFAULT = [
             id: "annual_income", item: "年収", question: "現在のご年収は？",
             answer_method: "single-choice", columns: 2,
             options: [
-                { label: "500万円～", value: "500～599万" },
+                { label: "500万円～", value: "500～599万", hideFor: "hideKeywords" },
                 { label: "600万円～", value: "600～699万" },
                 { label: "700万円～", value: "700～799万" },
                 { label: "800万円～", value: "800～899万" },
@@ -121,15 +134,14 @@ const STEPS_DEFAULT = [
             id: "age_group", item: "年齢", question: "ご年齢は？",
             answer_method: "single-choice", columns: 2,
             options: [
-                { label: "20～24歳", hideFor: "hideKeywords" },
+                { label: "22～24歳", value: "20～24歳" },
                 { label: "25～29歳" },
                 { label: "30～34歳" },
                 { label: "35～39歳" },
                 { label: "40～44歳" },
                 { label: "45～49歳" },
                 { label: "50～54歳" },
-                { label: "55～59歳" },
-                { label: "60歳～", value: "60～64歳", hideFor: "hideAgeKeywords_60" }
+                { label: "55～59歳" }
             ]
         }
     ],

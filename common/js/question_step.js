@@ -6,8 +6,8 @@ const COMMON_HIDE_KEYWORDS = [
 ];
 
 const UTM_RULES = {
-    hideKeywords: [...COMMON_HIDE_KEYWORDS, "fbtrg_"],
-    hideAgeKeywords_60: [...COMMON_HIDE_KEYWORDS, "fbtrg_anax"]
+    hideKeywords: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_"],
+    hideAgeKeywords_60: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_anax"]
 };
 
 const STEP_VALIDATION = {
@@ -92,7 +92,6 @@ const STEPS = [
             id: "age_group", item: "年齢", question: "ご年齢は？",
             answer_method: "single-choice", columns: 2,
             options: [
-                { label: "20歳未満", hideFor: "hideKeywords" },
                 { label: "20～24歳", hideFor: "hideKeywords" },
                 { label: "25～29歳" },
                 { label: "30～34歳" },
