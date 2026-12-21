@@ -136,6 +136,8 @@ const BANNER_STEP_DEFAULT = [
     '/common/images/form_bn.webp',
 ];
 const BANNER_STEP_CAMPAIGN = {
+    '/step_ad&&hp_gift_ebook&&ebook_sample': [],
+    '/step_ad&&fbtrg_&&ebook_sample': [],
 };
 
 // ステップ型フォームの進呈条件
@@ -151,16 +153,12 @@ const STYLE_CAMPAIGN = {
     'mail_affluent': '/common/css/style-3.css',
 };
 
-// ステップ型フォーム：パスとutm_campaignの完全一致による出し分け
-const STEP_CAMPAIGN_CONFIG = {
-    '/step_ad': {
-        book: {
-            firstBanner: '/common/images/banner_261216_book.png',
-            laterBanner: [],
-            extraEbook: {
-                url: 'https://library.jpreturns.com/ebook/tokyo-realestate/',
-                buttonText: '1章分お試し読みはこちら'
-            }
-        }
-    }
+// ステップ型フォーム：追加の電子書籍ボタン
+const STEP_BOOK_EBOOK = {
+    url: 'https://library.jpreturns.com/ebook/tokyo-realestate/',
+    buttonText: '1章分お試し読みはこちら'
+};
+const STEP_EXTRA_EBOOK_CAMPAIGN = {
+    '/step_ad&&hp_gift_ebook&&ebook_sample': STEP_BOOK_EBOOK,
+    '/step_ad&&fbtrg_&&ebook_sample': STEP_BOOK_EBOOK,
 };
