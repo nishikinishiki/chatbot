@@ -33,8 +33,10 @@ const BANNER_DEFAULT = [
 ];
 const BANNER_CAMPAIGN = {
     // 書籍キャンペーン
-    'hp_gift_ebook&&ebook_sample': '/common/images/banner_ebook_sample_hp.png',
-    'fbtrg_&&ebook_sample': '/common/images/banner_ebook_sample_meta.png',
+    'hp_gift_ebook&&ebook_sample': '/common/images/banner_ebook_sample_hp.webp',
+    'fbtrg_&&ebook_sample_a': '/common/images/banner_ebook_sample_meta.webp',
+    'fbtrg_&&ebook_sample_c': '/common/images/banner_ebook_sample_meta.webp',
+    'fbtrg_&&ebook_sample_g': '/common/images/banner_ebook_sample_meta_3.webp',
 
     // mail
     'mail_zuu': '/common/images/banner_mail_green.jpg',
