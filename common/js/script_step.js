@@ -22,13 +22,24 @@ function getDynamicAssetUrl(defaultUrl, assetMap) {
         .replace(/\/index\.html$/i, '')
         .replace(/\/+$/, '') || '/';
 
+    const source = state.utmParameters['utm_source'] || '';
+    const campaign = state.utmParameters['utm_campaign'] || '';
+
+    // パス完全一致 && utm_source部分一致 && utm_campaign部分一致
+    for (const key of Object.keys(assetMap)) {
+        if (!key.startsWith('/')) continue;
+        const parts = key.split('&&').map(s => s.trim());
+        if (parts.length === 3 && parts.every(Boolean) &&
+            parts[0] === path && source.includes(parts[1]) && campaign.includes(parts[2])) {
+            return assetMap[key];
+        }
+    }
+
     if (Object.prototype.hasOwnProperty.call(assetMap, path)) {
         return assetMap[path];
     }
 
     // ② 既存のUTMパラメータによる判定
-    const source = state.utmParameters['utm_source'] || '';
-    const campaign = state.utmParameters['utm_campaign'] || '';
 
     for (const key in assetMap) {
         // URLパス用の設定はUTM判定の対象外
@@ -105,10 +116,6 @@ function sendGaEvent(question, answerValue) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const campaignPath = window.location.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '') || '/';
-    const campaignKey = STEP_PREVIEW_PARAMS.get('utm_campaign');
-    const campaignConfig = typeof STEP_CAMPAIGN_CONFIG !== 'undefined' && Object.prototype.hasOwnProperty.call(STEP_CAMPAIGN_CONFIG, campaignPath) && Object.prototype.hasOwnProperty.call(STEP_CAMPAIGN_CONFIG[campaignPath], campaignKey)
-        ? STEP_CAMPAIGN_CONFIG[campaignPath][campaignKey] : {};
     const showGiftTerms = GIFT_TERMS_CONFIG.enabled !== false;
     const byId = id => document.getElementById(id);
     const form = byId('investment-form');
@@ -141,6 +148,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let documentTrigger = null;
 
     getUtmParameters(new URLSearchParams(window.location.search));
+    const extraEbook = getDynamicAssetUrl(null, typeof STEP_EXTRA_EBOOK_CAMPAIGN !== 'undefined' ? STEP_EXTRA_EBOOK_CAMPAIGN : null);
+    const laterBanner = getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
+    const hasLaterBanner = (Array.isArray(laterBanner) ? laterBanner : [laterBanner]).some(Boolean);
     state.currentSessionId = generateSessionId();
 
     // EFO計測：既存の回答確定・広告CV計測とは独立させる。
@@ -585,8 +595,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const layer = node('div', 'banner-content');
         const pending = [];
         const urls = firstStep
-            ? (campaignConfig.firstBanner ?? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN))
-            : (campaignConfig.laterBanner ?? getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN));
+            ? getDynamicAssetUrl(BANNER_DEFAULT, BANNER_CAMPAIGN)
+            : laterBanner;
         (Array.isArray(urls) ? urls : [urls]).filter(Boolean).forEach(url => {
             const video = url.toLowerCase().endsWith('.mp4');
             const el = node(video ? 'video' : 'img', 'eye-catch-img');
@@ -619,7 +629,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderBanner() {
-        const mode = state.screen !== 'initial' || (currentIndex > 0 && campaignConfig.laterBanner?.length === 0) || (mobileLayout.matches && currentIndex >= 2)
+        const mode = state.screen !== 'initial' || (currentIndex > 0 && !hasLaterBanner) || (mobileLayout.matches && currentIndex >= 2)
             ? 'none' : currentIndex === 0 ? 'first' : 'later';
         if (bannerState.mode === mode) return;
         const wrap = byId('step-banner');
@@ -782,7 +792,7 @@ document.addEventListener('DOMContentLoaded', () => {
         intro.innerHTML = config.introduction || '';
         element.replaceChildren(node('h2', '', config.title), intro);
         if (ebook) {
-            if (campaignConfig.extraEbook?.url) element.append(createEbookButton(campaignConfig.extraEbook, 'book_chapter'));
+            if (extraEbook?.url) element.append(createEbookButton(extraEbook, 'book_chapter'));
             if (STEP_EBOOK.url) element.append(createEbookButton());
         }
         return element;
@@ -1466,7 +1476,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const ebook = createEbookButton();
             ebook.id = 'thanks-ebook-link';
             library.append(node('p', '', config.library.description));
-            if (campaignConfig.extraEbook?.url) library.append(createEbookButton(campaignConfig.extraEbook, 'book_chapter'));
+            if (extraEbook?.url) library.append(createEbookButton(extraEbook, 'book_chapter'));
             library.append(ebook);
         }
 
