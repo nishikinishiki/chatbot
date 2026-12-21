@@ -41,8 +41,6 @@ const BANNER_CAMPAIGN = {
     'mail_': '/common/images/banner_mail.jpg',
 
     // tob
-    '/cyberace'      : '/common/images/banner_cyberace.jpg',
-    '/casm'          : '/common/images/banner_casm.jpg',
     '/tob/salesforce': '/common/images/banner_salesforce.jpg',
     '/tob/cyberace'  : '/common/images/banner_cyberace.jpg',
     '/tob/casm'      : '/common/images/banner_casm.jpg',
@@ -156,7 +154,7 @@ const STYLE_CAMPAIGN = {
 // ステップ型フォーム：追加の電子書籍ボタン
 const STEP_BOOK_EBOOK = {
     url: 'https://library.jpreturns.com/ebook/tokyo-realestate/',
-    buttonText: '1章分お試し読みはこちら'
+    buttonText: '第1章(50頁分)お試し読みはこちら'
 };
 const STEP_EXTRA_EBOOK_CAMPAIGN = {
     '/step_ad&&hp_gift_ebook&&ebook_sample': STEP_BOOK_EBOOK,
