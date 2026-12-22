@@ -111,6 +111,13 @@ async function initializeChat() {
     // 常に新規フローとして開始する
     const urlParams = new URLSearchParams(window.location.search);
     getUtmParameters(urlParams);
+
+    const headerTitle = document.querySelector('.chat-header-title');
+    if (headerTitle && typeof CHAT_HEADER_TITLE_CAMPAIGN !== 'undefined') {
+        const title = getDynamicAssetUrl(null, CHAT_HEADER_TITLE_CAMPAIGN);
+        if (title) headerTitle.textContent = title;
+    }
+
     state.currentFlow = 'initial';
     state.questions = initialQuestions;
     Object.assign(state.userResponses, state.utmParameters);

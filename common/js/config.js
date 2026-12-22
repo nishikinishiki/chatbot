@@ -22,6 +22,11 @@ const ICON_CAMPAIGN = {
     'fbtrg': '/common/images/icon_woman.png',
 };
 
+// チャットのヘッダー（utm_campaign・utm_source の部分一致。該当なしはHTMLのタイトルを維持）
+const CHAT_HEADER_TITLE_CAMPAIGN = {
+    '20261225': 'JPリターンズ 資料請求（無料）',
+};
+
 // 4. バナー
 const BANNER_DEFAULT = [
     '/common/images/banner_tosin_ekichika.webp',
