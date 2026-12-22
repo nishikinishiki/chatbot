@@ -87,7 +87,9 @@ const BANNER_CAMPAIGN = {
     'area_': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
     'renova_': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
     'osaka': ['/common/images/banner_no1.mp4', '/common/images/banner_gift.webp'],
-    'msg_e_2': '/common/images/banner_msg_e_2.webp',
+    'msg_d': '/common/images/banner_msg_e.webp',
+    'msg_e': '/common/images/banner_msg_e.webp',
+    'msg_f': '/common/images/banner_msg_e.webp',
     'msg_g': '/common/images/banner_msg_g.webp',
     'JprBN_a_gift': '/common/images/banner_ebook_meta.webp',
     'JprBN_b_gift': '/common/images/banner_ebook_meta.webp',
@@ -97,6 +99,7 @@ const BANNER_CAMPAIGN = {
 
     //google・yahoo
     'google': '/common/images/banner_stepform.webp',
+    'yahoo&&display_2': '/common/images/banner_display_2.webp',
     'yahoo': '/common/images/banner_stepform.webp'
 };
 
