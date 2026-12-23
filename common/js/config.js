@@ -39,6 +39,7 @@ const BANNER_CAMPAIGN = {
     'fbtrg_&&ebook_sample_g': '/common/images/banner_ebook_sample_meta_3.webp',
 
     // mail
+    'mail_SBI_insweb&&20261225': '/common/images/banner_mail_tax.jpg',
     'mail_zuu': '/common/images/banner_mail_green.jpg',
     'mail_': '/common/images/banner_mail.jpg',
 
