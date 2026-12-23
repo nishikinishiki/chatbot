@@ -2,7 +2,13 @@
 // 共通設定
 // ============================================================================
 const UTM_RULES = {
-    hideKeywords: ["/tob/salesforce", "/tob/google", "/tob/docusign"]
+    hideKeywords: ["/tob/salesforce", "/tob/google", "/tob/docusign"],
+
+    // 進呈条件
+    giftTerms: {
+        default: null,
+        campaigns: {}
+    }
 };
 
 const STEP_VALIDATION = {
