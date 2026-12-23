@@ -70,6 +70,12 @@ const BANNER_CAMPAIGN = {
     'CRS_gift_': '/common/images/banner_no1_appeal.jpg',
 
     //meta広告
+    'stripes_a': '/common/images/261223_stripes_form_a.jpg',
+    'stripes_b': '/common/images/261223_stripes_form_b.jpg',
+    'stripes_c': '/common/images/261223_stripes_form_c.jpg',
+    'stripes_d': '/common/images/261223_stripes_form_d.jpg',
+    'stripes_e': '/common/images/261223_stripes_form_e.jpg',
+    'stripes_f': '/common/images/261223_stripes_form_f.jpg',
     'ana_a': '/common/images/261222_ANA_chatbot_ANA_1.jpg',
     'ana_b': '/common/images/261222_ANA_chatbot_ANA_2.jpg',
     'ana_c': '/common/images/261222_ANA_chatbot_ANA_2.jpg',
