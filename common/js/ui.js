@@ -609,7 +609,66 @@ function showModal(content) {
     dom.giftTermsModal.classList.add('show');
 }
 
+let giftTermsRevision = 0;
+
+async function openGiftTermsModal(url) {
+    if (!url) return;
+    const revision = ++giftTermsRevision;
+
+    showModal('<p>読み込み中...</p>');
+
+    try {
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-cache'
+        });
+
+        if (!response.ok) {
+            throw new Error('進呈条件の取得に失敗しました');
+        }
+
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+
+        if (!doc.body || !doc.body.textContent.trim()) {
+            throw new Error('進呈条件の本文がありません');
+        }
+
+        doc.body.querySelectorAll(
+            'script, style, iframe, object, embed, link, base, meta'
+        ).forEach(el => el.remove());
+
+        // 既存のチャットモーダル用CSSに合わせて見出し・リストを整える。
+        doc.body.querySelectorAll('h1, h2, h3, ol').forEach(el => {
+            const tag = el.tagName === 'H1' ? 'h3' :
+                el.tagName === 'OL' ? 'ul' : 'h4';
+            const replacement = doc.createElement(tag);
+            for (const attr of el.attributes) {
+                replacement.setAttribute(attr.name, attr.value);
+            }
+            while (el.firstChild) replacement.appendChild(el.firstChild);
+            el.replaceWith(replacement);
+        });
+
+        if (revision !== giftTermsRevision) return;
+
+        dom.modalBody.innerHTML = doc.body.innerHTML;
+    } catch (error) {
+        if (revision !== giftTermsRevision) return;
+
+        dom.modalBody.textContent = '進呈条件を読み込めませんでした。';
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '進呈条件を別ページで開く';
+        dom.modalBody.append(document.createElement('br'), link);
+    }
+}
+
 function hideModal() {
+    giftTermsRevision++;
     dom.giftTermsModal.classList.remove('show');
 }
 
@@ -649,16 +708,29 @@ function displayBannerImage(urlOrUrls) {
     });
 
     // 全てのバナー画像を追加したあとに、規約リンクテキストを追加する
-    if (typeof GIFT_TERMS_CONFIG !== 'undefined') {
-        const termsText = document.createElement('div');
-        termsText.className = 'banner-gift-terms-link';
-        termsText.innerHTML = `${GIFT_TERMS_CONFIG.link_text_prefix}<a href="#" id="bannerGiftLink">${GIFT_TERMS_CONFIG.link_text_clickable}</a>`;
+    if (typeof GIFT_TERMS_CONFIG !== 'undefined' &&
+        typeof UTM_RULES !== 'undefined' &&
+        UTM_RULES.giftTerms) {
+        const { default: defaultUrl, campaigns } = UTM_RULES.giftTerms;
+        const url = getDynamicAssetUrl(defaultUrl, campaigns);
 
-        termsText.querySelector('#bannerGiftLink').onclick = (e) => {
-            e.preventDefault();
-            showModal(GIFT_TERMS_CONFIG.popup_content);
-        };
-        wrapper.appendChild(termsText);
+        if (url) {
+            const termsText = document.createElement('div');
+            termsText.className = 'banner-gift-terms-link';
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.id = 'bannerGiftLink';
+            link.textContent = GIFT_TERMS_CONFIG.link_text_clickable;
+
+            link.onclick = (e) => {
+                e.preventDefault();
+                openGiftTermsModal(url);
+            };
+
+            termsText.append(GIFT_TERMS_CONFIG.link_text_prefix, link);
+            wrapper.appendChild(termsText);
+        }
     }
 
     dom.chatMessages.prepend(wrapper);
