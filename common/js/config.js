@@ -22,7 +22,7 @@ const ICON_CAMPAIGN = {
     'fbtrg': '/common/images/icon_woman.png',
 };
 
-// チャットのヘッダー（utm_campaign・utm_source の部分一致。該当なしはHTMLのタイトルを維持）
+// チャットのヘッダー
 const CHAT_HEADER_TITLE_CAMPAIGN = {
     '20261225': 'JPリターンズ 資料請求（無料）',
 };
