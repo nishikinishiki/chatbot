@@ -101,6 +101,8 @@ const BANNER_CAMPAIGN = {
     'JprBN_b_gift': '/common/images/banner_ebook_meta.webp',
     'JprBN_g_gift': '/common/images/banner_woman_g.webp',
     'JprBN_h_gift': '/common/images/banner_woman_h.webp',
+    'fbtrg_jre': '/common/images/banner_stepform.webp',
+    'fbtrg_propally': '/common/images/banner_stepform.webp',
     'fbtrg': '/common/images/banner_no1_appeal.jpg',
 
     //google・yahoo
