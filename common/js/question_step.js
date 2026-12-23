@@ -3,7 +3,15 @@
 // ============================================================================
 const UTM_RULES = {
     hideKeywords: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_"],
-    hideAgeKeywords_60: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_anax"]
+    hideAgeKeywords_60: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_anax"],
+
+    // 進呈条件
+    giftTerms: {
+        default: '/terms.html',
+        campaigns: {
+            'hp_gift_ebook': '/terms_hp.html'
+        }
+    }
 };
 
 const STEP_VALIDATION = {
