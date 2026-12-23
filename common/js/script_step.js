@@ -116,7 +116,6 @@ function sendGaEvent(question, answerValue) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const showGiftTerms = GIFT_TERMS_CONFIG.enabled !== false;
     const byId = id => document.getElementById(id);
     const form = byId('investment-form');
     const fields = byId('step-fields');
@@ -148,6 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let documentTrigger = null;
 
     getUtmParameters(new URLSearchParams(window.location.search));
+    const giftTermsUrl = termsUrl();
+    const showGiftTerms = Boolean(giftTermsUrl);
     const extraEbook = getDynamicAssetUrl(null, typeof STEP_EXTRA_EBOOK_CAMPAIGN !== 'undefined' ? STEP_EXTRA_EBOOK_CAMPAIGN : null);
     const laterBanner = getDynamicAssetUrl(BANNER_STEP_DEFAULT, BANNER_STEP_CAMPAIGN);
     const hasLaterBanner = (Array.isArray(laterBanner) ? laterBanner : [laterBanner]).some(Boolean);
@@ -581,9 +582,9 @@ document.addEventListener('DOMContentLoaded', () => {
         renderBanner();
         updateScreen();
         // リンクを表示する時点で規約を先読みする。
-        if (showGiftTerms && initial && currentIndex === 0) loadTerms(termsUrl()).catch(() => {});
+        if (showGiftTerms && initial && currentIndex === 0) loadTerms(giftTermsUrl).catch(() => {});
         if (initial && last) {
-            if (showGiftTerms) loadTerms(termsUrl()).catch(() => {});
+            if (showGiftTerms) loadTerms(giftTermsUrl).catch(() => {});
             loadTerms(STEP_CONSENT.privacy_policy_url).catch(() => {});
         }
         refreshButton();
@@ -756,8 +757,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openGiftTermsModal() {
+        if (!giftTermsUrl) return;
         trackLink('gift_terms');
-        return openDocumentModal(termsUrl(), GIFT_TERMS_CONFIG);
+        return openDocumentModal(giftTermsUrl, GIFT_TERMS_CONFIG);
     }
 
     async function openDocumentModal(url, config) {
