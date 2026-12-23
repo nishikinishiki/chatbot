@@ -120,12 +120,6 @@ const BANNER_STEP_CAMPAIGN = {
     '/step_ad&&fbtrg_&&ebook_sample': [],
 };
 
-// ステップ型フォームの進呈条件
-const GIFT_TERMS_URL_DEFAULT = '/terms.html';
-const GIFT_TERMS_URL_CAMPAIGN = {
-    'gift_up_campaign': '/terms_hp.html',
-};
-
 // 5. CSS
 const STYLE_DEFAULT = '/common/css/style.css';
 const STYLE_CAMPAIGN = {
