@@ -70,6 +70,9 @@ const BANNER_CAMPAIGN = {
     'CRS_gift_': '/common/images/banner_no1_appeal.jpg',
 
     //meta広告
+    'ana_a': '/common/images/261222_ANA_chatbot_ANA_1.jpg',
+    'ana_b': '/common/images/261222_ANA_chatbot_ANA_2.jpg',
+    'ana_c': '/common/images/261222_ANA_chatbot_ANA_2.jpg',
     'like_hotel_a': '/common/images/banner_like-hotel_a.jpg',
     'like_hotel_b': '/common/images/banner_like-hotel_b.jpg',
     'like_dining_d': '/common/images/banner_like-dining_d.webp',
