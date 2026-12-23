@@ -732,7 +732,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 規約モーダル
     function termsUrl() {
-        return getDynamicAssetUrl(GIFT_TERMS_URL_DEFAULT, GIFT_TERMS_URL_CAMPAIGN);
+        const { default: defaultUrl, campaigns } = UTM_RULES.giftTerms;
+        return getDynamicAssetUrl(defaultUrl, campaigns);
     }
 
     function loadTerms(url) {
