@@ -70,6 +70,10 @@ const BANNER_CAMPAIGN = {
     'CRS_gift_': '/common/images/banner_no1_appeal.jpg',
 
     //meta広告
+    'ebook_d': '/common/images/261223_ebook_form.jpg',
+    'ebook_e': '/common/images/261223_ebook_form.jpg',
+    'ebook_f': '/common/images/261223_ebook_form.jpg',
+    'ebook_g': '/common/images/261223_ebook_form.jpg',
     'stripes_a': '/common/images/261223_stripes_form_a.jpg',
     'stripes_b': '/common/images/261223_stripes_form_b.jpg',
     'stripes_c': '/common/images/261223_stripes_form_c.jpg',
