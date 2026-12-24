@@ -1,3 +1,5 @@
+@import url("style_document.css");
+
 /* ===============================================================
    1. Global Settings & Theme Variables
    グローバル設定とテーマ変数（カラーパレットとシャドウ）
@@ -751,81 +753,6 @@ body {
    7. Component: Modal
    モーダルウィンドウ
    =============================================================== */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: var(--modal-overlay);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background-color: var(--bg-bot-message);
-  padding: 25px;
-  border-radius: 8px;
-  width: 90%;
-  max-width: 500px;
-  max-height: 80vh;
-  overflow-y: auto;
-  position: relative;
-  box-shadow: var(--shadow-lg);
-  /* 階層3: モーダル */
-}
-
-.modal-close-button {
-  position: sticky;
-  top: 10px;
-  float: right;
-  margin: -10px -10px 0 0;
-  font-size: 1.8em;
-  font-weight: bold;
-  cursor: pointer;
-  border: none;
-  background: none;
-  color: #888;
-  z-index: 1001;
-}
-
-.modal-close-button:hover {
-  color: var(--theme-black);
-}
-
-#modalBody h3 {
-  font-size: 1.1em;
-  text-align: center;
-  font-weight: bold;
-  margin-bottom: 1em;
-}
-
-#modalBody h4 {
-  font-size: 1em;
-  font-weight: bold;
-  margin-top: 1.5em;
-  margin-bottom: 0.8em;
-  border-left: 4px solid var(--theme-primary);
-  padding-left: 8px;
-}
-
-#modalBody p,
-#modalBody ul {
-  font-size: 0.8em;
-  line-height: 1.6;
-}
-
-#modalBody ul {
-  padding-left: 20px;
-  list-style-type: disc;
-}
-
-#modalBody li {
-  margin-bottom: 0.5em;
-}
-
 /* --- レイアウト調整用ユーティリティクラス（JSから付与） --- */
 .input-container-wrapper.column-layout {
   flex-direction: column;
@@ -835,10 +762,6 @@ body {
 /* --- 表示・非表示切り替え用クラス（JSから付与） --- */
 .input-error-message.show {
   display: block;
-}
-
-.modal-overlay.show {
-  display: flex;
 }
 
 /* ===============================================================
