@@ -1,0 +1,191 @@
+/* チャット型・ステップ型共通の規約モーダル（ステップ型のデザイン） */
+#giftTermsModal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 1000;
+}
+
+#giftTermsModal.show {
+    display: block;
+}
+
+#giftTermsModal .modal-content,
+#gift-terms-modal {
+    position: fixed;
+    inset: 12px auto auto 50%;
+    transform: translateX(-50%);
+    width: min(560px, calc(100% - 40px));
+    max-width: none;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    flex-direction: column;
+}
+
+#giftTermsModal .modal-content {
+    display: flex;
+}
+
+:is(#modalBody, #gift-terms-body) {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    padding: 20px;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    font-family: sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #333;
+    text-align: left;
+    white-space: normal;
+}
+
+:is(#modalBody, #gift-terms-body) h1 {
+    padding-bottom: 10px;
+    margin: 0 0 0.67em;
+    font-size: 1.5em;
+    border-bottom: 2px solid #333;
+}
+
+:is(#modalBody, #gift-terms-body) h2 {
+    margin: 30px 0 0.83em;
+    font-size: 1.3em;
+}
+
+:is(#modalBody, #gift-terms-body) h3 {
+    margin: 20px 0 1em;
+    font-size: 1.1em;
+}
+
+:is(#modalBody, #gift-terms-body) h4 {
+    margin: 1.33em 0;
+    font-size: 1em;
+}
+
+:is(#modalBody, #gift-terms-body) p {
+    margin: 1em 0;
+}
+
+:is(#modalBody, #gift-terms-body) :is(ul, ol) {
+    margin: 1em 0 20px;
+    padding-inline-start: 20px;
+}
+
+:is(#modalBody, #gift-terms-body) ul {
+    list-style-type: disc;
+}
+
+:is(#modalBody, #gift-terms-body) ol {
+    list-style-type: decimal;
+}
+
+:is(#modalBody, #gift-terms-body) li {
+    margin-bottom: 8px;
+}
+
+:is(#modalBody, #gift-terms-body) .note {
+    font-size: 0.8em;
+}
+
+:is(#modalBody, #gift-terms-body) > :first-child {
+    margin-top: 0;
+}
+
+:is(#modalCloseButton, #ok-gift-terms-modal) {
+    position: relative;
+    align-self: flex-end;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 0;
+    font-size: 0;
+    color: #fff;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+:is(#modalCloseButton, #ok-gift-terms-modal)::before,
+:is(#modalCloseButton, #ok-gift-terms-modal)::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 21px;
+    height: 2px;
+    content: "";
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+:is(#modalCloseButton, #ok-gift-terms-modal)::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+:is(#modalCloseButton, #ok-gift-terms-modal):hover {
+    opacity: 0.75;
+}
+
+:is(#modalCloseButton, #ok-gift-terms-modal):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+}
+
+@media (max-width: 560px) {
+    #giftTermsModal .modal-content,
+    #gift-terms-modal {
+        top: 4px;
+        width: min(560px, calc(100% - 20px));
+        max-height: calc(100vh - 14px);
+        max-height: calc(100dvh - 14px);
+    }
+
+    :is(#modalBody, #gift-terms-body) {
+        padding: 18px;
+    }
+
+    :is(#modalBody, #gift-terms-body) h1 {
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+    }
+
+    :is(#modalBody, #gift-terms-body) h2 {
+        margin: 16px 0 6px;
+    }
+
+    :is(#modalBody, #gift-terms-body) h3 {
+        margin: 12px 0 5px;
+    }
+
+    :is(#modalBody, #gift-terms-body) h4 {
+        margin: 10px 0 5px;
+    }
+
+    :is(#modalBody, #gift-terms-body) p {
+        margin: 0.6em 0;
+    }
+
+    :is(#modalBody, #gift-terms-body) :is(ul, ol) {
+        margin: 6px 0 10px;
+        padding-inline-start: 17px;
+    }
+
+    :is(#modalBody, #gift-terms-body) li {
+        margin-bottom: 4px;
+    }
+
+    :is(#modalBody, #gift-terms-body) > :first-child {
+        margin-top: 0;
+    }
+}
