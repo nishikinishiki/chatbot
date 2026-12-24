@@ -3,6 +3,7 @@
 // ============================================================================
 const UTM_RULES = {
     hideKeywords: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_"],
+    hideKeywords_income: ['BKR_gift_ebook_12837481'],
     hideAgeKeywords_60: ["ALA_gift_", "BKR_gift_", "GMO_gift_", "CRS_gift_", "google", "yahoo", "fbtrg_anax"],
 
     // 進呈条件
@@ -61,8 +62,8 @@ const STEPS = [
             answer_method: "single-choice", columns: 2,
             options: [
                 { label: "500万円未満", value: "0～399万", hideFor: "hideKeywords"},
-                { label: "500万円～", value: "500～599万" },
-                { label: "600万円～", value: "600～699万" },
+                { label: "500万円～", value: "500～599万", hideFor: "hideKeywords_income" },
+                { label: "600万円～", value: "600～699万", hideFor: "hideKeywords_income" },
                 { label: "700万円～", value: "700～799万" },
                 { label: "800万円～", value: "800～899万" },
                 { label: "900万円～", value: "900～999万" },

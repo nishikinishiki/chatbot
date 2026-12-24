@@ -1,8 +1,8 @@
 // --- UTM条件定義 ---
 const UTM_RULES = {
-  hideKeywords: [ 'ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_', 'fbtrg_', 'google', 'yahoo' ],
+  hideKeywords: ['ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_', 'fbtrg_', 'google', 'yahoo'],
+  hideKeywords_income: ['BKR_gift_ebook_12837481'],
   hideAgeKeywords_60: [ 'ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_', 'fbtrg_anax', 'google', 'yahoo' ],
-
   // 進呈条件
   giftTerms: {
     default: '/terms.html',
@@ -77,8 +77,19 @@ const initialQuestions = [
           return !UTM_RULES.hideKeywords.some(keyword => source.includes(keyword));
         }
       },
-      { label: "500万～", value: "500～599万" },
-      { label: "600万～", value: "600～699万" },
+      {
+        label: "500万～", value: "500～599万",
+        isVisible: (utmParams) => {
+          const source = utmParams?.utm_source || '';
+          return !UTM_RULES.hideKeywords_income.some(keyword => source.includes(keyword));
+        }
+      },
+      { label: "600万～", value: "600～699万" ,
+        isVisible: (utmParams) => {
+          const source = utmParams?.utm_source || '';
+          return !UTM_RULES.hideKeywords_income.some(keyword => source.includes(keyword));
+        }
+      },
       { label: "700万～", value: "700～799万" },
       { label: "800万～", value: "800～899万" },
       { label: "900万～", value: "900～999万" },

@@ -1,25 +1,8 @@
 // --- UTM条件定義 ---
 const UTM_RULES = {
-    hideKeywords: [
-        'ALA_gift_',
-        'BKR_gift_',
-        'GMO_gift_',
-        'CRS_gift_',
-        'mail_ohya202609'
-    ],
-    hideKeywords_mail: [
-        'mail_ohya202609'
-    ],
-    //第２希望を表示する対象UTM
-    show2nd: [
-        'ALA_gift_ebook_4362',
-        'ALA_gift_ebook_4362PM',
-        'ALA_gift_',
-        'BKR_gift_',
-        'GMO_gift_',
-        'CRS_gift_'
-    ],
-
+    hideKeywords: ['ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_', 'mail_ohya202609'],
+    hideKeywords_mail: ['mail_ohya202609'],
+    show2nd: ['ALA_gift_', 'BKR_gift_', 'GMO_gift_', 'CRS_gift_'],
     // 進呈条件
     giftTerms: {
         default: '/terms.html',
