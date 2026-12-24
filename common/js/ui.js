@@ -30,6 +30,7 @@ function initializeUI() {
     dom.modalCloseButton = document.getElementById('modalCloseButton');
 
     if (dom.modalCloseButton) {
+        dom.modalCloseButton.setAttribute('aria-label', '閉じる');
         dom.modalCloseButton.addEventListener('click', () => hideModal());
     }
     window.addEventListener('click', (e) => {
@@ -606,6 +607,7 @@ function hideLoadingMessage() {
 
 function showModal(content) {
     dom.modalBody.innerHTML = content;
+    dom.modalBody.scrollTop = 0;
     dom.giftTermsModal.classList.add('show');
 }
 
@@ -638,21 +640,10 @@ async function openGiftTermsModal(url) {
             'script, style, iframe, object, embed, link, base, meta'
         ).forEach(el => el.remove());
 
-        // 既存のチャットモーダル用CSSに合わせて見出し・リストを整える。
-        doc.body.querySelectorAll('h1, h2, h3, ol').forEach(el => {
-            const tag = el.tagName === 'H1' ? 'h3' :
-                el.tagName === 'OL' ? 'ul' : 'h4';
-            const replacement = doc.createElement(tag);
-            for (const attr of el.attributes) {
-                replacement.setAttribute(attr.name, attr.value);
-            }
-            while (el.firstChild) replacement.appendChild(el.firstChild);
-            el.replaceWith(replacement);
-        });
-
         if (revision !== giftTermsRevision) return;
 
         dom.modalBody.innerHTML = doc.body.innerHTML;
+        dom.modalBody.scrollTop = 0;
     } catch (error) {
         if (revision !== giftTermsRevision) return;
 
