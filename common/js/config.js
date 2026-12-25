@@ -72,6 +72,8 @@ const BANNER_CAMPAIGN = {
 
     //meta広告
     'Owner_': '/common/images/261224_owner_form.jpg',
+    'newyear_a': '/common/images/newyear_form_a.jpg',
+    'newyear_b': '/common/images/newyear_form_b.jpg',
     'figures_i': '/common/images/261224_figures_form.jpg',
     'figures_j': '/common/images/261224_figures_form.jpg',
     'ebook_d': '/common/images/261223_ebook_form.jpg',
